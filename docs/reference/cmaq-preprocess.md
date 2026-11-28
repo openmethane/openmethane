@@ -20,7 +20,8 @@ Before this stage can run:
 - **WRF has been run** for the period, producing output in `WRF_DIR`, and the
   domain geometry file `geo_em.d??.nc` is in `GEO_DIR`. Both come from the
   `wrf` command, as described in [WRF outputs](wrf-outputs.md). Example WRF
-  output for the `au-test` domain is tracked in `tests/test-data/wrf`.
+  output for the `au-test` domain is in the `wrf` test data bundle (see
+  [Test data bundles](../guides/testing.md#test-data-bundles)).
 - **The prior has been generated**, at `PRIOR_FILE`, by
   [openmethane-prior](https://github.com/openmethane/openmethane-prior).
 - **The CMAQ binaries are available** in `CMAQ_BIN`, and the adjoint executables

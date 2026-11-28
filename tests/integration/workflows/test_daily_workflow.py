@@ -39,7 +39,7 @@ def test_simulates_the_days_observations(au_test_config, tmp_path, root_dir, dai
         NUM_PROC_COLS="1",
         NUM_PROC_ROWS="1",
     )
-    tropomi = daily_run_data / "tropomi" / "2022-12-07*" / "*.nc4"
+    tropomi = daily_run_data / "tropomi" / "2022-12-07" / "*.nc"
     scripts = root_dir / "scripts"
     # Run outside the checkout, so nothing can be written to it
     work_dir = tmp_path / "work"

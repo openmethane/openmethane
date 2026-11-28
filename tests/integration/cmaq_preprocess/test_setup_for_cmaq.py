@@ -7,21 +7,6 @@ from scripts.cmaq_preprocess import setup_for_cmaq
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
 
 
-@pytest.fixture
-def wrf_run(root_dir):
-    # Verify that WRF has been successfully run previously
-    wrf_output_dir = Path(root_dir) / "tests" / "test-data" / "wrf" / "au-test" / "2022120700"
-
-    try:
-        assert (wrf_output_dir / "WRFOUT_d01_2022-12-07T0000Z.nc").exists()
-        # Check that the 25th hour exists
-        assert (wrf_output_dir / "WRFOUT_d01_2022-12-08T0000Z.nc").exists()
-    except AssertionError:
-        pytest.fail("WRF has not been run successfully. Failing test.")
-
-    return wrf_output_dir
-
-
 def _get_filelisting(directory: Path):
     return sorted([os.path.relpath(i, directory) for i in directory.rglob("*") if i.is_file()])
 
@@ -30,7 +15,7 @@ def _get_filelisting(directory: Path):
 def test_setup_for_cmaq(
     tmpdir,
     root_dir,
-    wrf_run,
+    wrf_data,
     file_regression,
     request,
     data_regression,
@@ -46,7 +31,7 @@ def test_setup_for_cmaq(
     config = load_config_from_env(
         met_dir=mcip_dir,
         ctm_dir=cmaq_dir,
-        wrf_dir=wrf_run.parent,
+        wrf_dir=wrf_data / "au-test",
     )
 
     # Run the CMAQ preprocessing scripts

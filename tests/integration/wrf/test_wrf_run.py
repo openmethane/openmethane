@@ -60,15 +60,10 @@ def wrf_environment(monkeypatch, tmp_path, fnl_cache_path):
         monkeypatch.delenv(name, raising=False)
 
 
-def test_publishes_the_reference_day_in_the_layout_mcip_reads(
-    wrf_environment, wrf_data, tmp_path, test_data_dir
-):
+def test_publishes_the_reference_day_in_the_layout_mcip_reads(wrf_environment, wrf_data, tmp_path):
     hours = [datetime.datetime(2022, 12, 7) + datetime.timedelta(hours=h) for h in range(25)]
     expected = [f"WRFOUT_d01_{hour:%Y-%m-%dT%H%M}Z.nc" for hour in hours]
     output_path = tmp_path / "store" / "wrf" / "au-test"
-    # The fixture CMAQ preprocessing's tests read, so the variables MCIP is
-    # known to work with
-    mcip_fixture = test_data_dir / "wrf" / "au-test" / "2022120700"
 
     completed = subprocess.run([WRF_COMMAND, "run"], check=False)  # noqa: S603
 
@@ -85,19 +80,9 @@ def test_publishes_the_reference_day_in_the_layout_mcip_reads(
     assert not (tmp_path / "chk" / "wrf" / "au-test").exists()
 
     for name, hour in zip(expected, hours):
-        with (
-            netCDF4.Dataset(day / name) as ours,
-            netCDF4.Dataset(mcip_fixture / name) as fixture,
-        ):
+        with netCDF4.Dataset(day / name) as ours:
             assert ours.dimensions["Time"].size == 1, name
             assert netCDF4.chartostring(ours["Times"][:])[0] == f"{hour:%Y-%m-%d_%H:%M:%S}", name
-            assert {
-                variable.name: (variable.dimensions, variable.dtype)
-                for variable in ours.variables.values()
-            } == {
-                variable.name: (variable.dimensions, variable.dtype)
-                for variable in fixture.variables.values()
-            }, name
 
     differences = compare_runs(output_path, wrf_data / "au-test")
     assert not differences, "differs from the wrf bundle:\n" + "\n".join(

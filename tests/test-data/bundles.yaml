@@ -23,11 +23,19 @@ wrf:
       which changed no other output
 
 daily_run:
-  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261128.tar.gz
-  sha256: 4ef1349de447137dac90197897db19680372d68f38734ae088a2a62d80855040
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261129.tar.gz
+  sha256: b5e1ffb78dc78cd85d8228be1da3c056b0121b867ed55bda50fcf6cc863d8ad0
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
-      copied unchanged from tests/test-data at a8718cf, made by hand from
-      earlier runs; the au-test domain files from the public data store
-    wrf: older WRF output than the wrf bundle (#337)
+      scripts/docker-e2e-daily.sh, then scripts/docker-e2e-monthly.sh, then
+      scripts/docker-e2e-daily.sh for 2022-12-08 for its emissions record, as
+      in "Daily run test data" in docs/guides/testing.md; the EAC4 and
+      forecasts CAMS cuts and the 2022-12-08 observations carried over from
+      daily-test-data.20261128
+    commit: 87eaf23
+    environment: >-
+      DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
+      END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C
+    wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
+    prior: openmethane-prior 1.7.4, with NOPTA inputs from the 2026-05-25 snapshot

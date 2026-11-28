@@ -37,7 +37,7 @@ def test_preprocess(tmp_path, root_dir, daily_run_data, au_test_config, data_reg
         tropomi_methane_preprocess.run_tropomi_preprocess,
         [
             "--source",
-            str(daily_run_data / "tropomi" / "2022-12-07*" / "*.nc4"),
+            str(daily_run_data / "tropomi" / "2022-12-07" / "*.nc"),
             "--output-file",
             str(output_file),
         ],

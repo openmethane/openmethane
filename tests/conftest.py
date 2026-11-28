@@ -164,12 +164,6 @@ def root_dir() -> Path:
     return ROOT_DIR
 
 
-@pytest.fixture
-def test_data_dir(root_dir) -> Path:
-    """Test data tracked in git: the WRF output MCIP reads, until #337."""
-    return root_dir / "tests" / "test-data"
-
-
 def _fetch_bundle(name: str, cache: Path) -> Path:
     bundle = yaml.safe_load(BUNDLES_FILE.read_text())[name]
     try:
@@ -276,10 +270,10 @@ def _reload_params():
 
 
 @pytest.fixture
-def au_test_config(monkeypatch, tmp_path, test_data_dir, daily_run_data) -> Callable[..., None]:
+def au_test_config(monkeypatch, tmp_path, wrf_data, daily_run_data) -> Callable[..., None]:
     """
     Configuration for au-test v1 on 2022-12-07, reading inputs from the
-    `daily_run` bundle and WRF output from `tests/test-data`, with
+    `daily_run` bundle and WRF output from the `wrf` bundle, with
     `STORE_PATH` in the test's temporary folder.
 
     Clears the rest of the environment, except what processes need to start,
@@ -300,7 +294,7 @@ def au_test_config(monkeypatch, tmp_path, test_data_dir, daily_run_data) -> Call
         "TEMPLATE_DIR": daily_run_data / "templates",
         "MET_DIR": daily_run_data / "mcip",
         "CTM_DIR": daily_run_data / "cmaq",
-        "WRF_DIR": test_data_dir / "wrf" / "au-test",
+        "WRF_DIR": wrf_data / "au-test",
         "GEO_DIR": domain_dir,
         "DOMAIN_FILE": domain_dir / "domain.au-test.nc",
         "CAMS_PRODUCT": "inversion",
