@@ -23,8 +23,8 @@ wrf:
       which changed no other output
 
 daily_run:
-  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261129.tar.gz
-  sha256: b5e1ffb78dc78cd85d8228be1da3c056b0121b867ed55bda50fcf6cc863d8ad0
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261129.2.tar.gz
+  sha256: 17289cace89305b5eeb222aacd0d174ea95c49e79f3b563f7f98281ed2934b6b
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
@@ -39,3 +39,7 @@ daily_run:
       END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C
     wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
     prior: openmethane-prior 1.7.4, with NOPTA inputs from the 2026-05-25 snapshot
+    note: >-
+      daily-test-data.20261129 with daily-run/run-cmaq replaced by
+      tests/test-data/record_gradient.py, run at 7635237 in the same daily run;
+      its forward output was identical to the daily run's

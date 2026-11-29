@@ -30,8 +30,29 @@ def test_reports_values_attributes_and_compression(tmp_path):
 
     assert "global attribute TITLE: 'WRF' != 'Other'" in differences
     assert "variable T2 attribute units: 'K' != 'C'" in differences
-    assert "variable T2 values: 2 of 3 differ" in differences
+    assert "variable T2 values: 2 of 3 differ, largest by 0.5 (relative 0.2)" in differences
     assert any(difference.startswith("variable T2 compression") for difference in differences)
+
+
+def test_nan_attributes_are_equal(tmp_path):
+    for name in ("a.nc", "b.nc"):
+        with netCDF4.Dataset(tmp_path / name, "w") as dataset:
+            dataset.setncattr("missing", numpy.float32("nan"))
+            dataset.createDimension("x", 1)
+            dataset.createVariable("T2", "f4", ("x",), fill_value=numpy.nan)[:] = 1.0
+
+    differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc")
+
+    assert differences == []
+
+
+def test_ignores_the_global_attributes_it_is_given(tmp_path):
+    write_netcdf(tmp_path / "a.nc", [1.0], title="WRF")
+    write_netcdf(tmp_path / "b.nc", [1.0], title="Other")
+
+    differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc", ["history", "TITLE"])
+
+    assert differences == []
 
 
 def test_namelists_compare_parsed_and_ignore_geog_data_path(tmp_path):

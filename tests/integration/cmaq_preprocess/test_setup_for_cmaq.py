@@ -1,3 +1,10 @@
+"""Run MCIP, ICON and BCON on the inputs our glue makes, and check what they write.
+
+A contract run: the structure checks say why the 4D-Var step would break, and
+the comparison with the `daily_run` recordings says whether they need
+regenerating (see "Daily run test data" in docs/guides/testing.md).
+"""
+
 import os
 from pathlib import Path
 
@@ -5,6 +12,32 @@ import pytest
 from scripts.cmaq_preprocess import setup_for_cmaq
 
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
+from openmethane.wrf.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
+
+MCIP_OUTPUTS = {
+    name.lower(): Path("2022-12-07", "d01", f"{name}_au-test_v1")
+    for name in (
+        "GRIDBDY2D",
+        "GRIDCRO2D",
+        "GRIDDOT2D",
+        "METBDY3D",
+        "METCRO2D",
+        "METCRO3D",
+        "METDOT3D",
+    )
+}
+"""MCIP's netCDF output, by a short name, relative to `MET_DIR`"""
+
+CMAQ_OUTPUTS = {
+    "icon_template": Path("template_icon_profile_CH4only_d01.nc"),
+    "bcon_template": Path("template_bcon_profile_CH4only_d01.nc"),
+    "icon": Path("2022-12-07", "d01", "ICON.d01.au-test_v1.CH4only.nc"),
+    "bcon": Path("2022-12-07", "d01", "BCON.d01.au-test_v1.CH4only.nc"),
+}
+"""
+ICON's and BCON's output from profiles, and the files made from them and CAMS,
+by a short name, relative to `CTM_DIR`
+"""
 
 
 def _get_filelisting(directory: Path):
@@ -20,6 +53,7 @@ def test_setup_for_cmaq(
     request,
     data_regression,
     compare_dataset,
+    compare_summary,
     au_test_config,
     daily_run_data,
 ):
@@ -80,4 +114,21 @@ def test_setup_for_cmaq(
     compare_dataset(
         mcip_run_dir / "METCRO3D_au-test_v1",
         basename=f"{request.node.name}_metcro3d",
+    )
+
+    # Values, summarised for review, then exactly against the recordings
+    outputs = [
+        (name, mcip_dir / path, daily_run_data / "mcip" / path)
+        for name, path in MCIP_OUTPUTS.items()
+    ] + [
+        (name, cmaq_dir / path, daily_run_data / "cmaq" / path)
+        for name, path in CMAQ_OUTPUTS.items()
+    ]
+    compare_summary({f"{request.node.name}_summary_{name}": ours for name, ours, _ in outputs})
+    differences = {
+        name: compare_netcdf(ours, recorded, IOAPI_ATTRIBUTES_IGNORED)
+        for name, ours, recorded in outputs
+    }
+    assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
+        f"{name}: {difference}" for name, found in differences.items() for difference in found
     )

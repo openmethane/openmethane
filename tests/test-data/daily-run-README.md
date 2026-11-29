@@ -15,7 +15,7 @@ identical to the `wrf` test data bundle named there.
 | --- | --- |
 | `cams/` | CAMS methane cut to au-test, for 2022-12-07: the inversion (v25r1) from the daily run's download step, renamed `cams_inversion_v25r1_2022-12-07.nc`. Also smaller cuts of EAC4 and of the forecasts (2024-12-07, relabelled as 2022-12-07), carried over from earlier bundles for the CAMS unit tests |
 | `cmaq/` | ICON and BCON templates made from profiles, and in `2022-12-07/d01/` the ICON and BCON files made from CAMS |
-| `daily-run/` | The daily run's 4D-Var step: `input/` (prior in multiplier space and observations), `run-cmaq/` (emissions, adjoint forcing, and the adjoint's forward and backward output and logs) and `simulobs.pic.gz` |
+| `daily-run/` | The daily run's 4D-Var step: `input/` (prior in multiplier space and observations) and `simulobs.pic.gz`; and in `run-cmaq/`, one gradient evaluation at the prior, recorded after the daily run by openmethane's `tests/test-data/record_gradient.py`: emissions, the adjoint forcing, and the adjoint's forward and backward output and logs |
 | `domains/au-test/v1/` | `geo_em.d01.nc` and `domain.au-test.nc`, as published at `https://openmethane.s3.amazonaws.com/domains/au-test/v1/` |
 | `fourdvar/` | Posterior multipliers from the monthly run's inversion |
 | `mcip/2022-12-07/d01/` | MCIP output |
