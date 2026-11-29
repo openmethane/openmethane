@@ -6,6 +6,7 @@ regenerating (see "Daily run test data" in docs/guides/testing.md).
 """
 
 import datetime
+import os
 import pathlib
 
 import pytest
@@ -34,6 +35,8 @@ def test_adjoint_run_matches_the_daily_run(
     recorded_path = daily_run_data / "daily-run" / "run-cmaq" / "output"
 
     cmaq_handle.run_fwd_single(DAY, is_first=True)
+    # the forward run has to have written them for the CREATE_CHK test to mean anything
+    assert os.listdir(cmaq_config.chk_path)
     cmaq_handle.run_bwd_single(DAY, is_first=True)
 
     for name, file_name in OUTPUTS.items():

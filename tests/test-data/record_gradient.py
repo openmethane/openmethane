@@ -4,10 +4,11 @@ adjoint's contract run.
 
 The daily workflow runs the adjoint forward only, and the monthly workflow
 deletes each iteration's CMAQ files, so neither leaves a backward run with
-the forcing our code writes. This runs the steps of
-`openmethane.fourdvar._main_driver.gradient_func` up to the backward run,
-without cleaning up, and leaves their files in `${STORE_PATH}/run-cmaq`. It
-repeats the daily run's forward run, which gives the same output.
+the forcing our code writes. This runs the transforms that
+`openmethane.fourdvar._main_driver.gradient_func` runs up to the backward run,
+from the prior, without cleaning up, and leaves their files in
+`${STORE_PATH}/run-cmaq`. It repeats the daily run's forward run, which gives
+the same output.
 
 Run it in the image after the daily workflow, with the daily run's
 configuration, as in "Daily run test data" in docs/guides/testing.md.

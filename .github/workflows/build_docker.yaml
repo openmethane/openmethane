@@ -174,7 +174,7 @@ jobs:
             /bin/bash -c $'
               cd /app
               env
-              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess
+              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint
             '
 
   test-e2e:

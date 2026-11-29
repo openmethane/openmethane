@@ -59,6 +59,7 @@ def test_concentrations_are_unchanged_without_checkpoints(daily_run_adjoint_conf
         cmaq_handle.run_fwd_single(DAY, is_first=True)
 
     assert checkpoint_files(DAY) == []
+    assert os.listdir(cmaq_config.chk_path) == []
     # suppressing a write cannot perturb the science, so any difference at all
     # means CREATE_CHK does more than skip writes
     assert compare_netcdf(conc_file, recorded, IOAPI_ATTRIBUTES_IGNORED) == []
