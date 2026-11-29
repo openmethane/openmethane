@@ -1,5 +1,7 @@
 import importlib
+import json
 import os
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -390,6 +392,68 @@ def au_test_config(monkeypatch, tmp_path, wrf_data, daily_run_data) -> Callable[
     # unconfigured params rather than this test's
     monkeypatch.undo()
     _reload_params()
+
+
+STUB_PROGRAM = TESTS_DIR / "stub_program.py"
+
+STUB_PATHS = (
+    "mcip.exe",
+    "ICON_CH4only/ICON_CH4only",
+    "BCON_CH4only/BCON_CH4only",
+    "adjoint/ADJOINT_FWD",
+    "adjoint/ADJOINT_BWD",
+)
+"""
+Where each stub goes, relative to `CMAQ_BIN`, laid out as run.mcip, run.icon
+and run.bcon look for the real programs
+"""
+
+
+class StubCalls:
+    """The calls the stub programs logged, oldest first."""
+
+    def __init__(self, log: Path):
+        self.log = log
+
+    def __call__(self) -> list[dict]:
+        """Each call's `program` name, `args`, working directory (`cwd`) and environment (`env`)"""
+        if not self.log.exists():
+            return []
+        return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+    def programs(self) -> list[str]:
+        return [call["program"] for call in self()]
+
+
+@pytest.fixture
+def stub_programs(au_test_config, tmp_path, daily_run_data) -> StubCalls:
+    """
+    Stand-ins for MCIP, ICON, BCON and the adjoint, configured in place of the
+    real programs through `CMAQ_BIN`, `ADJOINT_FWD` and `ADJOINT_BWD`. Each
+    logs how it was started and copies the `daily_run` bundle's recordings of
+    its output to where it was told to write (see tests/stub_program.py).
+
+    Runs serially: with more than one rank, `mpirun` would start each stub
+    once per rank. Returns the calls, which a test reads after acting.
+    """
+    root = tmp_path / "stub-programs"
+    source = f"#!{sys.executable}\n" + STUB_PROGRAM.read_text()
+    for relative in STUB_PATHS:
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source)
+        path.chmod(0o755)
+    calls = tmp_path / "stub-calls.jsonl"
+    au_test_config(
+        CMAQ_BIN=root,
+        ADJOINT_FWD=root / "adjoint" / "ADJOINT_FWD",
+        ADJOINT_BWD=root / "adjoint" / "ADJOINT_BWD",
+        NUM_PROC_COLS="1",
+        NUM_PROC_ROWS="1",
+        STUB_RECORDINGS=daily_run_data,
+        STUB_CALLS=calls,
+    )
+    return StubCalls(calls)
 
 
 @pytest.fixture

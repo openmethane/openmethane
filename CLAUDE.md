@@ -111,7 +111,7 @@ Many unit and integration tests require specific binaries to be present (i.e. th
 
 The `tests/integration/fourdvar/` tests rely on input data which hasn't been provided in a reproducible way. These should be fixed when possible.
 
-Markers say what a test needs or costs: `network`, `wrf`, `cmaq`, `adjoint` and `slow`, registered in `pyproject.toml` and enforced by `--strict-markers`. Markers that follow from a fixture are added by the `FIXTURE_MARKERS` hook in `tests/conftest.py`. Plain `pytest` runs everything except `tests/integration/fourdvar/`, including the WRF test in `tests/integration/wrf/`. The WRF unit tests in `tests/unit/wrf/` use stub programs instead and run everywhere.
+Markers say what a test needs or costs: `network`, `wrf`, `cmaq`, `adjoint` and `slow`, registered in `pyproject.toml` and enforced by `--strict-markers`. Markers that follow from a fixture are added by the `FIXTURE_MARKERS` hook in `tests/conftest.py`. Plain `pytest` runs everything except `tests/integration/fourdvar/`, including the WRF test in `tests/integration/wrf/`. The WRF unit tests in `tests/unit/wrf/` use stub programs instead and run everywhere. Stage tests take the `stub_programs` fixture in place of MCIP, ICON, BCON and the adjoint; only the contract tests run those programs for real.
 
 ## Before opening a pull request
 

@@ -34,7 +34,7 @@ test:  ## Run the tests. The WRF test downloads 3.4 GB of FNL analyses into data
 
 .PHONY: test-regen
 test-regen:  ## Regenerate the expected test data
-	$(RUN_CMD) pytest -r a -v $(TEST_DIRS) --ignore=tests/integration/obs_preprocess --ignore=tests/integration/workflows -m "not wrf" --force-regen
+	$(RUN_CMD) pytest -r a -v $(TEST_DIRS) --ignore=tests/integration/obs_preprocess -m "not wrf" --force-regen
 
 # Processing steps
 .PHONY: prepare-templates
