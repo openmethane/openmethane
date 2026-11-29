@@ -1,6 +1,6 @@
 """Run the adjoint forward and backward on the daily run's inputs, and check what it writes.
 
-A contract run: the structure checks say why reading the output would break,
+A contract test: the structure checks say why reading the output would break,
 and the comparison with the `daily_run` recordings says whether they need
 regenerating (see "Daily run test data" in docs/guides/testing.md).
 """

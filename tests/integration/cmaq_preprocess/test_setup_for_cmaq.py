@@ -1,6 +1,6 @@
-"""Run MCIP, ICON and BCON on the inputs our glue makes, and check what they write.
+"""Run MCIP, ICON and BCON on the inputs we prepare, and check what they write.
 
-A contract run: the structure checks say why the 4D-Var step would break, and
+A contract test: the structure checks say why the 4D-Var step would break, and
 the comparison with the `daily_run` recordings says whether they need
 regenerating (see "Daily run test data" in docs/guides/testing.md).
 """

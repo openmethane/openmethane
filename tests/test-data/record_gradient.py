@@ -1,6 +1,6 @@
 """
 Record one gradient evaluation at the prior in a daily run's folder, for the
-adjoint's contract run.
+adjoint's contract test.
 
 The daily workflow runs the adjoint forward only, and the monthly workflow
 deletes each iteration's CMAQ files, so neither leaves a backward run with
