@@ -27,14 +27,12 @@ NEST = DomainGeometry(
 )  # fmt: skip
 
 
-def test_names_match_the_files_mcip_reads(test_data_dir):
-    committed = sorted(
-        path.name for path in (test_data_dir / "wrf" / "au-test" / "2022120700").iterdir()
-    )
+def test_names_match_the_files_mcip_reads(wrf_data):
+    published = sorted(path.name for path in (wrf_data / "au-test" / "2022120700").glob("WRFOUT_*"))
 
     names = expected_files(DomainSet.load([("au-test", "v1")]), DAY)
 
-    assert sorted(names) == committed
+    assert sorted(names) == published
 
 
 def test_a_day_has_25_files_per_domain():

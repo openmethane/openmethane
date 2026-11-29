@@ -28,9 +28,17 @@ The suite has four kinds of test:
 | Kind | What runs | What it checks | Where |
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
-| Stage tests | One stage of a workflow on the `daily_run` test data bundle (WRF output from `tests/test-data/wrf`), with its programs for real where it runs any | The stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
+| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with its programs for real where it runs any | The stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
 | Contract runs | One program, for real, on the inputs our glue makes | The program accepts our inputs and writes what our glue reads; its values against recorded output, so any change in them is seen | `tests/integration/wrf/` |
 | Workflow tests | The daily and monthly workflows' steps in order, with the real programs | Each step runs and finds what the step before it wrote | `tests/integration/workflows/` |
+
+The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
+bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
+workflows, whose WRF step must reproduce the `wrf` bundle exactly. So each
+stage's tests read what the stage before it writes. When a program, or the
+glue that feeds it, changes what a step writes, the bundles are made again
+(see [WRF test data](#wrf-test-data) and
+[Daily run test data](#daily-run-test-data)).
 
 When adding a test:
 
@@ -42,7 +50,7 @@ When adding a test:
   [Configuration](#configuration)).
 - Make every check of what the code does a pytest test, so it runs locally
   as it does in CI.
-- Put new test data that is binary, or text over 50 KB, in a bundle (see
+- Put test data that is binary, or text over 50 KB, in a bundle (see
   [Test data bundles](#test-data-bundles)), not in git.
 - Mark the test with what it needs or costs (see [Markers](#markers)).
 
@@ -145,14 +153,16 @@ changes.
 | Bundle | Fixture | Contents |
 | --- | --- | --- |
 | `wrf` | `wrf_data` | The WRF step's published output for au-test on 2022-12-07; see [WRF test data](#wrf-test-data) |
-| `daily_run` | `daily_run_data` | Inputs and outputs of the other steps of the daily and monthly workflows for the same day, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them |
+| `daily_run` | `daily_run_data` | Inputs and outputs of the other steps of the daily and monthly workflows for the same day, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them; see [Daily run test data](#daily-run-test-data) |
 
-`au_test_config` points the configuration at `daily_run`, except for WRF
-output, which is still read from `tests/test-data/wrf`.
+`au_test_config` points the configuration at the bundles: WRF output in
+`wrf`, everything else in `daily_run`.
 
 A bundle is date-stamped, so changing it doesn't change what older commits
-fetch. To change `daily_run`, unpack the current bundle into a folder outside
-the repository, make the change, update its README, and pack it again:
+fetch. To make `daily_run` again from fresh runs, follow
+[Daily run test data](#daily-run-test-data). For a small change, unpack the
+current bundle into a folder outside the repository, make the change, update
+its README, and pack it again:
 
 ```shell
 tar -C daily-test-data --sort=name --owner=0 --group=0 --numeric-owner \
@@ -218,10 +228,65 @@ Upload it beside the old one, and in the same change update its `url`,
 meant to change WRF's output needs a new bundle made from its own output, and
 review as a change of input meteorology. Make it with `wrf run` and the
 settings the test sets in its `wrf_environment` fixture, including `NCPUS=1`:
-the rank count changes WRF's output at rounding level. The output of a failed
+the rank count changes WRF's output at rounding level. A new `wrf` bundle
+means making `daily_run` again from it (see
+[Daily run test data](#daily-run-test-data)), or MCIP's inputs and outputs in
+the two bundles stop matching. The output of a failed
 test is kept under pytest's temporary folder, and in CI is uploaded as the
 `wrf-output` artifact.
 
 The unit tests in `tests/unit/wrf/test_namelists.py` do the same for the
 namelists, against fixtures in `tests/unit/wrf/test_namelists/`, which
 `make test-regen` rewrites.
+
+## Daily run test data
+
+The `daily_run` bundle is made from runs of the daily and monthly workflows
+for au-test on 2022-12-07, and a daily run for 2022-12-08 for its emissions
+record, which the multi-day post-processing test reads. It takes about 45
+minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
+and `CDSAPI_KEY`) in `.env`, and about 8 GB of disk for the runs, plus 5 GB of
+FNL analyses unless they are linked from the WRF test's cache, `data/fnl`.
+
+Build the image from the commit the bundle is for, and run the workflows with
+one process, in a folder on disk (`/tmp` is memory on some machines):
+
+```shell
+make build
+export DATA_ROOT=$PWD/data/e2e START_DATE=2022-12-07 END_DATE=2022-12-07 \
+  NCPUS=1 OPENMETHANE_IMAGE=openmethane \
+  OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.7.4
+mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
+bash scripts/docker-e2e-daily.sh
+bash scripts/docker-e2e-monthly.sh
+START_DATE=2022-12-08 END_DATE=2022-12-08 bash scripts/docker-e2e-daily.sh
+```
+
+Use the prior release you want the bundle made with. The prior downloads some
+inputs from government services; if one is down, its step fails, and a copy
+of the file in the run's `prior/inputs` folder is used instead of downloading
+it.
+
+Then make the bundle from the runs:
+
+```shell
+uv run python tests/test-data/make_daily_run.py
+```
+
+It stops if a bundle with its date stamp (`--stamp`, today by default) is
+already uploaded, or if the daily run's WRF output isn't the `wrf` bundle's.
+It collects the runs' outputs, with the files the workflows don't make carried
+over from the current bundle, cuts the TropOMI granules to Australia, and adds
+`tests/test-data/daily-run-README.md` as the bundle's README. It writes
+`data/e2e/daily-test-data.<YYYYMMDD>.tar.gz`, unpacks it into the test cache
+and points `daily_run` in `tests/test-data/bundles.yaml` at it, so the tests
+use it before it's uploaded. Update `made_by` yourself, with the
+commit and the prior release, and anything else that differs from the steps
+here.
+
+Run `make test-regen` and the full suite. Tests that assert values measured on
+the old data, such as those in
+`tests/integration/postproc/test_posterior_emissions_postprocess.py`, fail
+until they are updated. Review the changes to them and to the regression
+fixtures as a change of input meteorology, and upload the bundle as in
+[Test data bundles](#test-data-bundles).

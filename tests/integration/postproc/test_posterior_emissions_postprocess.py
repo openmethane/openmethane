@@ -37,10 +37,10 @@ def test_posterior_emissions_postprocess(au_test_config, daily_run_data):
     assert posterior_multipliers.emis_units == "mol/(s*m^2)", "incorrect unit emissions"
     assert posterior_multipliers.ncols == 10, "incorrect dimensions (cols) in test data"
     assert posterior_multipliers.nrows == 10, "incorrect dimensions (rows) in test data"
-    assert posterior_multipliers.emis["CH4"].max() == pytest.approx(1.1112205), (
+    assert posterior_multipliers.emis["CH4"].max() == pytest.approx(1.2737483), (
         "input values (max) do not match expected"
     )
-    assert posterior_multipliers.emis["CH4"].sum() == pytest.approx(99.69608), (
+    assert posterior_multipliers.emis["CH4"].sum() == pytest.approx(99.51665), (
         "input values (sum) do not match expected"
     )
 
@@ -49,13 +49,13 @@ def test_posterior_emissions_postprocess(au_test_config, daily_run_data):
     )
     prior_emis_mean_3d = prior_emis["CH4"].to_numpy().mean(axis=0)
     prior_emis_mean_surf = prior_emis_mean_3d[0, ...]
-    assert prior_emis_mean_surf.max() == pytest.approx(95.388885), (
+    assert prior_emis_mean_surf.max() == pytest.approx(50.705204), (
         "prior emissions values (max) do not match expected"
     )
-    assert prior_emis_mean_surf.mean() == pytest.approx(4.111149), (
+    assert prior_emis_mean_surf.mean() == pytest.approx(2.8143518), (
         "prior emissions values (mean) do not match expected"
     )
-    assert prior_emis_mean_surf[0][0] == pytest.approx(1.8064358234405518), (
+    assert prior_emis_mean_surf[0][0] == pytest.approx(0.2047405242919922), (
         "prior emissions values (first) do not match expected"
     )
 
@@ -74,7 +74,7 @@ def test_posterior_emissions_postprocess(au_test_config, daily_run_data):
     # emissions values (templates/record/emis_record_2022-12-07.nc)
     assert posterior_emissions.attrs["XCELL"] == 10000, "post-processed cell size has changed"
     assert posterior_emissions.attrs["YCELL"] == 10000, "post-processed cell size has changed"
-    assert posterior_emissions["ch4"].sum() == pytest.approx(6.25249e-08), (
+    assert posterior_emissions["ch4"].sum() == pytest.approx(3.974287e-08), (
         "post-processed emissions (max) don't match expected"
     )
 
@@ -166,10 +166,10 @@ def test_posterior_emissions_postprocess_multi_day(au_test_config, daily_run_dat
     )
 
     # spot check several cells
-    assert posterior_emissions["ch4"][0, 0, 0, 0].item() == pytest.approx(2.8897012560591406e-10), (
+    assert posterior_emissions["ch4"][0, 0, 0, 0].item() == pytest.approx(3.275616236586565e-11), (
         "emissions do not match expected"
     )
-    assert posterior_emissions["ch4"][0, 0, 4, 4].item() == pytest.approx(8.876147039593718e-11), (
+    assert posterior_emissions["ch4"][0, 0, 4, 4].item() == pytest.approx(4.1370570164067644e-11), (
         "emissions do not match expected"
     )
     print("type(posterior_emissions['time'][0].item())")

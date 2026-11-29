@@ -266,7 +266,6 @@ jobs:
               - 'src/openmethane/util/logging.py'
               - 'tests/unit/wrf/**'
               - 'tests/integration/wrf/**'
-              - 'tests/test-data/wrf/**'
               - 'tests/test-data/bundles.yaml'
               - 'tests/conftest.py'
               - 'Dockerfile'

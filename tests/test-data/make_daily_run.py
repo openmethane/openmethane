@@ -1,0 +1,241 @@
+"""
+Make the `daily_run` test data bundle from daily and monthly workflow runs.
+
+Run it after the workflow runs in "Daily run test data" in
+docs/guides/testing.md. It checks that the daily run's WRF output is the `wrf`
+bundle's, collects the runs' outputs, carries over from the current bundle the
+files the workflows don't make, and cuts the TropOMI granules to Australia. It
+packs the result as daily-test-data.<YYYYMMDD>.tar.gz beside the runs, points
+`daily_run` in bundles.yaml at it, and unpacks it into the test cache, so the
+tests use it before it's uploaded.
+
+    uv run python tests/test-data/make_daily_run.py
+"""
+
+import argparse
+import datetime
+import gzip
+import hashlib
+import re
+import shutil
+import sys
+import tarfile
+from pathlib import Path
+
+import netCDF4
+import numpy as np
+import requests
+import yaml
+
+from openmethane.util.download import ARCHIVE_MARKER, fetch_archive
+from openmethane.wrf.compare import compare_runs
+
+TEST_DATA_DIR = Path(__file__).parent
+ROOT_DIR = TEST_DATA_DIR.parents[1]
+BUNDLES_FILE = TEST_DATA_DIR / "bundles.yaml"
+README = TEST_DATA_DIR / "daily-run-README.md"
+URL = "https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.{stamp}.tar.gz"
+
+DOMAIN = "au-test"
+DAY = "2022-12-07"
+# Only this day's emissions record is kept, for the multi-day post-processing test
+RECORD_DAY = "2022-12-08"
+
+# Each TropOMI granule is cut to the scanlines crossing this box
+LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = 104, 162, -47, -6
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--runs",
+        type=Path,
+        default=ROOT_DIR / "data" / "e2e",
+        help="DATA_ROOT the workflows ran in. Default: data/e2e",
+    )
+    parser.add_argument(
+        "--test-cache",
+        type=Path,
+        default=ROOT_DIR / "data" / "test-cache",
+        help="The tests' bundle cache. Default: data/test-cache",
+    )
+    parser.add_argument(
+        "--stamp",
+        default=datetime.date.today().strftime("%Y%m%d"),
+        help="Date stamp in the bundle's name. Default: today",
+    )
+    args = parser.parse_args()
+
+    # An uploaded bundle never changes, so a new one needs a new stamp
+    url = URL.format(stamp=args.stamp)
+    if requests.head(url, timeout=30).ok:
+        sys.exit(f"{url} is already uploaded. Choose another date stamp with --stamp.")
+
+    bundles = yaml.safe_load(BUNDLES_FILE.read_text())
+    wrf = fetch_bundle(bundles, "wrf", args.test_cache)
+    current = fetch_bundle(bundles, "daily_run", args.test_cache)
+
+    daily = args.runs / "daily" / DOMAIN / "v1" / DAY
+    differences = compare_runs(daily / "wrf" / DOMAIN, wrf / DOMAIN)
+    if differences:
+        sys.exit(f"The daily run's WRF output isn't the wrf bundle's: {differences}")
+
+    name = f"daily-test-data.{args.stamp}"
+    bundle = args.runs / name
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    collect(args.runs, current, bundle)
+    for granule in sorted((args.runs / "tropomi" / DAY).glob("*.nc")):
+        crop_tropomi(granule, bundle / "tropomi" / DAY / granule.name)
+    shutil.copy(README, bundle / "README.md")
+
+    archive = args.runs / f"{name}.tar.gz"
+    pack(bundle, archive)
+    sha256 = hashlib.sha256(archive.read_bytes()).hexdigest()
+    install(archive, sha256, args.test_cache / "daily_run")
+    update_bundles_file(url, sha256)
+
+    print(f"Packed {archive}\nSHA-256 {sha256}")
+    print(f"Unpacked it into {args.test_cache / 'daily_run'}")
+    print(f"Pointed daily_run in {BUNDLES_FILE} at {url}. Update its made_by by hand.")
+
+
+def fetch_bundle(bundles: dict, name: str, cache: Path) -> Path:
+    return fetch_archive(bundles[name]["url"], bundles[name]["sha256"], cache / name)
+
+
+def collect(runs: Path, current: Path, bundle: Path):
+    """Copy the runs' outputs, and the files the workflows don't make, into `bundle`."""
+    daily = runs / "daily" / DOMAIN / "v1" / DAY
+    monthly = runs / "monthly" / DOMAIN / "v1" / DAY
+    record_daily = runs / "daily" / DOMAIN / "v1" / RECORD_DAY
+
+    copy(
+        only(daily / "cams", "cams_inversion_v25r1_*.nc"),
+        bundle / "cams" / f"cams_inversion_v25r1_{DAY}.nc",
+    )
+    # Cuts of other CAMS products, for the CAMS unit tests
+    for path in [*current.glob("cams/cams_eac4_*.nc"), *current.glob("cams/cams_forecasts_*.nc")]:
+        copy(path, bundle / "cams" / path.name)
+
+    for path in daily.glob("cmaq/template_*.nc"):
+        copy(path, bundle / "cmaq" / path.name)
+    copy(daily / "cmaq" / DAY, bundle / "cmaq" / DAY)
+
+    for name in ["input", "run-cmaq", "simulobs.pic.gz"]:
+        copy(daily / name, bundle / "daily-run" / name)
+
+    domain = bundle / "domains" / DOMAIN / "v1"
+    copy(daily / f"domain.{DOMAIN}.nc", domain / f"domain.{DOMAIN}.nc")
+    copy(daily / "wrf" / DOMAIN / "geo_em.d01.nc", domain / "geo_em.d01.nc")
+
+    posterior = monthly / "archive" / "openmethane-latest" / "posterior-multipliers.nc"
+    copy(posterior, bundle / "fourdvar" / posterior.name)
+
+    copy(daily / "mcip", bundle / "mcip")
+    copy(daily / "templates", bundle / "templates")
+    record = f"emis_record_{RECORD_DAY}.nc"
+    copy(record_daily / "templates" / "record" / record, bundle / "templates" / "record" / record)
+
+    copy(daily / "input" / "test_obs.pic.gz", bundle / "obs" / f"test_obs_{DAY}.pic.gz")
+    # Observations in an older format, for the legacy-format test
+    copy(
+        current / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
+        bundle / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
+    )
+
+    copy(
+        daily / "prior" / "outputs" / "prior-emissions.nc", bundle / "prior" / "prior-emissions.nc"
+    )
+
+
+def only(folder: Path, pattern: str) -> Path:
+    matches = list(folder.glob(pattern))
+    if len(matches) != 1:
+        sys.exit(f"Expected one {pattern} in {folder}, found {len(matches)}")
+    return matches[0]
+
+
+def copy(source: Path, destination: Path):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+        shutil.copytree(source, destination)
+    else:
+        shutil.copy2(source, destination)
+
+
+def crop_tropomi(source: Path, destination: Path):
+    """Copy a TropOMI granule, keeping only the scanlines that cross the box."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with netCDF4.Dataset(source) as src:
+        lat, lon = src["PRODUCT/latitude"][0], src["PRODUCT/longitude"][0]
+        inside = (lat >= LAT_MIN) & (lat <= LAT_MAX) & (lon >= LON_MIN) & (lon <= LON_MAX)
+        rows = np.flatnonzero(inside.any(axis=1))
+        keep = slice(rows.min(), rows.max() + 1)
+
+        def copy_group(src_group, dst_group):
+            dst_group.setncatts({name: src_group.getncattr(name) for name in src_group.ncattrs()})
+            for name, dim in src_group.dimensions.items():
+                size = keep.stop - keep.start if name == "scanline" else len(dim)
+                dst_group.createDimension(name, None if dim.isunlimited() else size)
+            for name, var in src_group.variables.items():
+                attributes = {a: var.getncattr(a) for a in var.ncattrs()}
+                out = dst_group.createVariable(
+                    name,
+                    var.datatype,
+                    var.dimensions,
+                    zlib=True,
+                    fill_value=attributes.pop("_FillValue", None),
+                )
+                out.setncatts(attributes)
+                var.set_auto_maskandscale(False)
+                out.set_auto_maskandscale(False)
+                index = tuple(keep if d == "scanline" else slice(None) for d in var.dimensions)
+                out[...] = var[index] if var.dimensions else var.getValue()
+            for name, group in src_group.groups.items():
+                copy_group(group, dst_group.createGroup(name))
+
+        with netCDF4.Dataset(destination, "w") as dst:
+            copy_group(src, dst)
+
+
+def pack(folder: Path, archive: Path):
+    """Pack `folder` as a gzipped tarball, with no owners and no gzip timestamp."""
+    with (
+        archive.open("wb") as raw,
+        gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as compressed,
+        tarfile.open(fileobj=compressed, mode="w") as tar,
+    ):
+        for path in sorted(folder.rglob("*")):
+            info = tar.gettarinfo(path, arcname=path.relative_to(folder).as_posix())
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            if path.is_file():
+                with path.open("rb") as file:
+                    tar.addfile(info, file)
+            else:
+                tar.addfile(info)
+
+
+def update_bundles_file(url: str, sha256: str):
+    head, entry, rest = BUNDLES_FILE.read_text().partition("\ndaily_run:\n")
+    rest = re.sub(r"^  url: .*$", f"  url: {url}", rest, count=1, flags=re.MULTILINE)
+    rest = re.sub(r"^  sha256: .*$", f"  sha256: {sha256}", rest, count=1, flags=re.MULTILINE)
+    BUNDLES_FILE.write_text(head + entry + rest)
+
+
+def install(archive: Path, sha256: str, dest: Path):
+    """Unpack `archive` into the test cache, marked as `fetch_archive` marks it."""
+    unpacking = dest.with_name(f"{dest.name}.unpacking")
+    shutil.rmtree(unpacking, ignore_errors=True)
+    with tarfile.open(archive, "r:gz") as tar:
+        tar.extractall(unpacking, filter="data")
+    (unpacking / ARCHIVE_MARKER).write_text(f"{sha256}\n")
+    shutil.rmtree(dest, ignore_errors=True)
+    unpacking.replace(dest)
+
+
+if __name__ == "__main__":
+    main()
