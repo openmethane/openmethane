@@ -241,140 +241,52 @@ namelists, against fixtures in `tests/unit/wrf/test_namelists/`, which
 
 ## Daily run test data
 
-The `daily_run` bundle is made by running the daily and monthly workflows for
-au-test on 2022-12-07 with `scripts/docker-e2e-daily.sh` and
-`scripts/docker-e2e-monthly.sh`, then collecting their outputs, and a daily run
-for 2022-12-08 for its emissions record, which the multi-day post-processing
-test reads. It takes about 45 minutes, most of it the prior and WRF. You need ADS credentials
-(`CDSAPI_URL` and `CDSAPI_KEY`) in `.env`, and about 8 GB of disk for the
-runs, plus 5 GB of FNL analyses unless they are linked from the WRF test's
-cache.
+The `daily_run` bundle is made from runs of the daily and monthly workflows
+for au-test on 2022-12-07, and a daily run for 2022-12-08 for its emissions
+record, which the multi-day post-processing test reads. It takes about 45
+minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
+and `CDSAPI_KEY`) in `.env`, and about 8 GB of disk for the runs, plus 5 GB of
+FNL analyses unless they are linked from the WRF test's cache, `data/fnl`.
 
-Build the image from the commit the bundle is for, and keep the runs in a
-folder on disk (`/tmp` is memory on some machines). Copying FNL analyses from
-the WRF test's cache, `data/fnl`, saves downloading them again:
+Build the image from the commit the bundle is for, and run the workflows with
+one process, in a folder on disk (`/tmp` is memory on some machines):
 
 ```shell
 make build
-export DATA_ROOT=$PWD/data/e2e
-mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
-```
-
-Run both workflows with one process. The monthly one runs on the daily run's
-output. `TZ` and `LC_ALL` let the monthly script read back the dates it writes:
-
-```shell
-export TZ=UTC LC_ALL=C START_DATE=2022-12-07 END_DATE=2022-12-07 NCPUS=1 \
-  OPENMETHANE_IMAGE=openmethane \
+export DATA_ROOT=$PWD/data/e2e START_DATE=2022-12-07 END_DATE=2022-12-07 \
+  NCPUS=1 OPENMETHANE_IMAGE=openmethane \
   OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.7.4
+mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
 bash scripts/docker-e2e-daily.sh
 bash scripts/docker-e2e-monthly.sh
 START_DATE=2022-12-08 END_DATE=2022-12-08 bash scripts/docker-e2e-daily.sh
 ```
 
-Use the prior release you want the bundle made with, and record it in
-`made_by`. The prior downloads some inputs from government services; if one
-is down, its step fails, and a copy of the file in the run's `prior/inputs`
-folder is used instead of downloading it.
+Use the prior release you want the bundle made with. The prior downloads some
+inputs from government services; if one is down, its step fails, and a copy
+of the file in the run's `prior/inputs` folder is used instead of downloading
+it.
 
-Check that the daily run's WRF output is the `wrf` bundle's, so the two
-bundles agree. This prints `{}` when they match:
-
-```shell
-docker run --rm -v "$PWD":/app -v /app/.venv --entrypoint python openmethane -c "
-from pathlib import Path
-from openmethane.wrf.compare import compare_runs
-print(compare_runs(Path('data/e2e/daily/au-test/v1/2022-12-07/wrf/au-test'),
-                   Path('data/test-cache/wrf/au-test')))"
-```
-
-Collect the outputs into a folder, and copy in the files that aren't made by
-the workflows from the current bundle: the EAC4 and forecasts CAMS cuts used
-by the CAMS unit tests, and the observations in an older format. `OLD` is the
-current bundle unpacked, which is where the tests keep it until you replace
-it below:
+Then make the bundle from the runs:
 
 ```shell
-DAILY=data/e2e/daily/au-test/v1/2022-12-07
-MONTHLY=data/e2e/monthly/au-test/v1/2022-12-07
-OLD=data/test-cache/daily_run
-NEW=data/e2e/daily-test-data
-mkdir -p $NEW/{cams,cmaq,daily-run,domains/au-test/v1,fourdvar,obs,prior,tropomi}
-cp $DAILY/cams/cams_inversion_v25r1_*.nc $NEW/cams/cams_inversion_v25r1_2022-12-07.nc
-cp $OLD/cams/cams_eac4_*.nc $OLD/cams/cams_forecasts_*.nc $NEW/cams/
-cp -r $DAILY/cmaq/template_*.nc $DAILY/cmaq/2022-12-07 $NEW/cmaq/
-cp -r $DAILY/input $DAILY/run-cmaq $DAILY/simulobs.pic.gz $NEW/daily-run/
-cp $DAILY/domain.au-test.nc $DAILY/wrf/au-test/geo_em.d01.nc $NEW/domains/au-test/v1/
-cp $MONTHLY/archive/openmethane-latest/posterior-multipliers.nc $NEW/fourdvar/
-cp -r $DAILY/mcip $DAILY/templates $NEW/
-cp data/e2e/daily/au-test/v1/2022-12-08/templates/record/emis_record_2022-12-08.nc \
-  $NEW/templates/record/
-cp $DAILY/input/test_obs.pic.gz $NEW/obs/test_obs_2022-12-07.pic.gz
-cp $OLD/obs/test_obs_2022-12-08.pic.gz $NEW/obs/
-cp $DAILY/prior/outputs/prior-emissions.nc $NEW/prior/
+uv run python tests/test-data/make_daily_run.py
 ```
 
-The TropOMI granules are about 60 MB each, so keep only the scanlines that
-cross Australia:
+It stops if a bundle with its date stamp (`--stamp`, today by default) is
+already uploaded, or if the daily run's WRF output isn't the `wrf` bundle's.
+It collects the runs' outputs, with the files the workflows don't make carried
+over from the current bundle, cuts the TropOMI granules to Australia, and adds
+`tests/test-data/daily-run-README.md` as the bundle's README. It writes
+`data/e2e/daily-test-data.<YYYYMMDD>.tar.gz`, unpacks it into the test cache
+and points `daily_run` in `tests/test-data/bundles.yaml` at it, so the tests
+use it before it's uploaded. Update `made_by` yourself, with the
+commit and the prior release, and anything else that differs from the steps
+here.
 
-```shell
-mkdir -p $NEW/tropomi/2022-12-07
-for granule in data/e2e/tropomi/2022-12-07/*.nc; do
-  docker run --rm -v "$PWD":/app -v /app/.venv --entrypoint python openmethane -c "
-import sys
-import netCDF4
-import numpy as np
-
-source, destination = sys.argv[1:]
-with netCDF4.Dataset(source) as src:
-    lat, lon = src['PRODUCT/latitude'][0], src['PRODUCT/longitude'][0]
-    rows = np.flatnonzero(
-        ((lat >= -47) & (lat <= -6) & (lon >= 104) & (lon <= 162)).any(axis=1)
-    )
-    keep = slice(rows.min(), rows.max() + 1)
-
-    def copy(src, dst):
-        dst.setncatts({name: src.getncattr(name) for name in src.ncattrs()})
-        for name, dim in src.dimensions.items():
-            size = keep.stop - keep.start if name == 'scanline' else len(dim)
-            dst.createDimension(name, None if dim.isunlimited() else size)
-        for name, var in src.variables.items():
-            attributes = {a: var.getncattr(a) for a in var.ncattrs()}
-            out = dst.createVariable(
-                name, var.datatype, var.dimensions, zlib=True,
-                fill_value=attributes.pop('_FillValue', None),
-            )
-            out.setncatts(attributes)
-            var.set_auto_maskandscale(False)
-            out.set_auto_maskandscale(False)
-            index = tuple(keep if d == 'scanline' else slice(None) for d in var.dimensions)
-            out[...] = var[index] if var.dimensions else var.getValue()
-        for name, group in src.groups.items():
-            copy(group, dst.createGroup(name))
-
-    with netCDF4.Dataset(destination, 'w') as dst:
-        copy(src, dst)
-" "$granule" "$NEW/tropomi/2022-12-07/$(basename "$granule")"
-done
-```
-
-Write `$NEW/README.md`, saying what made the bundle and what each folder
-holds (start from the current bundle's), then pack it and upload it as in
-[Test data bundles](#test-data-bundles). Update `url`, `sha256` and
-`made_by` in `tests/test-data/bundles.yaml`.
-
-To test against it before it's uploaded, unpack it into the test cache with
-its hash beside it:
-
-```shell
-rm -rf data/test-cache/daily_run && mkdir data/test-cache/daily_run
-tar -C data/test-cache/daily_run -xzf daily-test-data.<YYYYMMDD>.tar.gz
-sha256sum daily-test-data.<YYYYMMDD>.tar.gz | cut -d' ' -f1 | tr -d '\n' \
-  > data/test-cache/daily_run/.sha256
-```
-
-Then run `make test-regen` and the full suite. Tests that assert values
-measured on the old data, such as those in
+Run `make test-regen` and the full suite. Tests that assert values measured on
+the old data, such as those in
 `tests/integration/postproc/test_posterior_emissions_postprocess.py`, fail
 until they are updated. Review the changes to them and to the regression
-fixtures as a change of input meteorology.
+fixtures as a change of input meteorology, and upload the bundle as in
+[Test data bundles](#test-data-bundles).
