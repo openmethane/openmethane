@@ -44,6 +44,11 @@ def _surface_daily_mean(emis_record: pathlib.Path) -> np.ndarray:
         return ds["CH4"].to_numpy().mean(axis=0)[0, ...]
 
 
+def _cell_area(emis_record: pathlib.Path) -> float:
+    with xr.open_dataset(emis_record) as ds:
+        return ds.XCELL * ds.YCELL
+
+
 def test_posterior_emissions_postprocess(
     au_test_config, daily_run_data, compare_dataset, compare_summary, request
 ):
@@ -52,7 +57,9 @@ def test_posterior_emissions_postprocess(
     )
     prior_emissions = xr.open_dataset(daily_run_data / "prior" / "prior-emissions.nc")
     template_dir = daily_run_data / "templates"
-    prior_surface = _surface_daily_mean(template_dir / "record" / "emis_record_2022-12-07.nc")
+    emis_record = template_dir / "record" / "emis_record_2022-12-07.nc"
+    prior_surface = _surface_daily_mean(emis_record)
+    cell_area = _cell_area(emis_record)
 
     posterior_emissions = posterior_emissions_postprocess(
         posterior_multipliers=posterior_multipliers.emis["CH4"],
@@ -62,7 +69,6 @@ def test_posterior_emissions_postprocess(
     )
 
     # mol/s per cell in the emissions record, to kg/m2/s
-    cell_area = posterior_emissions.attrs["XCELL"] * posterior_emissions.attrs["YCELL"]
     expected_prior = prior_surface * KG_PER_MOL_CH4 / cell_area
     expected_posterior = (
         normalise_posterior(posterior_multipliers.emis["CH4"])
@@ -75,7 +81,8 @@ def test_posterior_emissions_postprocess(
 
     for name in COPIED_FROM_PRIOR:
         xr.testing.assert_identical(posterior_emissions[name], prior_emissions[name])
-    # the prior's sector emissions are daily, averaged over the period
+    # the prior's sector emissions are daily, averaged over the period; the
+    # bundle's prior has one day, so this doesn't show which axis is averaged
     sector_variables = [name for name in prior_emissions.data_vars if name.startswith("ch4_sector")]
     assert sector_variables
     for name in sector_variables:
@@ -111,6 +118,7 @@ def test_posterior_emissions_postprocess_multi_day(
         "emis_record_2022-12-08.nc",
     ]
     prior_surface = np.array([_surface_daily_mean(path) for path in emis_records]).mean(axis=0)
+    cell_area = _cell_area(emis_records[0])
 
     posterior_emissions = posterior_emissions_postprocess(
         posterior_multipliers=posterior_multipliers.emis["CH4"],
@@ -120,13 +128,14 @@ def test_posterior_emissions_postprocess_multi_day(
     )
 
     # the period's mean of the daily means
-    cell_area = posterior_emissions.attrs["XCELL"] * posterior_emissions.attrs["YCELL"]
+    expected_prior = prior_surface * KG_PER_MOL_CH4 / cell_area
     expected_posterior = (
         normalise_posterior(posterior_multipliers.emis["CH4"])
         * prior_surface
         * KG_PER_MOL_CH4
         / cell_area
     )
+    np.testing.assert_array_equal(posterior_emissions["prior_ch4"][0, 0], expected_prior)
     np.testing.assert_array_equal(posterior_emissions["ch4"][0, 0], expected_posterior)
     np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
     np.testing.assert_array_equal(
