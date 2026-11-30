@@ -5,14 +5,13 @@ avoid writing what nothing reads, which is only sound if CREATE_CHK does nothing
 beyond skipping the writes.
 """
 
-import datetime
 import os
 import pathlib
 
 import pytest
 
 import openmethane.fourdvar.util.date_handle as dt
-from openmethane.fourdvar.params import cmaq_config
+from openmethane.fourdvar.params import cmaq_config, date_defn
 from openmethane.fourdvar.util import cmaq_handle
 from openmethane.wrf.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
@@ -28,8 +27,6 @@ CHK_PARAMS = (
     "emist_chk",
     "cpl_chk",
 )
-
-DAY = datetime.date(2022, 12, 7)
 
 
 def checkpoint_files(date):
@@ -52,13 +49,14 @@ def test_concentrations_are_unchanged_without_checkpoints(daily_run_adjoint_conf
     The CONC field is what `transfunc.obs_operator` reads, so it has to match
     exactly the daily run's, which wrote checkpoints for its backward run.
     """
-    conc_file = dt.replace_date(cmaq_config.conc_file, DAY)
+    day = date_defn.start_date
+    conc_file = dt.replace_date(cmaq_config.conc_file, day)
     recorded = daily_run_data / "daily-run" / "run-cmaq" / "output" / pathlib.Path(conc_file).name
 
     with cmaq_handle.checkpointing_disabled():
-        cmaq_handle.run_fwd_single(DAY, is_first=True)
+        cmaq_handle.run_fwd_single(day, is_first=True)
 
-    assert checkpoint_files(DAY) == []
+    assert checkpoint_files(day) == []
     assert os.listdir(cmaq_config.chk_path) == []
     # suppressing a write cannot perturb the science, so any difference at all
     # means CREATE_CHK does more than skip writes

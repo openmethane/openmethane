@@ -5,53 +5,51 @@ and the comparison with the `daily_run` recordings says whether they need
 regenerating (see "Daily run test data" in docs/guides/testing.md).
 """
 
-import datetime
 import os
 import pathlib
 
 import pytest
 
-from openmethane.fourdvar.params import cmaq_config
+import openmethane.fourdvar.util.date_handle as dt
+from openmethane.fourdvar.params import cmaq_config, date_defn
 from openmethane.fourdvar.util import cmaq_handle
 from openmethane.wrf.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 OUTPUTS = {
-    "conc": "CONC.20221207.nc",
-    "aconc": "ACONC.20221207.nc",
-    "cgrid": "CGRID.20221207.nc",
-    "lgrid": "LGRID.bwd_CH4only.20221207.nc",
-    "em_lgrid": "EM.LGRID.bwd_CH4only.20221207.nc",
+    "conc": "conc_file",
+    "aconc": "avg_conc_file",
+    "cgrid": "last_grid_file",
+    "lgrid": "conc_sense_file",
+    "em_lgrid": "emis_sense_file",
 }
-"""The forward and backward runs' netCDF output that the 4D-Var step reads, by a short name"""
-
-DAY = datetime.date(2022, 12, 7)
+"""
+The forward and backward runs' netCDF output that the 4D-Var step reads, by a
+short name, as the `cmaq_config` setting that names it
+"""
 
 
 @pytest.mark.adjoint
 def test_adjoint_run_matches_the_daily_run(
     daily_run_adjoint_config, daily_run_data, compare_dataset, compare_summary, request
 ):
-    output_path = pathlib.Path(cmaq_config.output_path)
+    day = date_defn.start_date
+    outputs = {
+        name: pathlib.Path(dt.replace_date(getattr(cmaq_config, setting), day))
+        for name, setting in OUTPUTS.items()
+    }
     recorded_path = daily_run_data / "daily-run" / "run-cmaq" / "output"
 
-    cmaq_handle.run_fwd_single(DAY, is_first=True)
+    cmaq_handle.run_fwd_single(day, is_first=True)
     # the forward run has to have written them for the CREATE_CHK test to mean anything
     assert os.listdir(cmaq_config.chk_path)
-    cmaq_handle.run_bwd_single(DAY, is_first=True)
+    cmaq_handle.run_bwd_single(day, is_first=True)
 
-    for name, file_name in OUTPUTS.items():
-        compare_dataset(output_path / file_name, basename=f"{request.node.name}_{name}")
-    compare_summary(
-        {
-            f"{request.node.name}_summary_{name}": output_path / file_name
-            for name, file_name in OUTPUTS.items()
-        }
-    )
+    for name, path in outputs.items():
+        compare_dataset(path, basename=f"{request.node.name}_{name}")
+    compare_summary({f"{request.node.name}_summary_{name}": path for name, path in outputs.items()})
     differences = {
-        name: compare_netcdf(
-            output_path / file_name, recorded_path / file_name, IOAPI_ATTRIBUTES_IGNORED
-        )
-        for name, file_name in OUTPUTS.items()
+        name: compare_netcdf(path, recorded_path / path.name, IOAPI_ATTRIBUTES_IGNORED)
+        for name, path in outputs.items()
     }
     assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
         f"{name}: {difference}" for name, found in differences.items() for difference in found
