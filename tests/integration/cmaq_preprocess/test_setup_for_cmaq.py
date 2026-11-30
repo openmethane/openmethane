@@ -117,17 +117,23 @@ def test_setup_for_cmaq(
     )
 
     # Values, summarised for review, then exactly against the recordings
-    outputs = [
+    # each output as a short name, the file this test wrote, and its recording
+    output_files = [
         (name, mcip_dir / path, daily_run_data / "mcip" / path)
         for name, path in MCIP_OUTPUTS.items()
     ] + [
         (name, cmaq_dir / path, daily_run_data / "cmaq" / path)
         for name, path in CMAQ_OUTPUTS.items()
     ]
-    compare_summary({f"{request.node.name}_summary_{name}": ours for name, ours, _ in outputs})
+    compare_summary(
+        {
+            f"{request.node.name}_summary_{name}": test_output
+            for name, test_output, _ in output_files
+        }
+    )
     differences = {
-        name: compare_netcdf(ours, recorded, IOAPI_ATTRIBUTES_IGNORED)
-        for name, ours, recorded in outputs
+        name: compare_netcdf(test_output, recorded_output, IOAPI_ATTRIBUTES_IGNORED)
+        for name, test_output, recorded_output in output_files
     }
     assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
         f"{name}: {difference}" for name, found in differences.items() for difference in found

@@ -33,23 +33,28 @@ def test_adjoint_run_matches_the_daily_run(
     daily_run_adjoint_config, daily_run_data, compare_dataset, compare_summary, request
 ):
     day = date_defn.start_date
-    outputs = {
+    test_outputs = {
         name: pathlib.Path(dt.replace_date(getattr(cmaq_config, setting), day))
         for name, setting in OUTPUTS.items()
     }
-    recorded_path = daily_run_data / "daily-run" / "run-cmaq" / "output"
+    recorded_dir = daily_run_data / "daily-run" / "run-cmaq" / "output"
 
     cmaq_handle.run_fwd_single(day, is_first=True)
     # the forward run has to have written them for the CREATE_CHK test to mean anything
     assert os.listdir(cmaq_config.chk_path)
     cmaq_handle.run_bwd_single(day, is_first=True)
 
-    for name, path in outputs.items():
-        compare_dataset(path, basename=f"{request.node.name}_{name}")
-    compare_summary({f"{request.node.name}_summary_{name}": path for name, path in outputs.items()})
+    for name, test_output in test_outputs.items():
+        compare_dataset(test_output, basename=f"{request.node.name}_{name}")
+    compare_summary(
+        {
+            f"{request.node.name}_summary_{name}": test_output
+            for name, test_output in test_outputs.items()
+        }
+    )
     differences = {
-        name: compare_netcdf(path, recorded_path / path.name, IOAPI_ATTRIBUTES_IGNORED)
-        for name, path in outputs.items()
+        name: compare_netcdf(test_output, recorded_dir / test_output.name, IOAPI_ATTRIBUTES_IGNORED)
+        for name, test_output in test_outputs.items()
     }
     assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
         f"{name}: {difference}" for name, found in differences.items() for difference in found
