@@ -233,9 +233,7 @@ def _extract_group(ds: xr.Dataset):
         "attrs": _clean_attrs(ds.attrs),
         "coords": {name: list(coord.dims) for name, coord in ds.coords.items()},
         "dims": dict(ds.sizes),
-        "variables": {
-            k: {"attrs": _clean_attrs(v.attrs), "dims": v.dims} for k, v in ds.variables.items()
-        },
+        "variables": {k: {"attrs": dict(v.attrs), "dims": v.dims} for k, v in ds.variables.items()},
     }
 
 

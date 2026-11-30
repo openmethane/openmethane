@@ -17,6 +17,10 @@
 Stage tests of post-processing, on the monthly run's posterior multipliers and
 the daily runs' emissions records in the `daily_run` bundle. Nothing reads its
 output in the bundle, so the summaries are what show its values changing.
+
+What post-processing copies from the prior file is compared with the prior
+file, and left out of the structure and summary files, so they change only when
+post-processing changes what it writes.
 """
 
 import pathlib
@@ -32,8 +36,33 @@ from openmethane.postproc.posterior_emissions_postprocess import (
 
 KG_PER_MOL_CH4 = 16 * 1e-3
 
-COPIED_FROM_PRIOR = ["x", "y", "x_bounds", "y_bounds", "lat", "lon", "land_mask", "cell_name"]
+COPIED_FROM_PRIOR = [
+    "x",
+    "y",
+    "x_bounds",
+    "y_bounds",
+    "lat",
+    "lon",
+    "lambert_conformal",
+    "land_mask",
+    "cell_name",
+]
 """Variables post-processing copies unchanged from the prior emissions file"""
+
+ATTRIBUTES_FROM_PRIOR = [
+    "DX",
+    "DY",
+    "XCELL",
+    "YCELL",
+    "domain_name",
+    "domain_version",
+    "domain_slug",
+    "openmethane_prior_version",
+]
+"""Global attributes post-processing copies from the prior emissions file"""
+
+COMPUTED = ["ch4", "prior_ch4"]
+"""The variables whose values post-processing computes from the emissions records"""
 
 VARYING_ATTRIBUTES = ["history", "openmethane_version"]
 """Attributes that change with the time and the commit the test runs at"""
@@ -81,6 +110,8 @@ def test_posterior_emissions_postprocess(
 
     for name in COPIED_FROM_PRIOR:
         xr.testing.assert_identical(posterior_emissions[name], prior_emissions[name])
+    for name in ATTRIBUTES_FROM_PRIOR:
+        assert posterior_emissions.attrs[name] == prior_emissions.attrs[name], name
     # the prior's sector emissions are daily, averaged over the period; the
     # bundle's prior has one day, so this doesn't show which axis is averaged
     sector_variables = [name for name in prior_emissions.data_vars if name.startswith("ch4_sector")]
@@ -90,6 +121,7 @@ def test_posterior_emissions_postprocess(
             posterior_emissions[f"prior_{name}"][0],
             prior_emissions[name].mean(axis=0),
         )
+        assert posterior_emissions[f"prior_{name}"].attrs == prior_emissions[name].attrs, name
 
     np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
     assert posterior_emissions["time"].attrs["bounds"] == "time_bounds"
@@ -97,11 +129,13 @@ def test_posterior_emissions_postprocess(
         posterior_emissions["time_bounds"], np.array([["2022-12-07", "2022-12-08"]], "M8[ns]")
     )
 
-    structure = posterior_emissions.copy()
-    for name in VARYING_ATTRIBUTES:
+    structure = posterior_emissions.drop_vars(
+        COPIED_FROM_PRIOR + [f"prior_{name}" for name in sector_variables]
+    )
+    for name in ATTRIBUTES_FROM_PRIOR + VARYING_ATTRIBUTES:
         del structure.attrs[name]
     compare_dataset(structure, basename=request.node.name)
-    compare_summary({f"{request.node.name}_summary": posterior_emissions})
+    compare_summary({f"{request.node.name}_summary": posterior_emissions[COMPUTED]})
 
 
 def test_posterior_emissions_postprocess_multi_day(
@@ -142,7 +176,7 @@ def test_posterior_emissions_postprocess_multi_day(
         posterior_emissions["time_bounds"], np.array([["2022-12-07", "2022-12-09"]], "M8[ns]")
     )
 
-    compare_summary({f"{request.node.name}_summary": posterior_emissions})
+    compare_summary({f"{request.node.name}_summary": posterior_emissions[COMPUTED]})
 
     # TODO: check that sectoral ch4 variables equal the mean of all time steps
     # in the prior file, when we have a multi-day prior for tests
