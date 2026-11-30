@@ -13,11 +13,15 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-import glob
+"""
+Stage tests of post-processing, on the monthly run's posterior multipliers and
+the daily runs' emissions records in the `daily_run` bundle. Nothing reads its
+output in the bundle, so the summaries are what show its values changing.
+"""
+
 import pathlib
 
 import numpy as np
-import pytest
 import xarray as xr
 
 import openmethane.fourdvar.datadef as d
@@ -26,163 +30,110 @@ from openmethane.postproc.posterior_emissions_postprocess import (
     posterior_emissions_postprocess,
 )
 
+KG_PER_MOL_CH4 = 16 * 1e-3
 
-def test_posterior_emissions_postprocess(au_test_config, daily_run_data):
+COPIED_FROM_PRIOR = ["x", "y", "x_bounds", "y_bounds", "lat", "lon", "land_mask", "cell_name"]
+"""Variables post-processing copies unchanged from the prior emissions file"""
+
+VARYING_ATTRIBUTES = ["history", "openmethane_version"]
+"""Attributes that change with the time and the commit the test runs at"""
+
+
+def _surface_daily_mean(emis_record: pathlib.Path) -> np.ndarray:
+    with xr.open_dataset(emis_record) as ds:
+        return ds["CH4"].to_numpy().mean(axis=0)[0, ...]
+
+
+def test_posterior_emissions_postprocess(
+    au_test_config, daily_run_data, compare_dataset, compare_summary, request
+):
     posterior_multipliers = d.PhysicalData.from_file(
-        pathlib.Path(daily_run_data, "fourdvar", "posterior-multipliers.nc")
+        daily_run_data / "fourdvar" / "posterior-multipliers.nc"
     )
-    prior_emissions = xr.open_dataset(pathlib.Path(daily_run_data, "prior", "prior-emissions.nc"))
+    prior_emissions = xr.open_dataset(daily_run_data / "prior" / "prior-emissions.nc")
+    template_dir = daily_run_data / "templates"
+    prior_surface = _surface_daily_mean(template_dir / "record" / "emis_record_2022-12-07.nc")
 
-    # validate that test input hasn't changed before we attempt to transform it
-    assert posterior_multipliers.emis_units == "mol/(s*m^2)", "incorrect unit emissions"
-    assert posterior_multipliers.ncols == 10, "incorrect dimensions (cols) in test data"
-    assert posterior_multipliers.nrows == 10, "incorrect dimensions (rows) in test data"
-    assert posterior_multipliers.emis["CH4"].max() == pytest.approx(1.2737483), (
-        "input values (max) do not match expected"
-    )
-    assert posterior_multipliers.emis["CH4"].sum() == pytest.approx(99.51665), (
-        "input values (sum) do not match expected"
-    )
-
-    prior_emis = xr.open_dataset(
-        pathlib.Path(daily_run_data, "templates", "record", "emis_record_2022-12-07.nc")
-    )
-    prior_emis_mean_3d = prior_emis["CH4"].to_numpy().mean(axis=0)
-    prior_emis_mean_surf = prior_emis_mean_3d[0, ...]
-    assert prior_emis_mean_surf.max() == pytest.approx(50.705204), (
-        "prior emissions values (max) do not match expected"
-    )
-    assert prior_emis_mean_surf.mean() == pytest.approx(2.8143518), (
-        "prior emissions values (mean) do not match expected"
-    )
-    assert prior_emis_mean_surf[0][0] == pytest.approx(0.2047405242919922), (
-        "prior emissions values (first) do not match expected"
-    )
-
-    # calculate the estimated emissions, multiplying the posterior multipliers from
-    # the minimiser (fourdvar/posterior-multipliers.nc) by the expected
-    # emissions values (templates/record/emis_record_2022-12-07.nc)
     posterior_emissions = posterior_emissions_postprocess(
         posterior_multipliers=posterior_multipliers.emis["CH4"],
         prior_emissions_ds=prior_emissions,
-        template_dir=pathlib.Path(daily_run_data, "templates"),
+        template_dir=template_dir,
         emis_template="emis_record_2022-12-07.nc",
     )
 
-    # check the transformations on the data, multiplying the posterior multipliers from
-    # the minimiser (fourdvar/posterior-multipliers.nc) by the expected
-    # emissions values (templates/record/emis_record_2022-12-07.nc)
-    assert posterior_emissions.attrs["XCELL"] == 10000, "post-processed cell size has changed"
-    assert posterior_emissions.attrs["YCELL"] == 10000, "post-processed cell size has changed"
-    assert posterior_emissions["ch4"].sum() == pytest.approx(3.974287e-08), (
-        "post-processed emissions (max) don't match expected"
+    # mol/s per cell in the emissions record, to kg/m2/s
+    cell_area = posterior_emissions.attrs["XCELL"] * posterior_emissions.attrs["YCELL"]
+    expected_prior = prior_surface * KG_PER_MOL_CH4 / cell_area
+    expected_posterior = (
+        normalise_posterior(posterior_multipliers.emis["CH4"])
+        * prior_surface
+        * KG_PER_MOL_CH4
+        / cell_area
     )
+    np.testing.assert_array_equal(posterior_emissions["prior_ch4"][0, 0], expected_prior)
+    np.testing.assert_array_equal(posterior_emissions["ch4"][0, 0], expected_posterior)
 
-    expected_moles = normalise_posterior(posterior_multipliers.emis["CH4"]) * prior_emis_mean_surf
-    # convert from moles to m**2/kg
-    expected = (
-        expected_moles
-        * (16 * 1e-3)
-        / (posterior_emissions.attrs["XCELL"] * posterior_emissions.attrs["YCELL"])
-    )
-
-    # spot check several cells
-    assert posterior_emissions["ch4"][0][0][0][0] == expected[0][0], (
-        "emissions do not equal multiplier times prior"
-    )
-    assert posterior_emissions["ch4"][0][0][2][4] == expected[2][4], (
-        "emissions do not equal multiplier times prior"
-    )
-    assert posterior_emissions["ch4"][0][0][4][4] == expected[4][4], (
-        "emissions do not equal multiplier times prior"
-    )
-
-    assert posterior_emissions["time"][0] == np.datetime64("2022-12-07"), (
-        "time coordinates do not match expected"
-    )
-    assert posterior_emissions["time"].attrs["bounds"] == "time_bounds"
-
-    assert posterior_emissions["time_bounds"][0][0] == np.datetime64("2022-12-07"), (
-        "time_bounds do not match expected"
-    )
-    assert posterior_emissions["time_bounds"][0][1] == np.datetime64("2022-12-08"), (
-        "time_bounds do not match expected"
-    )
-
-    assert posterior_emissions["x"].attrs["bounds"] == "x_bounds"
-
-    assert posterior_emissions["y"].attrs["bounds"] == "y_bounds"
-
-    assert posterior_emissions["lat"][0, 0].item() == pytest.approx(-23.729095458984375), (
-        "lat coordinates do not match expected"
-    )
-    assert posterior_emissions["lat"][2, 2].item() == pytest.approx(-23.524276733398438), (
-        "lat coordinates do not match expected"
-    )
-    assert posterior_emissions["lat"][4, 4].item() == pytest.approx(-23.31928062438965), (
-        "lat coordinates do not match expected"
-    )
-
-    assert posterior_emissions["lon"][0, 0].item() == pytest.approx(148.247802734375), (
-        "lon coordinates do not match expected"
-    )
-    assert posterior_emissions["lon"][2, 2].item() == pytest.approx(148.4224853515625), (
-        "lon coordinates do not match expected"
-    )
-    assert posterior_emissions["lon"][4, 4].item() == pytest.approx(148.5965576171875), (
-        "lon coordinates do not match expected"
-    )
-
-    # check that prior emissions in the posterior output are the mean of all
-    # prior timesteps from the input
-    prior_sector_vars = [
-        var_name for var_name in prior_emissions.variables if var_name.startswith("ch4_sector")
-    ]
-    for sector_var in prior_sector_vars:
-        sector_mean = prior_emissions[sector_var].mean(axis=0)
-        # spot check a single coord at 1,1
-        assert float(sector_mean[0, 1, 1]) == float(
-            posterior_emissions[f"prior_{sector_var}"][0, 0, 1, 1]
+    for name in COPIED_FROM_PRIOR:
+        xr.testing.assert_identical(posterior_emissions[name], prior_emissions[name])
+    # the prior's sector emissions are daily, averaged over the period
+    sector_variables = [name for name in prior_emissions.data_vars if name.startswith("ch4_sector")]
+    assert sector_variables
+    for name in sector_variables:
+        np.testing.assert_array_equal(
+            posterior_emissions[f"prior_{name}"][0],
+            prior_emissions[name].mean(axis=0),
         )
 
-
-def test_posterior_emissions_postprocess_multi_day(au_test_config, daily_run_data):
-    posterior_multipliers = d.PhysicalData.from_file(
-        pathlib.Path(daily_run_data, "fourdvar", "posterior-multipliers.nc")
+    np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
+    assert posterior_emissions["time"].attrs["bounds"] == "time_bounds"
+    np.testing.assert_array_equal(
+        posterior_emissions["time_bounds"], np.array([["2022-12-07", "2022-12-08"]], "M8[ns]")
     )
-    prior_emissions = xr.open_dataset(pathlib.Path(daily_run_data, "prior", "prior-emissions.nc"))
 
-    prior_emis = glob.glob(str(pathlib.Path(daily_run_data, "templates", "record", "emis_*.nc")))
-    assert len(prior_emis) == 2, "did not find exactly 2 days of test data"
+    structure = posterior_emissions.copy()
+    for name in VARYING_ATTRIBUTES:
+        del structure.attrs[name]
+    compare_dataset(structure, basename=request.node.name)
+    compare_summary({f"{request.node.name}_summary": posterior_emissions})
 
-    # calculate the estimated emissions, multiplying the posterior multipliers from
-    # the minimiser (fourdvar/posterior-multipliers.nc) by the expected
-    # emissions values (templates/record/emis_record_2022-12-07.nc)
+
+def test_posterior_emissions_postprocess_multi_day(
+    au_test_config, daily_run_data, compare_summary, request
+):
+    posterior_multipliers = d.PhysicalData.from_file(
+        daily_run_data / "fourdvar" / "posterior-multipliers.nc"
+    )
+    prior_emissions = xr.open_dataset(daily_run_data / "prior" / "prior-emissions.nc")
+    template_dir = daily_run_data / "templates"
+    emis_records = sorted((template_dir / "record").glob("emis_*.nc"))
+    assert [path.name for path in emis_records] == [
+        "emis_record_2022-12-07.nc",
+        "emis_record_2022-12-08.nc",
+    ]
+    prior_surface = np.array([_surface_daily_mean(path) for path in emis_records]).mean(axis=0)
+
     posterior_emissions = posterior_emissions_postprocess(
         posterior_multipliers=posterior_multipliers.emis["CH4"],
         prior_emissions_ds=prior_emissions,
-        template_dir=pathlib.Path(daily_run_data, "templates"),
+        template_dir=template_dir,
         emis_template="emis_*.nc",
     )
 
-    # spot check several cells
-    assert posterior_emissions["ch4"][0, 0, 0, 0].item() == pytest.approx(3.275616236586565e-11), (
-        "emissions do not match expected"
+    # the period's mean of the daily means
+    cell_area = posterior_emissions.attrs["XCELL"] * posterior_emissions.attrs["YCELL"]
+    expected_posterior = (
+        normalise_posterior(posterior_multipliers.emis["CH4"])
+        * prior_surface
+        * KG_PER_MOL_CH4
+        / cell_area
     )
-    assert posterior_emissions["ch4"][0, 0, 4, 4].item() == pytest.approx(4.1370570164067644e-11), (
-        "emissions do not match expected"
+    np.testing.assert_array_equal(posterior_emissions["ch4"][0, 0], expected_posterior)
+    np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
+    np.testing.assert_array_equal(
+        posterior_emissions["time_bounds"], np.array([["2022-12-07", "2022-12-09"]], "M8[ns]")
     )
-    print("type(posterior_emissions['time'][0].item())")
-    print(type(posterior_emissions["time"][0].item()))
-    assert posterior_emissions["time"][0] == np.datetime64("2022-12-07"), (
-        "time coordinates do not match expected"
-    )
-    assert posterior_emissions["time_bounds"][0, 0] == np.datetime64("2022-12-07"), (
-        "time_bounds do not match expected"
-    )
-    assert posterior_emissions["time_bounds"][0, 1] == np.datetime64("2022-12-09"), (
-        "time_bounds do not match expected"
-    )
+
+    compare_summary({f"{request.node.name}_summary": posterior_emissions})
 
     # TODO: check that sectoral ch4 variables equal the mean of all time steps
     # in the prior file, when we have a multi-day prior for tests

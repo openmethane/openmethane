@@ -1,0 +1,138 @@
+ch4:
+  max: 8.06684e-09
+  mean: 3.97058e-10
+  min: 4.23906e-12
+  nonfinite: 0
+  std: 1.24247e-09
+lambert_conformal:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+land_mask:
+  max: 1.0
+  mean: 1.0
+  min: 1.0
+  nonfinite: 0
+  std: 0.0
+lat:
+  max: -22.8061
+  mean: -23.2677
+  min: -23.7291
+  nonfinite: 0
+  std: 0.263835
+lon:
+  max: 149.144
+  mean: 148.64
+  min: 148.139
+  nonfinite: 0
+  std: 0.287201
+prior_ch4:
+  max: 8.11283e-09
+  mean: 4.49927e-10
+  min: 4.23981e-12
+  nonfinite: 0
+  std: 1.44488e-09
+prior_ch4_sector_agriculture:
+  max: 6.15622e-13
+  mean: 3.07811e-14
+  min: 0.0
+  nonfinite: 0
+  std: 1.17435e-13
+prior_ch4_sector_coal:
+  max: 8.07298e-09
+  mean: 3.97953e-10
+  min: 0.0
+  nonfinite: 0
+  std: 1.44564e-09
+prior_ch4_sector_electricity:
+  max: 1.26834e-11
+  mean: 2.25484e-13
+  min: 0.0
+  nonfinite: 0
+  std: 1.59092e-12
+prior_ch4_sector_fire:
+  max: 5.49867e-11
+  mean: 7.3949e-13
+  min: 0.0
+  nonfinite: 0
+  std: 5.60103e-12
+prior_ch4_sector_industrial:
+  max: 5.35127e-13
+  mean: 5.34461e-14
+  min: 0.0
+  nonfinite: 0
+  std: 1.10484e-13
+prior_ch4_sector_livestock:
+  max: 6.12956e-11
+  mean: 3.87587e-11
+  min: 1.56497e-12
+  nonfinite: 0
+  std: 1.33103e-11
+prior_ch4_sector_lulucf:
+  max: 1.44542e-10
+  mean: 7.936e-12
+  min: 0.0
+  nonfinite: 0
+  std: 2.56386e-11
+prior_ch4_sector_oil_gas:
+  max: 5.67149e-11
+  mean: 5.67149e-13
+  min: 0.0
+  nonfinite: 0
+  std: 5.64306e-12
+prior_ch4_sector_stationary:
+  max: 1.33622e-11
+  mean: 1.33456e-12
+  min: 0.0
+  nonfinite: 0
+  std: 2.75881e-12
+prior_ch4_sector_termite:
+  max: 3.3858e-12
+  mean: 2.43658e-12
+  min: 2.16322e-12
+  nonfinite: 0
+  std: 2.8015e-13
+prior_ch4_sector_transport:
+  max: 1.28013e-12
+  mean: 1.27854e-13
+  min: 0.0
+  nonfinite: 0
+  std: 2.643e-13
+prior_ch4_sector_waste:
+  max: 2.81702e-12
+  mean: 4.6657e-14
+  min: 0.0
+  nonfinite: 0
+  std: 3.01462e-13
+prior_ch4_sector_wetlands:
+  max: 9.33664e-13
+  mean: 8.66815e-14
+  min: 0.0
+  nonfinite: 0
+  std: 1.63014e-13
+x:
+  max: 1575000.0
+  mean: 1530000.0
+  min: 1485000.0
+  nonfinite: 0
+  std: 28722.8
+x_bounds:
+  max: 1580000.0
+  mean: 1530000.0
+  min: 1480000.0
+  nonfinite: 0
+  std: 29154.8
+y:
+  max: 409370.0
+  mean: 364370.0
+  min: 319370.0
+  nonfinite: 0
+  std: 28722.8
+y_bounds:
+  max: 414370.0
+  mean: 364370.0
+  min: 314370.0
+  nonfinite: 0
+  std: 29154.8

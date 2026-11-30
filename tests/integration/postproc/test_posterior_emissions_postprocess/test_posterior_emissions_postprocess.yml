@@ -1,0 +1,331 @@
+attrs:
+  Conventions: CF-1.12
+  DX: 10000.0
+  DY: 10000.0
+  XCELL: 10000.0
+  YCELL: 10000.0
+  comment: Gridded emissions estimate for methane across Australia
+  domain_name: au-test
+  domain_slug: test
+  domain_version: v1
+  openmethane_prior_version: v1.7.4
+  title: Open Methane monthly emissions estimates
+coords:
+  time:
+  - time
+  x:
+  - x
+  y:
+  - y
+dims:
+  cell_bounds: 2
+  time: 1
+  time_period: 2
+  vertical: 1
+  x: 10
+  y: 10
+variables:
+  cell_name:
+    attrs:
+      long_name: unique grid cell name
+    dims:
+    - y
+    - x
+  ch4:
+    attrs:
+      grid_mapping: lambert_conformal
+      long_name: estimated flux of methane based on observations (posterior)
+      standard_name: surface_upward_mass_flux_of_methane
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  lambert_conformal:
+    attrs:
+      crs_wkt: PROJCRS["unknown",BASEGEOGCRS["unknown",DATUM["unknown",ELLIPSOID["unknown",6370000,0,LENGTHUNIT["metre",1,ID["EPSG",9001]]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8901]]],CONVERSION["unknown",METHOD["Lambert
+        Conic Conformal (2SP)",ID["EPSG",9802]],PARAMETER["Latitude of false origin",-23.2680206298828,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8821]],PARAMETER["Longitude
+        of false origin",133.302001953125,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8822]],PARAMETER["Latitude
+        of 1st standard parallel",-15,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8823]],PARAMETER["Latitude
+        of 2nd standard parallel",-40,ANGLEUNIT["degree",0.0174532925199433],ID["EPSG",8824]],PARAMETER["Easting
+        at false origin",0,LENGTHUNIT["metre",1],ID["EPSG",8826]],PARAMETER["Northing
+        at false origin",459820.812082082,LENGTHUNIT["metre",1],ID["EPSG",8827]]],CS[Cartesian,2],AXIS["(E)",east,ORDER[1],LENGTHUNIT["metre",1,ID["EPSG",9001]]],AXIS["(N)",north,ORDER[2],LENGTHUNIT["metre",1,ID["EPSG",9001]]]]
+      false_easting: -0.0
+      false_northing: 459820.81208208174
+      geographic_crs_name: unknown
+      grid_mapping_name: lambert_conformal_conic
+      horizontal_datum_name: unknown
+      inverse_flattening: 0.0
+      latitude_of_projection_origin: -23.268020629882812
+      longitude_of_central_meridian: 133.302001953125
+      longitude_of_prime_meridian: 0.0
+      prime_meridian_name: Greenwich
+      projected_crs_name: unknown
+      reference_ellipsoid_name: unknown
+      semi_major_axis: 6370000.0
+      semi_minor_axis: 6370000.0
+      standard_parallel:
+      - -15.0
+      - -40.0
+    dims: []
+  land_mask:
+    attrs:
+      grid_mapping: lambert_conformal
+      long_name: land-water mask (1=land, 0=water)
+      standard_name: land_binary_mask
+      units: '1'
+    dims:
+    - y
+    - x
+  lat:
+    attrs:
+      long_name: latitude coordinate
+      standard_name: latitude
+      units: degrees_north
+    dims:
+    - y
+    - x
+  lon:
+    attrs:
+      long_name: longitude coordinate
+      standard_name: longitude
+      units: degrees_east
+    dims:
+    - y
+    - x
+  prior_ch4:
+    attrs:
+      grid_mapping: lambert_conformal
+      long_name: expected flux of methane based on public data (prior)
+      standard_name: surface_upward_mass_flux_of_methane
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_agriculture:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: agriculture'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_agricultural_production
+      unfccc_categories:
+      - 3.A.3
+      - 3.A.4
+      - 3.B.3
+      - 3.B.4
+      - 3.C
+      - 3.D
+      - 3.E
+      - 3.F
+      - 3.G
+      - 3.H
+      - 3.I
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_coal:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: coal'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_extraction_production_and_transport_of_fuel
+      unfccc_categories: 1.B.1
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_electricity:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: electricity'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_energy_production_and_distribution
+      unfccc_categories: 1.A.1.a
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_fire:
+    attrs:
+      emission_category: natural
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: fire'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_fires
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_industrial:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: industrial'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_industrial_processes_and_combustion
+      unfccc_categories: '2'
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_livestock:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: livestock'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_domesticated_livestock
+      unfccc_categories:
+      - 3.A.1
+      - 3.A.2
+      - 3.B.1
+      - 3.B.2
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_lulucf:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: lulucf'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_anthropogenic_land_use_change
+      unfccc_categories: '4'
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_oil_gas:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: oil_gas'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_extraction_production_and_transport_of_fuel
+      unfccc_categories: 1.B.2
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_stationary:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: stationary'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_industrial_energy_production
+      unfccc_categories:
+      - 1.A.1.b
+      - 1.A.1.c
+      - 1.A.2
+      - 1.A.4
+      - 1.A.5
+      - 1.C
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_termite:
+    attrs:
+      emission_category: natural
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: termite'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_termites
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_transport:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: transport'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_land_transport
+      unfccc_categories: 1.A.3
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_waste:
+    attrs:
+      emission_category: anthropogenic
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: waste'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_waste_treatment_and_disposal
+      unfccc_categories: '5'
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4_sector_wetlands:
+    attrs:
+      emission_category: natural
+      grid_mapping: lambert_conformal
+      long_name: 'expected flux of methane caused by sector: wetlands'
+      standard_name: surface_upward_mass_flux_of_methane_due_to_emission_from_wetland_biological_processes
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  time:
+    attrs:
+      bounds: time_bounds
+      standard_name: time
+    dims:
+    - time
+  time_bounds:
+    attrs: {}
+    dims:
+    - time
+    - time_period
+  x:
+    attrs:
+      bounds: x_bounds
+      long_name: x coordinate of projection
+      standard_name: projection_x_coordinate
+      units: m
+    dims:
+    - x
+  x_bounds:
+    attrs: {}
+    dims:
+    - x
+    - cell_bounds
+  y:
+    attrs:
+      bounds: y_bounds
+      long_name: y coordinate of projection
+      standard_name: projection_y_coordinate
+      units: m
+    dims:
+    - y
+  y_bounds:
+    attrs: {}
+    dims:
+    - y
+    - cell_bounds
