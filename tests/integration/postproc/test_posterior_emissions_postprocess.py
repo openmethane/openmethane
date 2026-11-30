@@ -110,8 +110,9 @@ def test_posterior_emissions_postprocess(
 
     for name in COPIED_FROM_PRIOR:
         xr.testing.assert_identical(posterior_emissions[name], prior_emissions[name])
-    for name in ATTRIBUTES_FROM_PRIOR:
-        assert posterior_emissions.attrs[name] == prior_emissions.attrs[name], name
+    assert {name: posterior_emissions.attrs.get(name) for name in ATTRIBUTES_FROM_PRIOR} == {
+        name: prior_emissions.attrs[name] for name in ATTRIBUTES_FROM_PRIOR
+    }, "global attributes differ from the prior file's"
     # the prior's sector emissions are daily, averaged over the period; the
     # bundle's prior has one day, so this doesn't show which axis is averaged
     sector_variables = [name for name in prior_emissions.data_vars if name.startswith("ch4_sector")]
@@ -121,7 +122,9 @@ def test_posterior_emissions_postprocess(
             posterior_emissions[f"prior_{name}"][0],
             prior_emissions[name].mean(axis=0),
         )
-        assert posterior_emissions[f"prior_{name}"].attrs == prior_emissions[name].attrs, name
+        assert (
+            posterior_emissions[f"prior_{name}"].attrs == prior_emissions[name].attrs
+        ), f"prior_{name} attributes differ from the prior file's {name}"
 
     np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
     assert posterior_emissions["time"].attrs["bounds"] == "time_bounds"
