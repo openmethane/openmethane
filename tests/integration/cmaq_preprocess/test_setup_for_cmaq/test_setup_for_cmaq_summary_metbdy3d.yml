@@ -1,0 +1,96 @@
+DENS:
+  max: 1.13957
+  mean: 0.660436
+  min: 0.0923298
+  nonfinite: 0
+  std: 0.347446
+DENSA_J:
+  max: 10018.8
+  mean: 9876.12
+  min: 9579.83
+  nonfinite: 0
+  std: 90.9756
+JACOBF:
+  max: 118686.0
+  mean: 27407.5
+  min: 8777.66
+  nonfinite: 0
+  std: 27113.4
+JACOBM:
+  max: 107943.0
+  mean: 25524.1
+  min: 8742.04
+  nonfinite: 0
+  std: 24288.8
+PRES:
+  max: 99214.8
+  mean: 53631.1
+  min: 5479.33
+  nonfinite: 0
+  std: 32718.1
+QC:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+QG:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+QI:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+QR:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+QS:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+QV:
+  max: 0.0113994
+  mean: 0.00358074
+  min: 9.99205e-07
+  nonfinite: 0
+  std: 0.00367038
+TA:
+  max: 310.309
+  mean: 260.032
+  min: 192.578
+  nonfinite: 0
+  std: 39.0738
+TFLAG:
+  max: 2022340.0
+  mean: 1066370.0
+  min: 0.0
+  nonfinite: 0
+  std: 957305.0
+WHAT_JD:
+  max: 0.230895
+  mean: 0.0131662
+  min: -0.138952
+  nonfinite: 0
+  std: 0.0302991
+ZF:
+  max: 20405.2
+  mean: 7172.63
+  min: 51.8674
+  nonfinite: 0
+  std: 6441.98
+ZH:
+  max: 19967.6
+  mean: 6867.39
+  min: 25.836
+  nonfinite: 0
+  std: 6299.39

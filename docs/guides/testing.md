@@ -188,11 +188,11 @@ make test-regen
 ```
 
 The `compare_dataset` fixture records a netCDF file's structure as YAML. The
-`compare_summary` fixture records its values as a CSV, one row per variable
-with its mean, minimum, maximum, standard deviation and count of non-finite
-values, so the diff shows which variables moved and by roughly how much. It
-fails only on a relative change over 10⁻⁴; where values must match exactly,
-compare the file with `openmethane.wrf.compare.compare_netcdf` too.
+`compare_summary` fixture records its values in the same YAML: each
+variable's mean, minimum, maximum and standard deviation, to six significant
+figures, and count of non-finite values, so the diff shows which variables
+moved and by roughly how much. Where values must match exactly, compare the
+file with `openmethane.wrf.compare.compare_netcdf` too.
 
 ## WRF integration tests
 

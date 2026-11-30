@@ -1,0 +1,60 @@
+LATD:
+  max: -22.7547
+  mean: -23.2677
+  min: -23.7803
+  nonfinite: 0
+  std: 0.290472
+LATU:
+  max: -22.7092
+  mean: -23.2221
+  min: -23.7347
+  nonfinite: 0
+  std: 0.290455
+LATV:
+  max: -22.7488
+  mean: -23.262
+  min: -23.7747
+  nonfinite: 0
+  std: 0.290471
+LOND:
+  max: 149.2
+  mean: 148.64
+  min: 148.084
+  nonfinite: 0
+  std: 0.316194
+LONU:
+  max: 149.194
+  mean: 148.634
+  min: 148.078
+  nonfinite: 0
+  std: 0.316067
+LONV:
+  max: 149.25
+  mean: 148.69
+  min: 148.133
+  nonfinite: 0
+  std: 0.316179
+MSFD2:
+  max: 0.960236
+  mean: 0.958868
+  min: 0.957603
+  nonfinite: 0
+  std: 0.000746032
+MSFU2:
+  max: 0.960367
+  mean: 0.958986
+  min: 0.957708
+  nonfinite: 0
+  std: 0.000753563
+MSFV2:
+  max: 0.960253
+  mean: 0.958883
+  min: 0.957616
+  nonfinite: 0
+  std: 0.000746991
+TFLAG:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0

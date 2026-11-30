@@ -4,11 +4,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import pytest
 import xarray as xr
 import yaml
-from pytest_regressions.dataframe_regression import DataFrameRegressionFixture
 
 from openmethane.util.download import DownloadFailed, fetch_archive
 
@@ -268,50 +266,46 @@ def compare_dataset(data_regression):
 
 
 SUMMARY_DIGITS = 6
-"""Significant figures `compare_summary` records, enough to see what moved"""
-
-SUMMARY_TOLERANCE = {"rtol": 1e-4, "atol": 0}
 """
-How far a recorded summary may move before `compare_summary` fails. Loose, so
-rounding the last recorded digit can't fail it; the exact check of values is
-`openmethane.wrf.compare.compare_netcdf`.
+Significant figures `compare_summary` records and compares, enough to see what
+moved; the exact check of values is `openmethane.wrf.compare.compare_netcdf`
 """
 
 
-def _summarise(ds: xr.Dataset) -> pd.DataFrame:
-    rows = {}
+def _summarise(ds: xr.Dataset) -> dict[str, dict[str, float | int]]:
+    summary = {}
     for name, variable in ds.variables.items():
         if variable.dtype.kind not in "iuf":
             continue
         values = variable.to_numpy().astype("f8").ravel()
         finite = values[np.isfinite(values)]
-        rows[name] = {
+        statistics = {
             "mean": finite.mean() if finite.size else np.nan,
             "min": finite.min() if finite.size else np.nan,
             "max": finite.max() if finite.size else np.nan,
             "std": finite.std() if finite.size else np.nan,
-            "nonfinite": values.size - finite.size,
         }
-    summary = pd.DataFrame.from_dict(rows, orient="index")
-    summary.index.name = "variable"
+        summary[name] = {
+            statistic: float(f"{value:.{SUMMARY_DIGITS}g}")
+            for statistic, value in statistics.items()
+        }
+        summary[name]["nonfinite"] = int(values.size - finite.size)
     return summary
 
 
 @pytest.fixture
-def compare_summary(dataframe_regression, monkeypatch):
+def compare_summary(data_regression):
     """
-    Check summaries of datasets' values against CSVs beside the test: for
-    each numeric variable, the mean, minimum, maximum and standard deviation
-    of its finite values, and the count of the rest. Fill values count as
-    non-finite. The diff shows a reviewer which variables moved and roughly
-    by how much; `--force-regen` rewrites it.
+    Check summaries of datasets' values against YAML files beside the test,
+    written as `compare_dataset` writes structure: for each numeric variable,
+    the mean, minimum, maximum and standard deviation of its finite values, to
+    `SUMMARY_DIGITS` significant figures, and the count of the rest. Fill
+    values count as non-finite. The diff shows a reviewer which variables
+    moved and roughly by how much; `--force-regen` rewrites it.
 
-    Takes every dataset a test summarises, by the basename of its CSV, and
+    Takes every dataset a test summarises, by the basename of its file, and
     checks them all before failing, so one run reports, or rewrites, them all.
     """
-    # pytest-regressions writes 17 significant figures, which make every
-    # digit of a moved value change in the diff
-    monkeypatch.setattr(DataFrameRegressionFixture, "DISPLAY_PRECISION", SUMMARY_DIGITS)
 
     def compare(datasets: dict[str, xr.Dataset | Path | str]) -> None:
         failures = []
@@ -322,12 +316,10 @@ def compare_summary(dataframe_regression, monkeypatch):
             else:
                 summary = _summarise(ds)
             try:
-                dataframe_regression.check(
-                    summary, basename=basename, default_tolerance=SUMMARY_TOLERANCE
-                )
+                data_regression.check(summary, basename=basename)
             # pytest-regressions fails, rather than asserts, when it writes a file
             except (AssertionError, pytest.fail.Exception) as exc:
-                expected = dataframe_regression.original_datadir / f"{basename}.csv"
+                expected = data_regression.original_datadir / f"{basename}.yml"
                 failures.append(f"{basename} differs from {expected}\n{exc}")
         if failures:
             pytest.fail("\n\n".join(failures))
