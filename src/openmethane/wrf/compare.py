@@ -1,13 +1,10 @@
 """Compare the output of two WRF runs, file by file.
 
-Used to show that the WRF step's output is unchanged: against setup-wrf for
-the port, and against itself for changes meant to be neutral. Every difference
-is reported by file, and by variable or attribute within a file.
-`compare_netcdf` also compares the output of the other programs with their
-recordings in the test data.
-
-Values are compared exactly, with NaN equal to NaN: WRF is deterministic for
-the same binary, inputs, namelist and MPI rank count.
+Used to show that the WRF step's output is unchanged, such as against the
+`wrf` test data. Every difference is reported by file, and by variable or
+attribute within a file, using `openmethane.util.compare.compare_netcdf`.
+WRF is deterministic for the same binary, inputs, namelist and MPI rank count,
+so nothing is compared with a tolerance.
 """
 
 import fnmatch
@@ -16,8 +13,8 @@ import pathlib
 from collections.abc import Iterable
 
 import f90nml
-import netCDF4
-import numpy
+
+from openmethane.util.compare import compare_netcdf
 
 NAMELISTS = ("namelist.wps", "namelist.input")
 NAMELIST_IGNORED = {"geog_data_path"}
@@ -25,21 +22,6 @@ NAMELIST_IGNORED = {"geog_data_path"}
 
 LOG_PATTERNS = ("*.log", "*.log.*", "rsl.*", "logs/*", "real-rsl/*")
 """Files that differ between runs by name or content without the output differing"""
-
-GLOBAL_ATTRIBUTES_IGNORED = {"history"}
-"""Global attributes that record when a file was made"""
-
-IOAPI_ATTRIBUTES_IGNORED = GLOBAL_ATTRIBUTES_IGNORED | {
-    "CDATE",
-    "CTIME",
-    "WDATE",
-    "WTIME",
-    "HISTORY",
-    # IOAPI 3.1 truncates this to the length of a stale buffer (crtfil3.F), so
-    # its value depends on what the program wrote before
-    "IOAPI_VERSION",
-}
-"""Global attributes of an IOAPI file, as MCIP and CMAQ write, that record when it was made"""
 
 
 def relative_files(root: pathlib.Path) -> set[str]:
@@ -72,106 +54,6 @@ def compare_namelists(actual: pathlib.Path, expected: pathlib.Path) -> list[str]
             if a.get(key) != b.get(key):
                 differences.append(f"{group}.{key}: {a.get(key)!r} != {b.get(key)!r}")
     return differences
-
-
-def _equal(a, b) -> bool:
-    # netCDF4 reads a numeric attribute holding one value as a numpy scalar,
-    # which has to be compared as an array for NaN to equal NaN
-    numeric = (numpy.ndarray, numpy.generic, float)
-    if isinstance(a, numeric) or isinstance(b, numeric):
-        a, b = numpy.asarray(a), numpy.asarray(b)
-        if a.shape != b.shape or a.dtype != b.dtype:
-            return False
-        if a.dtype.kind in "fc":
-            return bool(numpy.array_equal(a, b, equal_nan=True))
-        return bool(numpy.array_equal(a, b))
-    return a == b
-
-
-def compare_netcdf(
-    actual: pathlib.Path,
-    expected: pathlib.Path,
-    ignored_attributes: Iterable[str] = GLOBAL_ATTRIBUTES_IGNORED,
-) -> list[str]:
-    """
-    Differences between two netCDF files, the one being checked and the one
-    it should match.
-
-    Compares the file format, dimensions, global attributes (except
-    `ignored_attributes`), and for every variable its dtype, dimensions,
-    attributes, compression settings and values. Differing values are
-    reported with the largest absolute and relative difference.
-    """
-    ignored_attributes = set(ignored_attributes)
-    differences = []
-    with netCDF4.Dataset(actual) as a, netCDF4.Dataset(expected) as b:
-        if a.data_model != b.data_model:
-            differences.append(f"format: {a.data_model} != {b.data_model}")
-
-        dims_a = {name: (len(dim), dim.isunlimited()) for name, dim in a.dimensions.items()}
-        dims_b = {name: (len(dim), dim.isunlimited()) for name, dim in b.dimensions.items()}
-        if dims_a != dims_b:
-            differences.append(f"dimensions: {dims_a} != {dims_b}")
-
-        for name in sorted((set(a.ncattrs()) | set(b.ncattrs())) - ignored_attributes):
-            value_a = a.getncattr(name) if name in a.ncattrs() else None
-            value_b = b.getncattr(name) if name in b.ncattrs() else None
-            if not _equal(value_a, value_b):
-                differences.append(f"global attribute {name}: {value_a!r} != {value_b!r}")
-
-        for name in sorted(set(a.variables) | set(b.variables)):
-            if name not in a.variables or name not in b.variables:
-                differences.append(
-                    f"variable {name}: only in {'actual' if name in a.variables else 'expected'}"
-                )
-                continue
-            differences.extend(_compare_variable(name, a.variables[name], b.variables[name]))
-    return differences
-
-
-def _compare_variable(name: str, a: netCDF4.Variable, b: netCDF4.Variable) -> list[str]:
-    differences = []
-    if a.dtype != b.dtype:
-        differences.append(f"variable {name} dtype: {a.dtype} != {b.dtype}")
-    if a.dimensions != b.dimensions:
-        differences.append(f"variable {name} dimensions: {a.dimensions} != {b.dimensions}")
-    if a.filters() != b.filters():
-        differences.append(f"variable {name} compression: {a.filters()} != {b.filters()}")
-    for attribute in sorted(set(a.ncattrs()) | set(b.ncattrs())):
-        value_a = a.getncattr(attribute) if attribute in a.ncattrs() else None
-        value_b = b.getncattr(attribute) if attribute in b.ncattrs() else None
-        if not _equal(value_a, value_b):
-            differences.append(f"variable {name} attribute {attribute}: {value_a!r} != {value_b!r}")
-    if a.shape == b.shape and a.dtype == b.dtype:
-        a.set_auto_mask(False)
-        b.set_auto_mask(False)
-        values_a, values_b = a[:], b[:]
-        if not _equal(numpy.asarray(values_a), numpy.asarray(values_b)):
-            differences.append(f"variable {name} values: {_describe_values(values_a, values_b)}")
-    return differences
-
-
-def _describe_values(a: numpy.ndarray, b: numpy.ndarray) -> str:
-    """How many values differ, and the largest differences between finite values."""
-    if a.dtype.kind in "fc":
-        differ = ~((a == b) | (numpy.isnan(a) & numpy.isnan(b)))
-    else:
-        differ = a != b
-    description = f"{numpy.count_nonzero(differ)} of {a.size} differ"
-    if a.dtype.kind not in "iuf":
-        return description
-
-    a, b = a[differ].astype("f8"), b[differ].astype("f8")
-    finite = numpy.isfinite(a) & numpy.isfinite(b)
-    if not finite.any():
-        return description
-    absolute = numpy.abs(a[finite] - b[finite])
-    description += f", largest by {absolute.max():.3g}"
-    nonzero = b[finite] != 0
-    if nonzero.any():
-        relative = absolute[nonzero] / numpy.abs(b[finite][nonzero])
-        description += f" (relative {relative.max():.3g})"
-    return description
 
 
 def compare_runs(

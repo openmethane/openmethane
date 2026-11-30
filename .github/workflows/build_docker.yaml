@@ -264,6 +264,7 @@ jobs:
               - 'src/openmethane/util/process.py'
               - 'src/openmethane/util/download.py'
               - 'src/openmethane/util/logging.py'
+              - 'src/openmethane/util/compare.py'
               - 'tests/unit/wrf/**'
               - 'tests/integration/wrf/**'
               - 'tests/test-data/bundles.yaml'
@@ -288,6 +289,7 @@ jobs:
           PATHS="src/openmethane/wrf tests/unit/wrf tests/integration/wrf
             src/openmethane/util/process.py src/openmethane/util/download.py
             src/openmethane/util/logging.py src/openmethane/util/decomposition.py
+            src/openmethane/util/compare.py
             tests/unit/util"
           uv run --only-group dev ruff check $PATHS
           uv run --only-group dev ruff format --check $PATHS

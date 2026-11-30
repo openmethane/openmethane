@@ -268,7 +268,7 @@ def compare_dataset(data_regression):
 SUMMARY_DIGITS = 6
 """
 Significant figures `compare_summary` records and compares, enough to see what
-moved; the exact check of values is `openmethane.wrf.compare.compare_netcdf`
+moved; the exact check of values is `openmethane.util.compare.compare_netcdf`
 """
 
 

@@ -12,7 +12,7 @@ import pytest
 from scripts.cmaq_preprocess import setup_for_cmaq
 
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
-from openmethane.wrf.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
+from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 MCIP_OUTPUTS = {
     name.lower(): Path("2022-12-07", "d01", f"{name}_au-test_v1")

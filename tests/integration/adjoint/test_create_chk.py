@@ -13,7 +13,7 @@ import pytest
 import openmethane.fourdvar.util.date_handle as dt
 from openmethane.fourdvar.params import cmaq_config, date_defn
 from openmethane.fourdvar.util import cmaq_handle
-from openmethane.wrf.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
+from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 CHK_PARAMS = (
     "chem_chk",

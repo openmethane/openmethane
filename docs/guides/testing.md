@@ -192,7 +192,7 @@ The `compare_dataset` fixture records a netCDF file's structure as YAML. The
 variable's mean, minimum, maximum and standard deviation, to six significant
 figures, and count of non-finite values, so the diff shows which variables
 moved and by roughly how much. Where values must match exactly, compare the
-file with `openmethane.wrf.compare.compare_netcdf` too.
+file with `openmethane.util.compare.compare_netcdf` too.
 
 ## WRF integration tests
 
