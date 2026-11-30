@@ -267,3 +267,14 @@ def test_offset_bound_env(monkeypatch, name):
         monkeypatch.setenv(name, bad)
         with pytest.raises(ValueError, match=name):
             input_defn._offset_bound(name)
+
+
+def test_icon_offset_bound_below_staged(physical_params, icon_file, bcon_file, monkeypatch):
+    """A staged ICON below -limit leaves no offset that meets both bounds."""
+    with netCDF4.Dataset(icon_file, "a") as nc:
+        ch4 = nc.variables["CH4"][:]
+        ch4[0, 0, 0, 0] = -0.02
+        nc.variables["CH4"][:] = ch4
+    monkeypatch.setattr(input_defn, "icon_offset_bound", 0.01)
+    with pytest.raises(ValueError, match="ICON_OFFSET_BOUND"):
+        user_driver.get_bounds(PhysicalData, True)

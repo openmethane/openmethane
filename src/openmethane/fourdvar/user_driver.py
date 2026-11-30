@@ -141,6 +141,9 @@ def get_bounds(
     non-negative. If BCON_OFFSET_BOUND or ICON_OFFSET_BOUND is set, that
     offset is also kept within [-bound, +bound] ppm. The unknowns are scaled
     by their uncertainty, so each bound is divided by it too.
+
+    Raises ValueError if a staged concentration is below -bound, since the
+    offset could then not be both within the bound and non-negative.
     """
     p = physical_template
     emis_len = p.nstep_emis * p.nlays_emis * p.nrows * p.ncols
@@ -155,6 +158,11 @@ def get_bounds(
             lower = icon_offset.offset_lower_bound(spc)
             upper = None
             if icon_limit is not None:
+                if lower > icon_limit:
+                    raise ValueError(
+                        f"ICON_OFFSET_BOUND={icon_limit} ppm cannot keep the {spc} initial "
+                        f"condition non-negative: its staged ICON goes down to {-lower:.4g} ppm"
+                    )
                 lower = max(lower, -icon_limit)
                 upper = icon_limit / p.icon_unc[spc]
             bounds.append((lower / p.icon_unc[spc], upper))
@@ -165,6 +173,12 @@ def get_bounds(
         )
         unc = np.broadcast_to(p.bcon_unc[spc], lower.shape)
         if bcon_limit is not None:
+            if np.any(lower > bcon_limit):
+                raise ValueError(
+                    f"BCON_OFFSET_BOUND={bcon_limit} ppm cannot keep the {spc} boundary "
+                    f"condition non-negative: its staged BCON goes down to "
+                    f"{-lower.max():.4g} ppm"
+                )
             lower = np.maximum(lower, -bcon_limit)
             upper = (bcon_limit / unc).flatten()
         else:
@@ -178,6 +192,26 @@ def get_bounds(
         is_bcon += [True] * scaled.size
         is_icon += [False] * (len(bounds) - len(is_icon))
     return bounds, np.array(is_bcon), np.array(is_icon)
+
+
+def count_on_bounds(x: np.ndarray, bounds: list[tuple], mask: np.ndarray) -> tuple[int, int, int]:
+    """Count the masked unknowns of x that finished on each kind of bound.
+
+    Returns how many are on the non-negative concentration bound, on
+    -BCON_OFFSET_BOUND (or -ICON_OFFSET_BOUND) and on +bound. A lower bound
+    that equals minus the upper bound came from the offset bound, which
+    get_bounds uses when it is the tighter of the two.
+    """
+    lower = np.array([np.nan if lo is None else lo for lo, _ in bounds], dtype=float)
+    upper = np.array([np.nan if hi is None else hi for _, hi in bounds], dtype=float)
+    at_lower = np.isclose(x, lower) & mask
+    at_upper = np.isclose(x, upper) & mask
+    from_limit = np.isclose(lower, -upper)
+    return (
+        int((at_lower & ~from_limit).sum()),
+        int((at_lower & from_limit).sum()),
+        int(at_upper.sum()),
+    )
 
 
 def minim(
@@ -196,22 +230,24 @@ def minim(
     data_access.prev_gradient = None
     data_access.prev_gradient_vector = None
 
+    # work out the bounds first, so a bad bound fails before any CMAQ run
+    bounds, is_bcon, is_icon = get_bounds(physical_template, allow_negative_emissions)
+    assert len(bounds) == init_guess.size, "bounds do not match the unknowns"
+    offset_settings = [("BCON_OFFSET_BOUND", input_defn.bcon_offset_bound)]
+    if input_defn.inc_icon is True:
+        offset_settings.append(("ICON_OFFSET_BOUND", input_defn.icon_offset_bound))
+    for name, limit in offset_settings:
+        if limit is None:
+            logger.info(f"{name} unset: only the non-negative concentration bound applies")
+        else:
+            logger.info(f"{name}: offsets kept within +/-{limit} ppm")
+
     start_cost = cost_func(init_guess, archive_obs_file="simulobs_first_guess.pic.gz")
     start_grad = grad_func(init_guess)
     # iter_num is 0 for a fresh run (the prior), or the iteration resumed from
     archive_gradient(init_guess, f"gradient_iter{iter_num:04}.ncf")
     start_dict = {"start_cost": start_cost, "start_grad": start_grad}
 
-    bounds, is_bcon, is_icon = get_bounds(physical_template, allow_negative_emissions)
-    assert len(bounds) == init_guess.size, "bounds do not match the unknowns"
-    for name, limit in (
-        ("BCON_OFFSET_BOUND", input_defn.bcon_offset_bound),
-        ("ICON_OFFSET_BOUND", input_defn.icon_offset_bound),
-    ):
-        if limit is None:
-            logger.info(f"{name} unset: only the non-negative concentration bound applies")
-        else:
-            logger.info(f"{name}: offsets kept within +/-{limit} ppm")
     maxiter = env.int("MAX_ITERATIONS", 20)
     logger.info(f"Running minimiser with a maximum of {maxiter} iteration")
     answer = minimize(
@@ -224,22 +260,20 @@ def minim(
         # Very verbose output on every successful iteration
         iprint=200,
     )
-    # many boundary offsets on their lower bound suggest regions that span too
-    # wide a range of concentrations; many on BCON_OFFSET_BOUND or
-    # ICON_OFFSET_BOUND suggest that bound is too tight
-    lower = np.array([np.nan if lo is None else lo for lo, _ in bounds])
-    upper = np.array([np.nan if hi is None else hi for _, hi in bounds])
-    at_lower = np.isclose(answer[0], lower)
-    at_upper = np.isclose(answer[0], upper)
-    logger.info(
-        f"{(at_lower & is_bcon).sum()} of {is_bcon.sum()} boundary offsets are on their "
-        f"lower bound, {(at_upper & is_bcon).sum()} on their upper bound"
-    )
-    if is_icon.any():
-        logger.info(
-            f"{(at_lower & is_icon).sum()} of {is_icon.sum()} initial condition offsets "
-            f"are on their lower bound, {(at_upper & is_icon).sum()} on their upper bound"
-        )
+    # many boundary offsets on the non-negative concentration bound suggest
+    # regions that span too wide a range of concentrations; many on
+    # BCON_OFFSET_BOUND or ICON_OFFSET_BOUND suggest that bound is too tight
+    for label, setting, limit, mask in (
+        ("boundary offsets", "BCON_OFFSET_BOUND", input_defn.bcon_offset_bound, is_bcon),
+        ("initial condition offsets", "ICON_OFFSET_BOUND", input_defn.icon_offset_bound, is_icon),
+    ):
+        if not mask.any():
+            continue
+        nonneg, minus, plus = count_on_bounds(answer[0], bounds, mask)
+        message = f"{nonneg} of {mask.sum()} {label} are on the non-negative concentration bound"
+        if limit is not None:
+            message += f", {minus} on -{setting} and {plus} on +{setting}"
+        logger.info(message)
     # check answer warnflag, etc for success
     answer = [*list(answer), start_dict]
     return answer

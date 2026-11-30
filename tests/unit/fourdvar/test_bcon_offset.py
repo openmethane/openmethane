@@ -198,3 +198,32 @@ def test_bcon_offset_bound(physical_params, bcon_file, monkeypatch, limit):
             assert b == (None, None)
         if flag_icon:
             assert b[1] is None
+
+
+def test_bcon_offset_bound_below_staged(physical_params, bcon_file, monkeypatch):
+    """A staged BCON below -limit leaves no offset that meets both bounds."""
+    with netCDF4.Dataset(bcon_file, "a") as nc:
+        ch4 = nc.variables["CH4"][:]
+        ch4[0, 3, 2] = -0.02
+        nc.variables["CH4"][:] = ch4
+    monkeypatch.setattr(input_defn, "bcon_offset_bound", 0.01)
+    with pytest.raises(ValueError, match="BCON_OFFSET_BOUND"):
+        user_driver.get_bounds(PhysicalData, True)
+
+
+def test_count_on_bounds():
+    # unknowns: emission, three non-negative bounds alone, three with a limit
+    # of 0.25 (one where the non-negative bound -0.05 is tighter)
+    bounds = [
+        (0, None),
+        (-90.0, None),
+        (-90.0, None),
+        (None, None),
+        (-0.25, 0.25),
+        (-0.25, 0.25),
+        (-0.05, 0.25),
+    ]
+    mask = np.array([False, True, True, True, True, True, True])
+    x = np.array([0.0, -90.0, 1.0, 3.0, -0.25, 0.25, -0.05])
+    # the emission on its bound is not counted, the -0.05 bound is non-negative
+    assert user_driver.count_on_bounds(x, bounds, mask) == (2, 1, 1)
