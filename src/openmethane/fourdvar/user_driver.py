@@ -138,27 +138,43 @@ def get_bounds(
     Emissions are multipliers, bounded below by zero unless negative emissions
     are allowed. The boundary and initial condition offsets are always bounded
     so that the BCON and ICON CMAQ reads, staged file plus offset, stay
-    non-negative. The unknowns are scaled by their uncertainty, so each bound
-    is divided by it too.
+    non-negative. If BCON_OFFSET_BOUND or ICON_OFFSET_BOUND is set, that
+    offset is also kept within [-bound, +bound] ppm. The unknowns are scaled
+    by their uncertainty, so each bound is divided by it too.
     """
     p = physical_template
     emis_len = p.nstep_emis * p.nlays_emis * p.nrows * p.ncols
     emis_bound = (None, None) if allow_negative_emissions else (0, None)
+    bcon_limit = input_defn.bcon_offset_bound
+    icon_limit = input_defn.icon_offset_bound
     bounds = []
     is_bcon = []
     is_icon = []
     for spc in p.spcs:
         if input_defn.inc_icon is True:
-            lower = icon_offset.offset_lower_bound(spc) / p.icon_unc[spc]
-            bounds.append((lower, None))
+            lower = icon_offset.offset_lower_bound(spc)
+            upper = None
+            if icon_limit is not None:
+                lower = max(lower, -icon_limit)
+                upper = icon_limit / p.icon_unc[spc]
+            bounds.append((lower / p.icon_unc[spc], upper))
             is_icon.append(True)
         bounds += emis_len * [emis_bound]
         lower = bcon_offset.offset_lower_bound(
             spc, p.bcon_region_map, p.bcon_step_start, p.bcon_step_end, p.bcon_region
         )
-        scaled = (lower / p.bcon_unc[spc]).flatten()
+        unc = np.broadcast_to(p.bcon_unc[spc], lower.shape)
+        if bcon_limit is not None:
+            lower = np.maximum(lower, -bcon_limit)
+            upper = (bcon_limit / unc).flatten()
+        else:
+            upper = np.full(lower.size, np.inf)
+        scaled = (lower / unc).flatten()
         is_bcon += [False] * (len(bounds) - len(is_bcon))
-        bounds += [(None if np.isinf(b) else float(b), None) for b in scaled]
+        bounds += [
+            (None if np.isinf(lo) else float(lo), None if np.isinf(hi) else float(hi))
+            for lo, hi in zip(scaled, upper)
+        ]
         is_bcon += [True] * scaled.size
         is_icon += [False] * (len(bounds) - len(is_icon))
     return bounds, np.array(is_bcon), np.array(is_icon)
@@ -188,6 +204,14 @@ def minim(
 
     bounds, is_bcon, is_icon = get_bounds(physical_template, allow_negative_emissions)
     assert len(bounds) == init_guess.size, "bounds do not match the unknowns"
+    for name, limit in (
+        ("BCON_OFFSET_BOUND", input_defn.bcon_offset_bound),
+        ("ICON_OFFSET_BOUND", input_defn.icon_offset_bound),
+    ):
+        if limit is None:
+            logger.info(f"{name} unset: only the non-negative concentration bound applies")
+        else:
+            logger.info(f"{name}: offsets kept within +/-{limit} ppm")
     maxiter = env.int("MAX_ITERATIONS", 20)
     logger.info(f"Running minimiser with a maximum of {maxiter} iteration")
     answer = minimize(
@@ -200,17 +224,21 @@ def minim(
         # Very verbose output on every successful iteration
         iprint=200,
     )
-    # many boundary offsets on their bound suggest regions that span too wide a
-    # range of concentrations
+    # many boundary offsets on their lower bound suggest regions that span too
+    # wide a range of concentrations; many on BCON_OFFSET_BOUND or
+    # ICON_OFFSET_BOUND suggest that bound is too tight
     lower = np.array([np.nan if lo is None else lo for lo, _ in bounds])
-    at_bound = np.isclose(answer[0], lower)
+    upper = np.array([np.nan if hi is None else hi for _, hi in bounds])
+    at_lower = np.isclose(answer[0], lower)
+    at_upper = np.isclose(answer[0], upper)
     logger.info(
-        f"{(at_bound & is_bcon).sum()} of {is_bcon.sum()} boundary offsets are on their lower bound"
+        f"{(at_lower & is_bcon).sum()} of {is_bcon.sum()} boundary offsets are on their "
+        f"lower bound, {(at_upper & is_bcon).sum()} on their upper bound"
     )
     if is_icon.any():
         logger.info(
-            f"{(at_bound & is_icon).sum()} of {is_icon.sum()} initial condition offsets "
-            "are on their lower bound"
+            f"{(at_lower & is_icon).sum()} of {is_icon.sum()} initial condition offsets "
+            f"are on their lower bound, {(at_upper & is_icon).sum()} on their upper bound"
         )
     # check answer warnflag, etc for success
     answer = [*list(answer), start_dict]

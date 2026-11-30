@@ -46,6 +46,8 @@ def test_input_defn(data_regression, target_environment, target):
                 "bcon_nbands",
                 "bcon_remainder",
                 "bcon_unc",
+                "bcon_offset_bound",
+                "icon_offset_bound",
             ],
         )
     )

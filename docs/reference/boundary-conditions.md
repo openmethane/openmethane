@@ -90,6 +90,14 @@ keeps the offsets near CAMS. At the end of the inversion, the log reports how
 many offsets finished on their bound. Many offsets on the bound suggest that
 regions span too wide a range of concentrations.
 
+`BCON_OFFSET_BOUND` adds an optional hard limit: if it is set, every offset is
+kept between minus and plus that many ppm, and the lower bound is whichever of
+the two is tighter. Unlike the uncertainty, this stops the minimiser moving an
+offset past the limit however strongly the observations pull. It is read only
+by the inversion, so it can be changed without remaking the prior. The log
+also reports how many offsets finished on the upper bound. Many offsets on
+either limit suggest it is too tight.
+
 ## The boundary map file
 
 The regions, steps and uncertainty are held in a netCDF map file. If
@@ -165,7 +173,9 @@ whatever the bias correction leaves over the whole domain.
 
 The offset is bounded, like the boundary offsets, so that the ICON CMAQ reads
 stays non-negative: its lower bound is minus the smallest staged ICON value.
-The log reports whether it finished on the bound.
+`ICON_OFFSET_BOUND`, if set, also keeps it between minus and plus that many
+ppm, separately from `BCON_OFFSET_BOUND`. The log reports whether it finished
+on either bound.
 
 ### Gradient
 
