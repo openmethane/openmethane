@@ -19,6 +19,8 @@ def test_makes_templates_from_one_forward_and_backward_run(
 ):
     store = tmp_path / "store"
     output = store / "run-cmaq" / "output"
+    conc = output / "CONC.20221207.nc"
+    lgrid = output / "LGRID.bwd_CH4only.20221207.nc"
     templates = tmp_path / "templates"
     (templates / "record").mkdir(parents=True)
     shutil.copy(
@@ -28,6 +30,8 @@ def test_makes_templates_from_one_forward_and_backward_run(
     au_test_config(TEMPLATE_DIR=templates)
     work_dir = tmp_path / "work"
     work_dir.mkdir()
+    assert not conc.exists()
+    assert not lgrid.exists()
 
     subprocess.run(
         [sys.executable, root_dir / "scripts" / "cmaq_preprocess" / "make_template.py"],
@@ -39,19 +43,23 @@ def test_makes_templates_from_one_forward_and_backward_run(
     assert [fwd["program"], bwd["program"]] == ["ADJOINT_FWD", "ADJOINT_BWD"]
 
     # The forward run starts the day from ICON, with the day's emissions copied
-    # from the template, and writes the checkpoints the backward run replays
+    # from the template, and writes the checkpoints the backward run replays.
+    # Each stub writes its output where its environment says, so CONC was
+    # written here.
     mcip_day = daily_run_data / "mcip" / "2022-12-07" / "d01"
     assert fwd["env"]["CTM_STDATE"] == "2022341"
     assert fwd["env"]["INIT_GASC_1"] == os.environ["ICON_FILE"]
     assert fwd["env"]["EMIS_1"] == str(store / "run-cmaq" / "emissions" / "emis.2022-12-07.nc")
     assert fwd["env"]["MET_CRO_3D"] == str(mcip_day / "METCRO3D_au-test_v1")
     assert fwd["env"]["CREATE_CHK"] == "T"
+    assert fwd["env"]["CTM_CONC_1"] == f"{conc} -v"
 
     # The backward run reads the forward run's output, and forcing made from it
     assert bwd["env"]["CTM_CONC_FWD"] == fwd["env"]["CTM_CONC_1"]
     assert bwd["env"]["INIT_GASC_1"] == fwd["env"]["S_CGRID"]
     assert bwd["env"]["CTM_XFIRST_IN"] == fwd["env"]["CTM_XFIRST_OUT"]
     assert bwd["env"]["ADJ_FORCE"] == str(store / "run-cmaq" / "force" / "ADJ_FORCE.20221207.nc")
+    assert bwd["env"]["ADJ_LGRID"] == f"{lgrid} -v"
 
     # The templates hold the runs' output, compressed, and forcing of zero
     recorded = daily_run_data / "daily-run" / "run-cmaq" / "output"
@@ -68,5 +76,5 @@ def test_makes_templates_from_one_forward_and_backward_run(
         assert (force["CH4"] == 0).all()
 
     # The forward run's output is cleaned up; the backward run's is left
-    assert not (output / "CONC.20221207.nc").exists()
-    assert (output / "LGRID.bwd_CH4only.20221207.nc").exists()
+    assert not conc.exists()
+    assert lgrid.exists()
