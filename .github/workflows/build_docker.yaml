@@ -174,73 +174,8 @@ jobs:
             /bin/bash -c $'
               cd /app
               env
-              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint
+              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint tests/integration/daily_step
             '
-
-  test-e2e:
-    timeout-minutes: 20
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-      - name: Set up data path
-        id: data-path
-        run: |
-          mkdir $RUNNER_TEMP/data
-          # Make the folder writable by user 1000 in the docker container
-          sudo chmod a+w $RUNNER_TEMP/data
-          echo "DATA_PATH=$RUNNER_TEMP/data" >> $GITHUB_OUTPUT
-      # Only the bundle list, to key the cache on
-      - name: Check out the test data list
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: tests/test-data/bundles.yaml
-          sparse-checkout-cone-mode: false
-      - name: Cache test data bundles
-        uses: actions/cache@v6
-        with:
-          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
-          key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
-      # --basetemp keeps the test's output in the data path, to upload below
-      - name: Run e2e test
-        run: |
-          docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
-            ${{ needs.build.outputs.registry-image-id }} \
-            /bin/bash -c $'
-              cd /app
-              pytest -r a -v tests/integration/workflows --basetemp=/app/data/pytest
-            '
-
-      - name: Run fourdvar integration tests
-        # Skip integration tests that make no assertions
-        # @see: https://github.com/openmethane/openmethane/issues/216
-        if: false
-        run: |
-          docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
-            -e STORE_PATH=/app/data \
-            ${{ needs.build.outputs.registry-image-id }} \
-            /bin/bash -c $'
-              cd /app
-              # This test requires the results from the preprocessing step
-              # Verbosity is set to A to show all test results
-              pytest -r A -v tests/integration/fourdvar
-            '
-
-      # pytest makes its folders readable only by the container's user
-      - name: Make the test output readable
-        if: ${{ always() }}
-        run: |
-          if [ -d ${{ steps.data-path.outputs.DATA_PATH }}/pytest ]; then
-            sudo chmod -R a+rX ${{ steps.data-path.outputs.DATA_PATH }}/pytest
-          fi
-      - name: Upload CMAQ artifacts
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-artifacts
-          path: ${{ steps.data-path.outputs.DATA_PATH }}/pytest/*/store/
-          retention-days: 5
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
   # on.pull_request.paths means skipped jobs still report to required checks.
@@ -354,7 +289,7 @@ jobs:
   # Determine additional tags to apply to the image
   image-tags:
     runs-on: ubuntu-latest
-    needs: [ test-integration , test-unit, test-e2e ]
+    needs: [ test-integration , test-unit ]
     outputs:
       tags: ${{ steps.meta.outputs.tags }}
     steps:

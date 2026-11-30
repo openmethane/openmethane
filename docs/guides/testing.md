@@ -14,23 +14,26 @@ configuration, namelists, arguments and environment we give each program, the
 files it reads and writes, and the Python that reads one program's output and
 writes the next one's input.
 
-A stub program stands in for a real one and records the arguments and
-environment it was started with, so a test can check them quickly, outside
-the image. `tests/unit/wrf` tests the WRF workflow this way. But a stub checks
+A stub program stands in for a real one. It records the arguments and
+environment it was started with, for the test to check, and writes the files
+the program would, so the next step has files to read. The `stub_programs`
+fixture puts stubs for MCIP, ICON, BCON and the adjoint (`tests/stub_program.py`)
+in place of the real programs; they copy the program's recorded output from the
+`daily_run` bundle, whatever their inputs. `tests/unit/wrf` has its own stubs
+for WRF and WPS, which write small made-up files. But a stub checks
 only what we expect, and we wrote those expectations, so it can't catch a
 wrong belief about the program: a variable it ignores or reads under another
 name, an attribute it writes differently than we assumed, or an output whose
 meaning we misread. Nor can it catch a broken build of the models in the
 image. So some tests also run the real programs.
 
-The suite has four kinds of test:
+The suite has three kinds of test:
 
 | Kind | What runs | What it checks | Where |
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
-| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with its programs for real where it runs any | The stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
-| Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
-| Workflow tests | The daily and monthly workflows' steps in order, with the real programs | Each step runs and finds what the step before it wrote | `tests/integration/workflows/` |
+| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
+| Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
 bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
@@ -48,6 +51,8 @@ When adding a test:
   expensive the call: the WRF test runs WRF in its body.
 - Take the `au_test_config` fixture for configuration (see
   [Configuration](#configuration)).
+- Take the `stub_programs` fixture if the code runs MCIP, ICON, BCON or the
+  adjoint, unless the test is that program's contract test.
 - Make every check of what the code does a pytest test, so it runs locally
   as it does in CI.
 - Put test data that is binary, or text over 50 KB, in a bundle (see
@@ -74,9 +79,7 @@ pytest -r a -v
 
 This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
-first time (see [WRF integration tests](#wrf-integration-tests)), and the
-daily and monthly workflows for the same day in `tests/integration/workflows`,
-which take about 1 and 5 minutes. It leaves out
+first time (see [WRF integration tests](#wrf-integration-tests)). It leaves out
 `tests/integration/fourdvar/`, which runs only when named on the command line.
 
 A single test:
