@@ -113,8 +113,8 @@ def test_posterior_emissions_postprocess(
     assert {name: posterior_emissions.attrs.get(name) for name in ATTRIBUTES_FROM_PRIOR} == {
         name: prior_emissions.attrs[name] for name in ATTRIBUTES_FROM_PRIOR
     }, "global attributes differ from the prior file's"
-    # the prior's sector emissions are daily, averaged over the period; the
-    # bundle's prior has one day, so this doesn't show which axis is averaged
+    # the bundle's prior has one day, so its mean is that day; the unit tests
+    # check the mean over several
     sector_variables = [name for name in prior_emissions.data_vars if name.startswith("ch4_sector")]
     assert sector_variables
     for name in sector_variables:
@@ -180,6 +180,3 @@ def test_posterior_emissions_postprocess_multi_day(
     )
 
     compare_summary({f"{request.node.name}_summary": posterior_emissions[COMPUTED]})
-
-    # TODO: check that sectoral ch4 variables equal the mean of all time steps
-    # in the prior file, when we have a multi-day prior for tests
