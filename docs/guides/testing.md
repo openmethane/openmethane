@@ -306,8 +306,6 @@ commit and the prior release, and anything else that differs from the steps
 here.
 
 Run `make test-regen` and the full suite. Tests that assert values measured on
-the old data, such as those in
-`tests/integration/postproc/test_posterior_emissions_postprocess.py`, fail
-until they are updated. Review the changes to them and to the regression
+the old data fail until they are updated. Review the changes to them and to the regression
 fixtures as a change of input meteorology, and upload the bundle as in
 [Test data bundles](#test-data-bundles).
