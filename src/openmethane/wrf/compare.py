@@ -59,12 +59,13 @@ def is_log(relative_path: str) -> bool:
     )
 
 
-def compare_namelists(ours: pathlib.Path, theirs: pathlib.Path) -> list[str]:
+def compare_namelists(actual: pathlib.Path, expected: pathlib.Path) -> list[str]:
     """Settings that differ between two namelists, parsed, ignoring `NAMELIST_IGNORED`."""
-    mine, other = f90nml.read(ours).todict(), f90nml.read(theirs).todict()
+    actual_settings = f90nml.read(actual).todict()
+    expected_settings = f90nml.read(expected).todict()
     differences = []
-    for group in sorted(set(mine) | set(other)):
-        a, b = mine.get(group, {}), other.get(group, {})
+    for group in sorted(set(actual_settings) | set(expected_settings)):
+        a, b = actual_settings.get(group, {}), expected_settings.get(group, {})
         for key in sorted(set(a) | set(b)):
             if key.startswith("_") or key in NAMELIST_IGNORED:
                 continue
@@ -88,12 +89,13 @@ def _equal(a, b) -> bool:
 
 
 def compare_netcdf(
-    ours: pathlib.Path,
-    theirs: pathlib.Path,
+    actual: pathlib.Path,
+    expected: pathlib.Path,
     ignored_attributes: Iterable[str] = GLOBAL_ATTRIBUTES_IGNORED,
 ) -> list[str]:
     """
-    Differences between two netCDF files.
+    Differences between two netCDF files, the one being checked and the one
+    it should match.
 
     Compares the file format, dimensions, global attributes (except
     `ignored_attributes`), and for every variable its dtype, dimensions,
@@ -102,7 +104,7 @@ def compare_netcdf(
     """
     ignored_attributes = set(ignored_attributes)
     differences = []
-    with netCDF4.Dataset(ours) as a, netCDF4.Dataset(theirs) as b:
+    with netCDF4.Dataset(actual) as a, netCDF4.Dataset(expected) as b:
         if a.data_model != b.data_model:
             differences.append(f"format: {a.data_model} != {b.data_model}")
 
@@ -120,7 +122,7 @@ def compare_netcdf(
         for name in sorted(set(a.variables) | set(b.variables)):
             if name not in a.variables or name not in b.variables:
                 differences.append(
-                    f"variable {name}: only in {'ours' if name in a.variables else 'theirs'}"
+                    f"variable {name}: only in {'actual' if name in a.variables else 'expected'}"
                 )
                 continue
             differences.extend(_compare_variable(name, a.variables[name], b.variables[name]))
@@ -173,15 +175,16 @@ def _describe_values(a: numpy.ndarray, b: numpy.ndarray) -> str:
 
 
 def compare_runs(
-    ours: pathlib.Path, theirs: pathlib.Path, ignore: Iterable[str] = ()
+    actual: pathlib.Path, expected: pathlib.Path, ignore: Iterable[str] = ()
 ) -> dict[str, list[str]]:
     """
     Compare two WRF output folders.
 
     Parameters
     ----------
-    ours, theirs
-        The two output folders, such as `${STORE_PATH}/wrf/au-test`.
+    actual, expected
+        The output folder being checked and the one it should match, such as
+        `${STORE_PATH}/wrf/au-test`.
     ignore
         Glob patterns of relative paths to leave out, beyond logs.
 
@@ -199,15 +202,15 @@ def compare_runs(
             if not is_log(path) and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore)
         }
 
-    files_ours, files_theirs = kept(relative_files(ours)), kept(relative_files(theirs))
+    files_actual, files_expected = kept(relative_files(actual)), kept(relative_files(expected))
     report = {}
-    layout = [f"only in ours: {path}" for path in sorted(files_ours - files_theirs)]
-    layout += [f"only in theirs: {path}" for path in sorted(files_theirs - files_ours)]
+    layout = [f"only in actual: {path}" for path in sorted(files_actual - files_expected)]
+    layout += [f"only in expected: {path}" for path in sorted(files_expected - files_actual)]
     if layout:
         report["(layout)"] = layout
 
-    for path in sorted(files_ours & files_theirs):
-        a, b = ours / path, theirs / path
+    for path in sorted(files_actual & files_expected):
+        a, b = actual / path, expected / path
         if a.is_symlink() or b.is_symlink():
             # Compare a link by where it points, which works even if it dangles
             target_a = os.readlink(a) if a.is_symlink() else "(a file)"

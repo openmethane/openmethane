@@ -72,25 +72,25 @@ def test_logs_are_not_compared():
 
 
 def test_dangling_links_compare_by_their_target(tmp_path):
-    for run in ("ours", "theirs"):
+    for run in ("actual", "expected"):
         (tmp_path / run).mkdir()
         (tmp_path / run / "geo_em.d01.nc").symlink_to("/chk/wrf/au-test/geo_em.d01.nc")
-    (tmp_path / "theirs" / "met_em.nc").symlink_to("/elsewhere/met_em.nc")
-    (tmp_path / "ours" / "met_em.nc").symlink_to("/chk/met_em.nc")
+    (tmp_path / "expected" / "met_em.nc").symlink_to("/elsewhere/met_em.nc")
+    (tmp_path / "actual" / "met_em.nc").symlink_to("/chk/met_em.nc")
 
-    report = compare_runs(tmp_path / "ours", tmp_path / "theirs")
+    report = compare_runs(tmp_path / "actual", tmp_path / "expected")
 
     assert report == {"met_em.nc": ["links to /chk/met_em.nc != /elsewhere/met_em.nc"]}
 
 
 def test_compares_two_output_folders(tmp_path):
-    for run in ("ours", "theirs"):
+    for run in ("actual", "expected"):
         (tmp_path / run / "2022120700").mkdir(parents=True)
         write_netcdf(tmp_path / run / "2022120700" / "WRFOUT_d01.nc", [1.0])
         (tmp_path / run / "2022120700" / f"{run}.log").write_text(run)
-    write_netcdf(tmp_path / "theirs" / "2022120700" / "WRFOUT_d02.nc", [1.0])
-    (tmp_path / "theirs" / "main.sh").write_text("#!/bin/bash")
+    write_netcdf(tmp_path / "expected" / "2022120700" / "WRFOUT_d02.nc", [1.0])
+    (tmp_path / "expected" / "main.sh").write_text("#!/bin/bash")
 
-    report = compare_runs(tmp_path / "ours", tmp_path / "theirs", ignore=["main.sh"])
+    report = compare_runs(tmp_path / "actual", tmp_path / "expected", ignore=["main.sh"])
 
-    assert report == {"(layout)": ["only in theirs: 2022120700/WRFOUT_d02.nc"]}
+    assert report == {"(layout)": ["only in expected: 2022120700/WRFOUT_d02.nc"]}
