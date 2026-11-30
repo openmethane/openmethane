@@ -6,13 +6,13 @@ update that data. For setting up a checkout, see
 
 ## How we test
 
-Open Methane is mostly glue between programs we don't maintain: WRF and WPS,
-MCIP, ICON and BCON, and CMAQ-Adjoint, which is tested in its own repository.
-Whether a program turns its inputs into the right outputs is for its
-maintainers to test. Our tests check the glue: the configuration, namelists,
-arguments and environment we give each program, the files it reads and
-writes, and the Python that reads one program's output and writes the next
-one's input.
+Most of Open Methane prepares inputs for programs we don't maintain, and
+reads their outputs: WRF and WPS, MCIP, ICON and BCON, and CMAQ-Adjoint, which
+is tested in its own repository. Whether a program turns its inputs into the
+right outputs is for its maintainers to test. Our tests check our side: the
+configuration, namelists, arguments and environment we give each program, the
+files it reads and writes, and the Python that reads one program's output and
+writes the next one's input.
 
 A stub program stands in for a real one and records the arguments and
 environment it was started with, so a test can check them quickly, outside
@@ -29,14 +29,14 @@ The suite has four kinds of test:
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
 | Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with its programs for real where it runs any | The stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
-| Contract runs | One program, for real, on the inputs our glue makes | The program accepts our inputs and writes what our glue reads; its values against recorded output, so any change in them is seen | `tests/integration/wrf/` |
+| Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 | Workflow tests | The daily and monthly workflows' steps in order, with the real programs | Each step runs and finds what the step before it wrote | `tests/integration/workflows/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
 bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
 workflows, whose WRF step must reproduce the `wrf` bundle exactly. So each
 stage's tests read what the stage before it writes. When a program, or the
-glue that feeds it, changes what a step writes, the bundles are made again
+code that prepares its inputs, changes what a step writes, the bundles are made again
 (see [WRF test data](#wrf-test-data) and
 [Daily run test data](#daily-run-test-data)).
 
@@ -187,6 +187,13 @@ change in a fixture is usually the bug, not the fixture being stale:
 make test-regen
 ```
 
+The `compare_dataset` fixture records a netCDF file's structure as YAML. The
+`compare_summary` fixture records its values in the same YAML: each
+variable's mean, minimum, maximum and standard deviation, to six significant
+figures, and count of non-finite values, so the diff shows which variables
+moved and by roughly how much. Where values must match exactly, compare the
+file with `openmethane.util.compare.compare_netcdf` too.
+
 ## WRF integration tests
 
 The test in `tests/integration/wrf/` runs `wrf run` with the real WRF and WPS
@@ -267,6 +274,16 @@ inputs from government services; if one is down, its step fails, and a copy
 of the file in the run's `prior/inputs` folder is used instead of downloading
 it.
 
+The daily workflow doesn't run the adjoint backward, so record one gradient
+evaluation at the prior in the 2022-12-07 daily run, for the adjoint's
+contract test. It replaces that run's `run-cmaq` folder:
+
+```shell
+docker run --rm --env-file "$DATA_ROOT/daily/au-test/v1/2022-12-07/.env" \
+  -v "$PWD":/app -v /app/.venv -v "$DATA_ROOT":/app/data \
+  openmethane python tests/test-data/record_gradient.py
+```
+
 Then make the bundle from the runs:
 
 ```shell
@@ -274,7 +291,8 @@ uv run python tests/test-data/make_daily_run.py
 ```
 
 It stops if a bundle with its date stamp (`--stamp`, today by default) is
-already uploaded, or if the daily run's WRF output isn't the `wrf` bundle's.
+already uploaded, if the daily run's WRF output isn't the `wrf` bundle's, or
+if its adjoint forcing is all zero.
 It collects the runs' outputs, with the files the workflows don't make carried
 over from the current bundle, cuts the TropOMI granules to Australia, and adds
 `tests/test-data/daily-run-README.md` as the bundle's README. It writes

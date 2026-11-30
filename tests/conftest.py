@@ -3,6 +3,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 import pytest
 import xarray as xr
 import yaml
@@ -260,6 +261,68 @@ def compare_dataset(data_regression):
             # (and its tracked location) up front so the summary line is useful.
             expected = data_regression.original_datadir / f"{basename}.yml"
             raise AssertionError(f"{basename} differs from {expected}\n{exc}") from None
+
+    return compare
+
+
+SUMMARY_DIGITS = 6
+"""
+Significant figures `compare_summary` records and compares, enough to see what
+moved; the exact check of values is `openmethane.util.compare.compare_netcdf`
+"""
+
+
+def _summarise(ds: xr.Dataset) -> dict[str, dict[str, float | int]]:
+    summary = {}
+    for name, variable in ds.variables.items():
+        if variable.dtype.kind not in "iuf":
+            continue
+        values = variable.to_numpy().astype("f8").ravel()
+        finite = values[np.isfinite(values)]
+        statistics = {
+            "mean": finite.mean() if finite.size else np.nan,
+            "min": finite.min() if finite.size else np.nan,
+            "max": finite.max() if finite.size else np.nan,
+            "std": finite.std() if finite.size else np.nan,
+        }
+        summary[name] = {
+            statistic: float(f"{value:.{SUMMARY_DIGITS}g}")
+            for statistic, value in statistics.items()
+        }
+        summary[name]["nonfinite"] = int(values.size - finite.size)
+    return summary
+
+
+@pytest.fixture
+def compare_summary(data_regression):
+    """
+    Check summaries of datasets' values against YAML files beside the test,
+    written as `compare_dataset` writes structure: for each numeric variable,
+    the mean, minimum, maximum and standard deviation of its finite values, to
+    `SUMMARY_DIGITS` significant figures, and the count of the rest. Fill
+    values count as non-finite. The diff shows a reviewer which variables
+    moved and roughly by how much; `--force-regen` rewrites it.
+
+    Takes every dataset a test summarises, by the basename of its file, and
+    checks them all before failing, so one run reports, or rewrites, them all.
+    """
+
+    def compare(datasets: dict[str, xr.Dataset | Path | str]) -> None:
+        failures = []
+        for basename, ds in datasets.items():
+            if isinstance(ds, Path | str):
+                with xr.open_dataset(ds, decode_times=False) as opened:
+                    summary = _summarise(opened)
+            else:
+                summary = _summarise(ds)
+            try:
+                data_regression.check(summary, basename=basename)
+            # pytest-regressions fails, rather than asserts, when it writes a file
+            except (AssertionError, pytest.fail.Exception) as exc:
+                expected = data_regression.original_datadir / f"{basename}.yml"
+                failures.append(f"{basename} differs from {expected}\n{exc}")
+        if failures:
+            pytest.fail("\n\n".join(failures))
 
     return compare
 

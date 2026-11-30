@@ -1,10 +1,11 @@
 """
 Make the `daily_run` test data bundle from daily and monthly workflow runs.
 
-Run it after the workflow runs in "Daily run test data" in
-docs/guides/testing.md. It checks that the daily run's WRF output is the `wrf`
-bundle's, collects the runs' outputs, carries over from the current bundle the
-files the workflows don't make, and cuts the TropOMI granules to Australia. It
+Run it after the workflow runs and `record_gradient.py` in "Daily run test
+data" in docs/guides/testing.md. It checks that the daily run's WRF output is
+the `wrf` bundle's and that its adjoint forcing isn't all zero, collects the
+runs' outputs, carries over from the current bundle the files the workflows
+don't make, and cuts the TropOMI granules to Australia. It
 packs the result as daily-test-data.<YYYYMMDD>.tar.gz beside the runs, points
 `daily_run` in bundles.yaml at it, and unpacks it into the test cache, so the
 tests use it before it's uploaded.
@@ -81,6 +82,11 @@ def main():
     differences = compare_runs(daily / "wrf" / DOMAIN, wrf / DOMAIN)
     if differences:
         sys.exit(f"The daily run's WRF output isn't the wrf bundle's: {differences}")
+    # The forcing make_template.py leaves is all zero; record_gradient.py replaces it
+    force = daily / "run-cmaq" / "force" / f"ADJ_FORCE.{DAY.replace('-', '')}.nc"
+    with netCDF4.Dataset(force) as dataset:
+        if not dataset["CH4"][:].any():
+            sys.exit(f"{force} is all zero. Run record_gradient.py in the daily run first.")
 
     name = f"daily-test-data.{args.stamp}"
     bundle = args.runs / name

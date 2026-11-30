@@ -1,11 +1,10 @@
 """Compare the output of two WRF runs, file by file.
 
-Used to show that the WRF step's output is unchanged: against setup-wrf for
-the port, and against itself for changes meant to be neutral. Every difference
-is reported by file, and by variable or attribute within a file.
-
-Values are compared exactly, with NaN equal to NaN: WRF is deterministic for
-the same binary, inputs, namelist and MPI rank count.
+Used to show that the WRF step's output is unchanged, such as against the
+`wrf` test data. Every difference is reported by file, and by variable or
+attribute within a file, using `openmethane.util.compare.compare_netcdf`.
+WRF is deterministic for the same binary, inputs, namelist and MPI rank count,
+so nothing is compared with a tolerance.
 """
 
 import fnmatch
@@ -14,8 +13,8 @@ import pathlib
 from collections.abc import Iterable
 
 import f90nml
-import netCDF4
-import numpy
+
+from openmethane.util.compare import compare_netcdf
 
 NAMELISTS = ("namelist.wps", "namelist.input")
 NAMELIST_IGNORED = {"geog_data_path"}
@@ -23,9 +22,6 @@ NAMELIST_IGNORED = {"geog_data_path"}
 
 LOG_PATTERNS = ("*.log", "*.log.*", "rsl.*", "logs/*", "real-rsl/*")
 """Files that differ between runs by name or content without the output differing"""
-
-GLOBAL_ATTRIBUTES_IGNORED = {"history"}
-"""Global attributes that record when a file was made"""
 
 
 def relative_files(root: pathlib.Path) -> set[str]:
@@ -45,12 +41,13 @@ def is_log(relative_path: str) -> bool:
     )
 
 
-def compare_namelists(ours: pathlib.Path, theirs: pathlib.Path) -> list[str]:
+def compare_namelists(actual: pathlib.Path, expected: pathlib.Path) -> list[str]:
     """Settings that differ between two namelists, parsed, ignoring `NAMELIST_IGNORED`."""
-    mine, other = f90nml.read(ours).todict(), f90nml.read(theirs).todict()
+    actual_settings = f90nml.read(actual).todict()
+    expected_settings = f90nml.read(expected).todict()
     differences = []
-    for group in sorted(set(mine) | set(other)):
-        a, b = mine.get(group, {}), other.get(group, {})
+    for group in sorted(set(actual_settings) | set(expected_settings)):
+        a, b = actual_settings.get(group, {}), expected_settings.get(group, {})
         for key in sorted(set(a) | set(b)):
             if key.startswith("_") or key in NAMELIST_IGNORED:
                 continue
@@ -59,88 +56,17 @@ def compare_namelists(ours: pathlib.Path, theirs: pathlib.Path) -> list[str]:
     return differences
 
 
-def _equal(a, b) -> bool:
-    if isinstance(a, numpy.ndarray) or isinstance(b, numpy.ndarray):
-        a, b = numpy.asarray(a), numpy.asarray(b)
-        if a.shape != b.shape or a.dtype != b.dtype:
-            return False
-        if a.dtype.kind in "fc":
-            return bool(numpy.array_equal(a, b, equal_nan=True))
-        return bool(numpy.array_equal(a, b))
-    return a == b
-
-
-def compare_netcdf(ours: pathlib.Path, theirs: pathlib.Path) -> list[str]:
-    """
-    Differences between two netCDF files.
-
-    Compares the file format, dimensions, global attributes (except
-    `GLOBAL_ATTRIBUTES_IGNORED`), and for every variable its dtype,
-    dimensions, attributes, compression settings and values.
-    """
-    differences = []
-    with netCDF4.Dataset(ours) as a, netCDF4.Dataset(theirs) as b:
-        if a.data_model != b.data_model:
-            differences.append(f"format: {a.data_model} != {b.data_model}")
-
-        dims_a = {name: (len(dim), dim.isunlimited()) for name, dim in a.dimensions.items()}
-        dims_b = {name: (len(dim), dim.isunlimited()) for name, dim in b.dimensions.items()}
-        if dims_a != dims_b:
-            differences.append(f"dimensions: {dims_a} != {dims_b}")
-
-        for name in sorted((set(a.ncattrs()) | set(b.ncattrs())) - GLOBAL_ATTRIBUTES_IGNORED):
-            value_a = a.getncattr(name) if name in a.ncattrs() else None
-            value_b = b.getncattr(name) if name in b.ncattrs() else None
-            if not _equal(value_a, value_b):
-                differences.append(f"global attribute {name}: {value_a!r} != {value_b!r}")
-
-        for name in sorted(set(a.variables) | set(b.variables)):
-            if name not in a.variables or name not in b.variables:
-                differences.append(
-                    f"variable {name}: only in {'ours' if name in a.variables else 'theirs'}"
-                )
-                continue
-            differences.extend(_compare_variable(name, a.variables[name], b.variables[name]))
-    return differences
-
-
-def _compare_variable(name: str, a: netCDF4.Variable, b: netCDF4.Variable) -> list[str]:
-    differences = []
-    if a.dtype != b.dtype:
-        differences.append(f"variable {name} dtype: {a.dtype} != {b.dtype}")
-    if a.dimensions != b.dimensions:
-        differences.append(f"variable {name} dimensions: {a.dimensions} != {b.dimensions}")
-    if a.filters() != b.filters():
-        differences.append(f"variable {name} compression: {a.filters()} != {b.filters()}")
-    for attribute in sorted(set(a.ncattrs()) | set(b.ncattrs())):
-        value_a = a.getncattr(attribute) if attribute in a.ncattrs() else None
-        value_b = b.getncattr(attribute) if attribute in b.ncattrs() else None
-        if not _equal(value_a, value_b):
-            differences.append(f"variable {name} attribute {attribute}: {value_a!r} != {value_b!r}")
-    if a.shape == b.shape and a.dtype == b.dtype:
-        a.set_auto_mask(False)
-        b.set_auto_mask(False)
-        values_a, values_b = a[:], b[:]
-        if not _equal(numpy.asarray(values_a), numpy.asarray(values_b)):
-            differing = numpy.count_nonzero(
-                ~((values_a == values_b) | (numpy.isnan(values_a) & numpy.isnan(values_b)))
-                if values_a.dtype.kind in "fc"
-                else values_a != values_b
-            )
-            differences.append(f"variable {name} values: {differing} of {values_a.size} differ")
-    return differences
-
-
 def compare_runs(
-    ours: pathlib.Path, theirs: pathlib.Path, ignore: Iterable[str] = ()
+    actual: pathlib.Path, expected: pathlib.Path, ignore: Iterable[str] = ()
 ) -> dict[str, list[str]]:
     """
     Compare two WRF output folders.
 
     Parameters
     ----------
-    ours, theirs
-        The two output folders, such as `${STORE_PATH}/wrf/au-test`.
+    actual, expected
+        The output folder being checked and the one it should match, such as
+        `${STORE_PATH}/wrf/au-test`.
     ignore
         Glob patterns of relative paths to leave out, beyond logs.
 
@@ -158,15 +84,15 @@ def compare_runs(
             if not is_log(path) and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore)
         }
 
-    files_ours, files_theirs = kept(relative_files(ours)), kept(relative_files(theirs))
+    files_actual, files_expected = kept(relative_files(actual)), kept(relative_files(expected))
     report = {}
-    layout = [f"only in ours: {path}" for path in sorted(files_ours - files_theirs)]
-    layout += [f"only in theirs: {path}" for path in sorted(files_theirs - files_ours)]
+    layout = [f"only in actual: {path}" for path in sorted(files_actual - files_expected)]
+    layout += [f"only in expected: {path}" for path in sorted(files_expected - files_actual)]
     if layout:
         report["(layout)"] = layout
 
-    for path in sorted(files_ours & files_theirs):
-        a, b = ours / path, theirs / path
+    for path in sorted(files_actual & files_expected):
+        a, b = actual / path, expected / path
         if a.is_symlink() or b.is_symlink():
             # Compare a link by where it points, which works even if it dangles
             target_a = os.readlink(a) if a.is_symlink() else "(a file)"

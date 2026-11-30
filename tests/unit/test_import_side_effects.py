@@ -8,6 +8,7 @@ import pytest
 # import them. A module listed here stays importable without setting up the
 # environment that the older fourdvar modules need.
 MODULES = (
+    "openmethane.util.compare",
     "openmethane.util.process",
     "openmethane.util.download",
     "openmethane.util.logging",

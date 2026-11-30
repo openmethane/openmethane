@@ -1,7 +1,7 @@
 import netCDF4
 import numpy
 
-from openmethane.wrf.compare import compare_namelists, compare_netcdf, compare_runs, is_log
+from openmethane.wrf.compare import compare_namelists, compare_runs, is_log
 
 
 def write_netcdf(path, values, units="K", title="WRF", zlib=False) -> None:
@@ -12,26 +12,6 @@ def write_netcdf(path, values, units="K", title="WRF", zlib=False) -> None:
         variable = dataset.createVariable("T2", "f4", ("x",), zlib=zlib)
         variable.units = units
         variable[:] = numpy.array(values, dtype="f4")
-
-
-def test_identical_files_have_no_differences(tmp_path):
-    write_netcdf(tmp_path / "a.nc", [1.0, numpy.nan])
-    write_netcdf(tmp_path / "b.nc", [1.0, numpy.nan])
-
-    # NaN is equal to NaN, and the history attribute is ignored
-    assert compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc") == []
-
-
-def test_reports_values_attributes_and_compression(tmp_path):
-    write_netcdf(tmp_path / "a.nc", [1.0, 2.0, 3.0])
-    write_netcdf(tmp_path / "b.nc", [1.0, 2.5, 3.5], units="C", title="Other", zlib=True)
-
-    differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc")
-
-    assert "global attribute TITLE: 'WRF' != 'Other'" in differences
-    assert "variable T2 attribute units: 'K' != 'C'" in differences
-    assert "variable T2 values: 2 of 3 differ" in differences
-    assert any(difference.startswith("variable T2 compression") for difference in differences)
 
 
 def test_namelists_compare_parsed_and_ignore_geog_data_path(tmp_path):
@@ -51,25 +31,25 @@ def test_logs_are_not_compared():
 
 
 def test_dangling_links_compare_by_their_target(tmp_path):
-    for run in ("ours", "theirs"):
+    for run in ("actual", "expected"):
         (tmp_path / run).mkdir()
         (tmp_path / run / "geo_em.d01.nc").symlink_to("/chk/wrf/au-test/geo_em.d01.nc")
-    (tmp_path / "theirs" / "met_em.nc").symlink_to("/elsewhere/met_em.nc")
-    (tmp_path / "ours" / "met_em.nc").symlink_to("/chk/met_em.nc")
+    (tmp_path / "expected" / "met_em.nc").symlink_to("/elsewhere/met_em.nc")
+    (tmp_path / "actual" / "met_em.nc").symlink_to("/chk/met_em.nc")
 
-    report = compare_runs(tmp_path / "ours", tmp_path / "theirs")
+    report = compare_runs(tmp_path / "actual", tmp_path / "expected")
 
     assert report == {"met_em.nc": ["links to /chk/met_em.nc != /elsewhere/met_em.nc"]}
 
 
 def test_compares_two_output_folders(tmp_path):
-    for run in ("ours", "theirs"):
+    for run in ("actual", "expected"):
         (tmp_path / run / "2022120700").mkdir(parents=True)
         write_netcdf(tmp_path / run / "2022120700" / "WRFOUT_d01.nc", [1.0])
         (tmp_path / run / "2022120700" / f"{run}.log").write_text(run)
-    write_netcdf(tmp_path / "theirs" / "2022120700" / "WRFOUT_d02.nc", [1.0])
-    (tmp_path / "theirs" / "main.sh").write_text("#!/bin/bash")
+    write_netcdf(tmp_path / "expected" / "2022120700" / "WRFOUT_d02.nc", [1.0])
+    (tmp_path / "expected" / "main.sh").write_text("#!/bin/bash")
 
-    report = compare_runs(tmp_path / "ours", tmp_path / "theirs", ignore=["main.sh"])
+    report = compare_runs(tmp_path / "actual", tmp_path / "expected", ignore=["main.sh"])
 
-    assert report == {"(layout)": ["only in theirs: 2022120700/WRFOUT_d02.nc"]}
+    assert report == {"(layout)": ["only in expected: 2022120700/WRFOUT_d02.nc"]}

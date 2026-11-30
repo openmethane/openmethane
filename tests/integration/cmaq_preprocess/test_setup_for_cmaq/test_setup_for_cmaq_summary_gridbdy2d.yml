@@ -1,0 +1,192 @@
+DLUSE:
+  max: 13.0
+  mean: 9.77273
+  min: 8.0
+  nonfinite: 0
+  std: 0.849161
+HT:
+  max: 472.277
+  mean: 215.843
+  min: 117.259
+  nonfinite: 0
+  std: 77.746
+LAT:
+  max: -22.7033
+  mean: -23.2674
+  min: -23.8314
+  nonfinite: 0
+  std: 0.413349
+LON:
+  max: 149.256
+  mean: 148.64
+  min: 148.028
+  nonfinite: 0
+  std: 0.449949
+LUFRAC_01:
+  max: 0.0451128
+  mean: 0.00102529
+  min: 0.0
+  nonfinite: 0
+  std: 0.00672328
+LUFRAC_02:
+  max: 0.0075188
+  mean: 0.000170882
+  min: 0.0
+  nonfinite: 0
+  std: 0.00112055
+LUFRAC_03:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_04:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_05:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_06:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_07:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_08:
+  max: 0.654135
+  mean: 0.107168
+  min: 0.0
+  nonfinite: 0
+  std: 0.178585
+LUFRAC_09:
+  max: 0.431818
+  mean: 0.0834215
+  min: 0.0
+  nonfinite: 0
+  std: 0.121783
+LUFRAC_10:
+  max: 1.0
+  mean: 0.772738
+  min: 0.225564
+  nonfinite: 0
+  std: 0.245022
+LUFRAC_11:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_12:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_13:
+  max: 0.651515
+  mean: 0.0342804
+  min: 0.0
+  nonfinite: 0
+  std: 0.105993
+LUFRAC_14:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_15:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_16:
+  max: 0.0300752
+  mean: 0.00119617
+  min: 0.0
+  nonfinite: 0
+  std: 0.00553984
+LUFRAC_17:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_18:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_19:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_20:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_21:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_22:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_23:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LUFRAC_24:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+LWMASK:
+  max: 1.0
+  mean: 1.0
+  min: 1.0
+  nonfinite: 0
+  std: 0.0
+MSFX2:
+  max: 0.960384
+  mean: 0.958894
+  min: 0.957487
+  nonfinite: 0
+  std: 0.00106156
+PURB:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+TFLAG:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
