@@ -192,7 +192,7 @@ def _interp_mean(lo: float, hi: float, knot_p: np.ndarray, knot_v: np.ndarray) -
     return float(integral / (hi - lo))
 
 
-def build_column_operator(  # noqa: PLR0913
+def build_column_operator(  # noqa: PLR0913, PLR0917
     sat_edge: np.ndarray,
     avker: np.ndarray,
     prior: np.ndarray,

@@ -37,7 +37,7 @@ command = f"ncatted -O -a TDAY,emis,m,l,{EDATE - SDATE + 1} -a SDATE,global,m,l,
 print("\t\t\t" + command)
 commandList = command.split(" ")
 ##
-p = subprocess.Popen(commandList, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+p = subprocess.Popen(commandList, stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # noqa: S603
 stdout, stderr = p.communicate()
 if len(stderr) > 0:
     print("stdout = " + stdout)

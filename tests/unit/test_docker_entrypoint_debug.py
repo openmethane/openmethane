@@ -21,8 +21,8 @@ METRICS_PREFIX = "[om-metrics] "
 
 
 def run_entrypoint(*command, env=None, timeout=60):
-    return subprocess.run(
-        ["/bin/bash", str(ENTRYPOINT), *command],  # noqa: S603
+    return subprocess.run(  # noqa: S603
+        ["/bin/bash", str(ENTRYPOINT), *command],
         capture_output=True,
         text=True,
         env={"PATH": "/usr/bin:/bin", "OM_METRICS_INTERVAL": "1", **(env or {})},
@@ -50,8 +50,8 @@ def test_runs_the_command():
 
 def test_passes_its_input_to_the_command():
     # An interactive shell reads its commands from here.
-    result = subprocess.run(
-        ["/bin/bash", str(ENTRYPOINT), "bash"],  # noqa: S603
+    result = subprocess.run(  # noqa: S603
+        ["/bin/bash", str(ENTRYPOINT), "bash"],
         input="echo from stdin\n",
         capture_output=True,
         text=True,
@@ -67,8 +67,8 @@ def test_passes_its_input_to_the_command():
 @pytest.mark.parametrize("signal_number", [signal.SIGINT, signal.SIGQUIT])
 def test_the_command_can_be_interrupted(signal_number):
     # Ignored signals are listed as a bit mask in /proc, bit n - 1 for signal n.
-    result = subprocess.run(
-        ["/bin/bash", str(ENTRYPOINT), "bash", "-c", "grep SigIgn /proc/$$/status"],  # noqa: S603
+    result = subprocess.run(  # noqa: S603
+        ["/bin/bash", str(ENTRYPOINT), "bash", "-c", "grep SigIgn /proc/$$/status"],
         capture_output=True,
         text=True,
         env={"PATH": "/usr/bin:/bin", "OM_METRICS": "0"},

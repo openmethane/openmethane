@@ -43,7 +43,7 @@ def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
     return f"WRFOUT_{domain}_{time.strftime('%Y-%m-%dT%H%M')}Z.nc"
 
 
-def run_mcip(
+def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     dates: list[datetime.date],
     domain: Domain,
     met_dir: pathlib.Path,

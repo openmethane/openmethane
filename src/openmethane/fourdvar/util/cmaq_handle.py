@@ -57,7 +57,7 @@ def parse_env_dict(env_dict, date):
     return parsed
 
 
-def setup_run():
+def setup_run():  # noqa: PLR0915
     """Setup all the constant environment variables."""
     decomposition = resolve_decomposition()
 
@@ -274,7 +274,7 @@ def run_cmaq(
     # The environment is set to the values in env_dict
     # TODO: Evaluate whether the current directory for the subprocess should be the `run-cmaq`
     # folder instead.
-    res = subprocess.run(
+    res = subprocess.run(  # noqa: S602
         cmd,
         shell=True,
         executable="/bin/csh",

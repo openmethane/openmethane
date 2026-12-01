@@ -12,7 +12,7 @@ from openmethane.cmaq_preprocess.utils import (
 )
 
 
-def prepare_template_bcon_files(
+def prepare_template_bcon_files(  # noqa: PLR0913, PLR0917
     date: datetime.date,
     domain: Domain,
     ctm_dir: pathlib.Path,
@@ -69,7 +69,7 @@ def prepare_template_bcon_files(
     )
 
 
-def prepare_template_icon_files(
+def prepare_template_icon_files(  # noqa: PLR0913, PLR0917
     date: datetime.date,
     domain: Domain,
     ctm_dir: pathlib.Path,

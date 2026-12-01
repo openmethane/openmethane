@@ -134,7 +134,7 @@ def process_obs(obs: dict[str, float], model_grid: ModelSpace) -> ObsSRON:
     return obs
 
 
-def process_file(
+def process_file(  # noqa: PLR0913, PLR0915, PLR0917
     model_grid: ModelSpace,
     ds: Dataset,
     qa_cutoff: float,
@@ -387,7 +387,7 @@ def process_observations(
     help="Maximum time to process each observation in seconds. Default is 5 seconds",
     default=5,
 )
-def run_tropomi_preprocess(
+def run_tropomi_preprocess(  # noqa: PLR0913, PLR0917
     source, output_file, qa_cutoff, swir_albedo_cutoff, swir_aod_cutoff, max_process_time
 ):
     """

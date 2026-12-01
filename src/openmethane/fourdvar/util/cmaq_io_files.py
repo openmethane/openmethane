@@ -45,7 +45,7 @@ def get_filedict(clsname):
     assert date_defn.start_date is not None, msg.format("start_date")
     assert date_defn.end_date is not None, msg.format("end_date")
     global all_files
-    global firsttime
+    global firsttime  # noqa: PLW0603
     if firsttime is True:
         firsttime = False
         build_filedict()

@@ -147,7 +147,7 @@ def _day_enhancement(task):
     return map_enhance(lats, lons, land_mask, obs_sim, near_threshold, far_threshold)
 
 
-def create_alerts_baseline(  # noqa: PLR0913
+def create_alerts_baseline(  # noqa: PLR0913, PLR0917
     domain_file: pathlib.Path,
     dir_list: list[str],
     start_date: datetime.date,
@@ -372,7 +372,7 @@ def create_alerts_baseline(  # noqa: PLR0913
     alerts_baseline_ds.to_netcdf(output_file)
 
 
-def create_alerts(  # noqa: PLR0913
+def create_alerts(  # noqa: PLR0913, PLR0917
     baseline_file: pathlib.Path,
     daily_dir: pathlib.Path,
     run_date: datetime.date,
@@ -560,7 +560,7 @@ def create_alerts(  # noqa: PLR0913
     alerts_ds.to_netcdf(output_file)
 
 
-def map_enhance(  # noqa: PLR0913
+def map_enhance(  # noqa: PLR0913, PLR0917
     lat,
     lon,
     land_mask,

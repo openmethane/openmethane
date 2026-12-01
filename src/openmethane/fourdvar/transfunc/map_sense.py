@@ -91,7 +91,7 @@ def map_sense(sensitivity):
     output: PhysicalAdjointData.
     """
     global unit_key
-    global unit_convert_emis
+    global unit_convert_emis  # noqa: PLW0603
     if unit_convert_emis is None:
         unit_convert_emis = get_unit_convert_emis()
 

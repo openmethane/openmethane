@@ -164,7 +164,7 @@ class Grid:
 
         return result
 
-    def get_ray_cell_area(self, ray_list):
+    def get_ray_cell_area(self, ray_list):  # noqa: PLR0912, PLR0915
         """Calculate area at each level traversed by a beam defined by four rays."""
         assert self.ndim == 3, "Only works for 3 dimensional (x,y,z) grids."
         xdim, ydim, zdim = 0, 1, 2

@@ -155,7 +155,7 @@ def test_fourdvar_grad_cmaq(au_test_config, root_dir):
     _run_grad_cmaq()
 
 
-def _run_grad_cmaq():
+def _run_grad_cmaq():  # noqa: PLR0915
     measure_layer = np.s_[:]
     # measure_layer = 0
     pert_layer = 0

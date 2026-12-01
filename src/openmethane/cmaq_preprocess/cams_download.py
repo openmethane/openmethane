@@ -263,7 +263,7 @@ FORECASTS = PressureLevelProduct(
 PRESSURE_LEVEL_PRODUCTS = {"eac4": EAC4, "forecasts": FORECASTS}
 
 
-def download_pressure_levels(
+def download_pressure_levels(  # noqa: PLR0913, PLR0917
     product: str,
     start: datetime.date,
     end: datetime.date,

@@ -241,7 +241,7 @@ class ObservationData(FourDVarData):
         return cls(res)
 
     @classmethod
-    def from_file(cls, filename: str | pathlib.Path):
+    def from_file(cls, filename: str | pathlib.Path):  # noqa: PLR0912, PLR0915
         """Create an ObservationData from a filename or globbed file path.
         input: user-defined
         output: ObservationData.

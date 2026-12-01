@@ -173,7 +173,7 @@ def run_command(
     if verbose:
         print(f"Running command: {command}")
 
-    p = subprocess.run(
+    p = subprocess.run(  # noqa: S603
         command,
         env=command_env,
         capture_output=True,

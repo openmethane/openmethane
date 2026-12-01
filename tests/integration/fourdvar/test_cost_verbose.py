@@ -35,7 +35,7 @@ def test_fourdvar_cost_verbose(au_test_config, root_dir):
     _run_cost_verbose()
 
 
-def _run_cost_verbose():
+def _run_cost_verbose():  # noqa: PLR0915
     archive_defn.experiment = "tmp_cost_verbose"
     archive_defn.desc_name = ""
 

@@ -39,7 +39,7 @@ def test_fourdvar_grad_verbose(au_test_config, root_dir):
     _run_grad_verbose()
 
 
-def _run_grad_verbose():
+def _run_grad_verbose():  # noqa: PLR0915
     archive_defn.experiment = "tmp_grad_verbose"
     archive_defn.desc_name = ""
 

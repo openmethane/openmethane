@@ -108,9 +108,9 @@ def run_program(
 
     logger.info(f"running {program} in {cwd}, logging to {log_path}")
     with log_path.open("wb") as log_file:
-        result = subprocess.run(
-            # Running the caller's program is the point of this function.
-            args,  # noqa: S603
+        # Running the caller's program is the point of this function.
+        result = subprocess.run(  # noqa: S603
+            args,
             cwd=cwd,
             env={**os.environ, **env} if env is not None else None,
             stdin=subprocess.DEVNULL,
