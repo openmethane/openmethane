@@ -37,7 +37,7 @@ tests = [
     "pytest-regressions>=2.5.0,<3",
 ]
 dev = [
-    "ruff>=0.4.6,<0.5",
+    "ruff>=0.17.6,<0.18",
     "towncrier>=24.7.1,<25",
 ]
 
