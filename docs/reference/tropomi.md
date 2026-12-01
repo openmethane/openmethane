@@ -82,3 +82,11 @@ the retrieval's dry-air sub-columns, as the product user manual prescribes
 with each observation as `sat_pressure_weight`.
 `tropomi_averaging_kernel_operator.md` in the repository root records why the
 operator is built this way and what it replaced.
+
+The horizontal part of the operator, `weight_grid`, spreads each layer's weight
+over the model cells the sounding's light path crosses, on the way in from the
+sun and on the way out to the satellite, in proportion to the volume of each
+cell inside the beam. `openmethane.obs_preprocess.plane` computes these volumes
+exactly as the volume of the intersection of the beam and the cell, so running
+the preprocessing twice on the same granules gives the same weights, and the
+records are written in the same order.

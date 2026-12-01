@@ -332,7 +332,9 @@ def process_observations(
     obs_list = []
 
     with multiprocessing.Pool(N_CPUS) as pool:
-        process_output = pool.imap_unordered(
+        # imap (not imap_unordered) keeps the records in input order, so two
+        # runs on the same granules write the same records
+        process_output = pool.imap(
             time_wrapper, [(max_process_time, *item) for item in obs_collection]
         )
         base_time = timing.time()
