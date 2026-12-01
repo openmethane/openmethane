@@ -8,8 +8,9 @@ checked against the observations and the forward output the stub replays, and
 compared exactly with the bundle's, which the daily run made.
 
 At the prior the emission multipliers are 1 and the boundary offsets 0, so
-the emissions and the ICON and BCON copies equal the files they're made from;
-this test doesn't check how the multipliers and offsets are applied.
+the emissions and the ICON and BCON copies equal the files they're made from.
+How the multipliers and boundary offsets are applied is tested in
+tests/unit/fourdvar/transfunc/test_prepare_model.py.
 
 The script reads its configuration when imported, so it runs as its own
 process, as in production.
