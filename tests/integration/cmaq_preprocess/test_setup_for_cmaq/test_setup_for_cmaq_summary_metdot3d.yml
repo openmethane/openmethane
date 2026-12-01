@@ -1,0 +1,42 @@
+TFLAG:
+  max: 2022340.0
+  mean: 1066370.0
+  min: 0.0
+  nonfinite: 0
+  std: 957305.0
+UHAT_JD:
+  max: 360039.0
+  mean: 91554.4
+  min: -71079.1
+  nonfinite: 0
+  std: 102483.0
+UWIND:
+  max: 37.4624
+  mean: 9.56655
+  min: -7.29433
+  nonfinite: 0
+  std: 10.6237
+UWINDC:
+  max: 37.2062
+  mean: 9.44129
+  min: -7.33466
+  nonfinite: 0
+  std: 10.5666
+VHAT_JD:
+  max: 168173.0
+  mean: 1850.35
+  min: -143541.0
+  nonfinite: 0
+  std: 50602.0
+VWIND:
+  max: 17.2986
+  mean: 0.193055
+  min: -14.6351
+  nonfinite: 0
+  std: 5.22385
+VWINDC:
+  max: 17.3151
+  mean: 0.190889
+  min: -14.777
+  nonfinite: 0
+  std: 5.21616

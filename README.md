@@ -40,18 +40,17 @@ Full documentation index: **[docs/](docs/README.md)**
 
 ## Related repositories
 
-Running the full pipeline needs two companion repositories, each of which also
-publishes a public Docker image:
+Running the full pipeline needs one companion repository, which also publishes
+a public Docker image:
 
 - [openmethane-prior](https://github.com/openmethane/openmethane-prior) — builds
   the initial (prior) emissions estimate from inventories and land-use data.
-- [setup-wrf](https://github.com/openmethane/setup-wrf) — runs the WRF weather
-  model to produce the meteorology that drives atmospheric transport, and holds
-  the domain definitions.
 
-The CMAQ adjoint model is built in
-[CMAQ-Adjoint](https://github.com/openmethane/CMAQ-Adjoint) and bundled into this
-repository's Docker image.
+The models are built in [CMAQ](https://github.com/openmethane/CMAQ),
+[CMAQ-Adjoint](https://github.com/openmethane/CMAQ-Adjoint) and
+[build-wrf](https://github.com/openmethane/build-wrf) (WRF and WPS), which
+publish them as Debian packages. All are installed into this repository's Docker
+image, which runs WRF with its `wrf` command.
 
 > [!NOTE]
 > The CMAQ-Adjoint repository and its container image are not public, so the
@@ -62,8 +61,8 @@ repository's Docker image.
 ## Contributing
 
 Bug reports and pull requests are welcome. See
-[Development](docs/guides/development.md) for how to set up, run the tests, and
-add a changelog entry.
+[Development](docs/guides/development.md) for how to set up and add a changelog
+entry, and [Testing](docs/guides/testing.md) for how to run the tests.
 
 ## License
 

@@ -1,0 +1,18 @@
+CH4:
+  max: 1.92359
+  mean: 1.86631
+  min: 1.60902
+  nonfinite: 0
+  std: 0.0562349
+RHOJ:
+  max: 9995.62
+  mean: 9908.17
+  min: 9725.75
+  nonfinite: 0
+  std: 53.7075
+TFLAG:
+  max: 2022340.0
+  mean: 1011170.0
+  min: 0.0
+  nonfinite: 0
+  std: 1011170.0

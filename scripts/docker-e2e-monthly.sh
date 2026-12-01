@@ -37,17 +37,18 @@ echo "Running om-monthly end-to-end, data will be stored in $DATA_PATH"
 fetch_domain_file "$DATA_PATH"
 
 # Local alternative to archive-load which just copies/links the files
-COPY_TIMESTAMP=$(date -d "$START_DATE")
-while (( $(date -d "${COPY_TIMESTAMP}" +%s) <= $(date -d "${END_DATE}" +%s) )); do
-  DAILY_PATH="$DATA_ROOT/daily/$DOMAIN_NAME/$DOMAIN_VERSION/$(date -d "$COPY_TIMESTAMP" '+%Y-%m-%d')"
+# Days are kept as YYYY-MM-DD, which compare as strings and which `date` reads
+# back in any locale
+COPY_DAY="$START_DATE"
+while [[ ! "$COPY_DAY" > "$END_DATE" ]]; do
+  DAILY_PATH="$DATA_ROOT/daily/$DOMAIN_NAME/$DOMAIN_VERSION/$COPY_DAY"
   # replicate the structure in /scripts/load_from_archive.py
-  COPY_DESTINATION="$DATA_PATH/$DOMAIN_NAME/daily/$(date -d "$COPY_TIMESTAMP" '+%Y/%m/%d')"
+  COPY_DESTINATION="$DATA_PATH/$DOMAIN_NAME/daily/${COPY_DAY//-//}"
 
   mkdir -p "$COPY_DESTINATION"
   cp -R "$DAILY_PATH"/* "$COPY_DESTINATION"
 
-  # increment to the next day in the range
-  COPY_TIMESTAMP=$(date -d "${COPY_TIMESTAMP} +1 day")
+  COPY_DAY=$(date -u -d "$COPY_DAY + 1 day" +%F)
 done
 
 # JobName: prior-generate

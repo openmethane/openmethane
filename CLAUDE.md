@@ -12,16 +12,20 @@ Open Methane implements a 4D-Var data assimilation workflow using the CMAQ adjoi
 # Install dependencies
 uv sync
 
-# Run tests locally (builds Docker image, then runs pytest inside it)
+# Run tests locally (builds Docker image, then runs pytest inside it). Includes
+# WRF for a real au-test day (about 5 minutes; 3.4 GB of FNL analyses are
+# downloaded into data/fnl the first time)
 make docker-test
-# To run tests without Docker (only works inside the container):
-TARGET=docker-test uv run python -m pytest -r a -v tests --ignore=tests/integration/fourdvar
+# Inside the container, which has no uv:
+pytest -r a -v
+# Quicker, leaving out slow tests and those that reach third-party services:
+pytest -r a -v -m "not slow and not network"
 
 # Run a single test (must be run inside the Docker container)
-TARGET=docker-test uv run python -m pytest -v tests/unit/cmaq_preprocess/test_wrf.py::test_name
+pytest -v tests/unit/wrf/test_config.py::test_reads_the_production_job_environment
 # Or from the host:
-docker run --rm -v $(PWD):/app -v /app/.venv openmethane \
-  TARGET=docker-test uv run python -m pytest -v tests/unit/cmaq_preprocess/test_wrf.py::test_name
+docker run --rm -v "$PWD":/app -v /app/.venv openmethane \
+  pytest -v tests/unit/wrf/test_config.py::test_reads_the_production_job_environment
 
 # Lint and format
 uv run ruff check .
@@ -50,19 +54,22 @@ When changing behaviour, check whether `docs/reference/parameters.md` (env vars)
 
 ## Architecture
 
-The pipeline has three major stages that run sequentially:
+The pipeline has four major stages that run sequentially:
 
-### 1. CMAQ Preprocessing (`scripts/cmaq_preprocess/`, `src/openmethane/cmaq_preprocess/`)
+### 1. WRF (`src/openmethane/wrf/`)
+Produces hourly meteorology for MCIP. The `wrf` console script (`wrf run`; `uv run wrf run` from a checkout) downloads NCEP FNL analyses and the domain's published `geo_em`, runs ungrib, metgrid, real.exe and wrf.exe, averages the output and publishes it to `${STORE_PATH}/wrf/${DOMAIN_NAME}`. Unlike `fourdvar`, it reads its configuration from the environment when it starts (`WrfConfig.from_env`), never at import time, and doesn't load `.env.${TARGET}`. Domain geometry lives in `src/openmethane/wrf/domains/`. The output contract is `docs/reference/wrf-outputs.md`.
+
+### 2. CMAQ Preprocessing (`scripts/cmaq_preprocess/`, `src/openmethane/cmaq_preprocess/`)
 Prepares model inputs:
 - `download_cams_input.py` — downloads CAMS CH4 boundary conditions
 - `setup_for_cmaq.py` — drives MCIP/ICON/BCON csh scripts (`scripts/cmaq/run.mcip`, `run.icon`, `run.bcon`) to generate meteorological/boundary condition files
 - `make_emis_template.py`, `make_template.py`, `make_prior.py` — create CMAQ emissions templates and prior flux estimate
 
-### 2. Observation Preprocessing (`scripts/obs_preprocess/`, `src/openmethane/obs_preprocess/`)
+### 3. Observation Preprocessing (`scripts/obs_preprocess/`, `src/openmethane/obs_preprocess/`)
 - `fetch_tropomi.py` — finds TropOMI granules crossing the `DOMAIN_FILE` domain in the CDSE catalogue and downloads them from the public `meeo-s5p` S3 mirror (no credentials needed)
 - `tropomi_methane_preprocess.py` — converts raw TropOMI into model-compatible observation files
 
-### 3. 4D-Var Assimilation (`src/openmethane/fourdvar/`)
+### 4. 4D-Var Assimilation (`src/openmethane/fourdvar/`)
 The core inversion. Key modules:
 - `params/` — configuration loaded **at import time** from env vars + `.env.${TARGET}` file
 - `datadef/` — typed data containers (PhysicalData, UnknownData, ModelInputData, etc.)
@@ -83,11 +90,11 @@ Calculates posterior averages, generates alerts, and manages result archives.
 
 Configuration is environment-based, loaded at import time by `fourdvar.params`. The `TARGET` environment variable (default: `docker`) controls which `.env.${TARGET}` file is loaded from the repository root.
 
-Available targets: `docker`, `docker-test`, `docker-monthly`
+Available targets: `docker`, `docker-monthly`
 
 NCI/Gadi is no longer supported. Its job scripts and example `.env.nci*` files live in `examples/nci/` and are provided as-is; they are not covered by tests.
 
-For tests and local development, always set `TARGET=docker-test`. This target uses locally tracked test data under `tests/test-data/` and `data/`.
+Tests don't use targets: `tests/conftest.py` clears configuration variables at startup and points `TARGET` at a name with no file, and tests that need configuration take the `au_test_config` fixture, which sets every variable. New tests must do the same rather than read a `.env` file.
 
 Key env vars: `START_DATE`, `END_DATE`, `DOMAIN_NAME`, `DOMAIN_VERSION`, `STORE_PATH`, `CMAQ_BIN`, `ADJOINT_FWD`, `ADJOINT_BWD`. See `docs/reference/parameters.md` for the full list.
 
@@ -95,11 +102,57 @@ Sensitive credentials (EarthData, CAMS/ECMWF) go in `.env` (based on `.env.examp
 
 ## Testing
 
-Tests use `pytest-regressions` for data regression testing — output files are compared against fixtures in `tests/test-data/`. When changing data-producing code, run `make test-regen` to update fixtures, then review the diffs carefully.
+Running the tests, markers, test data bundles and regression fixtures are in
+`docs/guides/testing.md`; read it before changing tests or test data.
+
+Tests use `pytest-regressions` for data regression testing — output files are compared against fixtures in a folder beside each test module, named after it. Test data is in bundles downloaded by fixtures (`wrf_data`, `daily_run_data`); see `docs/guides/testing.md`. When changing data-producing code, run `make test-regen` to update fixtures, then review the diffs carefully.
 
 Many unit and integration tests require specific binaries to be present (i.e. the CMAQ adjoint binary, or tools like `ncatted`) and will fail if run locally. Excluding tests in `tests/integration/fourdvar/`, all tests should pass inside Docker, which can be run with `make docker-test`.
 
 The `tests/integration/fourdvar/` tests rely on input data which hasn't been provided in a reproducible way. These should be fixed when possible.
+
+Markers say what a test needs or costs: `network`, `wrf`, `cmaq`, `adjoint` and `slow`, registered in `pyproject.toml` and enforced by `--strict-markers`. Markers that follow from a fixture are added by the `FIXTURE_MARKERS` hook in `tests/conftest.py`. Plain `pytest` runs everything except `tests/integration/fourdvar/`, including the WRF test in `tests/integration/wrf/`. The WRF unit tests in `tests/unit/wrf/` use stub programs instead and run everywhere. Stage tests take the `stub_programs` fixture in place of MCIP, ICON, BCON and the adjoint; only the contract tests run those programs for real.
+
+## Before opening a pull request
+
+For any change that isn't mechanical (see "Code review" in
+`docs/guides/development.md`), review it from a fresh context before opening
+the pull request, and again after reworking it substantially. Skip this for
+formatter runs, dependency bumps and experiments not for merge, or if the
+operator asks you to.
+
+Launch the `reviewer` subagent (`.claude/agents/reviewer.md`). Give it:
+
+- the goal of the change and the diff range (e.g. `main...HEAD`)
+- the numbers of any issues the change addresses
+- any constraints the operator set during the task, such as an approach to use
+  or avoid, or something to leave unchanged
+
+Don't give it your reasoning or your view of whether the change is correct,
+because it will tend to confirm what it's told.
+
+Independent reviews of the same change find different problems. When a change
+both alters science outputs or what production runs do, and touches error
+handling, downloads, or several modules, offer the operator a second review,
+run in parallel with the same brief. Each review costs tens of thousands of
+tokens, so run the second only if the operator agrees. Merge the two reports,
+counting a finding both raised once, before dealing with them.
+
+Deal with each item it reports:
+
+- **Wrong, with a clear fix:** fix it, if the fix stays within the scope of the
+  task and doesn't go against the operator's instructions or the project's
+  guidance.
+- **Needs the operator's decision:** ask the operator, with the options and
+  your recommendation. This includes items with an obvious fix that would
+  change science outputs or methodology, widen the change beyond what was
+  asked, or make the pull request need human review when it otherwise
+  wouldn't.
+- **Not a problem:** dismiss it, but list it in one line to the operator with
+  your reason, because you're judging criticism of your own work.
+
+This review is part of preparing the change. Don't mention it or its findings
+in the pull request description or comments.
 
 ## Release Process
 

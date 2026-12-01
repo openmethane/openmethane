@@ -1,0 +1,47 @@
+attrs:
+  Conventions: CF-1.12
+  comment: Gridded emissions estimate for methane across Australia
+  title: Open Methane monthly emissions estimates
+coords:
+  time:
+  - time
+dims:
+  time: 1
+  time_period: 2
+  vertical: 1
+  x: 10
+  y: 10
+variables:
+  ch4:
+    attrs:
+      grid_mapping: lambert_conformal
+      long_name: estimated flux of methane based on observations (posterior)
+      standard_name: surface_upward_mass_flux_of_methane
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  prior_ch4:
+    attrs:
+      grid_mapping: lambert_conformal
+      long_name: expected flux of methane based on public data (prior)
+      standard_name: surface_upward_mass_flux_of_methane
+      units: kg/m2/s
+    dims:
+    - time
+    - vertical
+    - y
+    - x
+  time:
+    attrs:
+      bounds: time_bounds
+      standard_name: time
+    dims:
+    - time
+  time_bounds:
+    attrs: {}
+    dims:
+    - time
+    - time_period

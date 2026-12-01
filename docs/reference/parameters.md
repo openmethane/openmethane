@@ -46,8 +46,8 @@ What is being modelled. These are the settings that change between runs.
 | --- | --- | --- | --- |
 | `MET_DIR` | path | MCIP output directory | *required* |
 | `CTM_DIR` | path | CMAQ template/output directory | *required* |
-| `WRF_DIR` | path | WRF output directory, from setup-wrf | *required* |
-| `GEO_DIR` | path | Directory containing the `geo_em.d??.nc` geometry file, from setup-wrf | *required* |
+| `WRF_DIR` | path | WRF output directory, from the [WRF step](wrf-outputs.md) | *required* |
+| `GEO_DIR` | path | Directory containing the `geo_em.d??.nc` geometry file, from the [WRF step](wrf-outputs.md) | *required* |
 | `TEMPLATE_DIR` | path | CMAQ template directory | `${STORE_PATH}/templates` |
 | `CHK_PATH` | path | CMAQ checkpoint files. Large and frequently rewritten — use fast scratch disk. Cleared by the container entrypoint. | `{CMAQ_BASE}/chkpnt` |
 | `PRIOR_FILE` | path | The prior emissions estimate, from openmethane-prior | *required* |
@@ -173,6 +173,26 @@ initial condition (ICON) on the first day. These settings are read by
 | `SKIP_TEMPLATE_GENERATION` | str | Set to any non-empty value to skip template generation | unset |
 | `SKIP_TROPOMI_DOWNLOAD` | str | Set to any non-empty value to skip the TROPOMI download in `run-all.sh` | unset |
 
+## WRF
+
+Read by the `wrf` command. In the WRF job, `NCPUS` and `CHK_PATH` mean what
+this table says, not what they mean elsewhere in this page.
+
+| Variable | Type | Description | Default |
+| --- | --- | --- | --- |
+| `START_DATE` | date | The day to run. One day is run; `END_DATE` is ignored | required |
+| `DOMAIN_NAME` | str | The domain to run | required |
+| `DOMAIN_VERSION` | str | Its published version, which chooses its geometry and `geo_em` | required |
+| `STORE_PATH` | path | Output goes in `${STORE_PATH}/wrf/${DOMAIN_NAME}`. See [WRF outputs](wrf-outputs.md) | required |
+| `CHK_PATH` | path | Scratch for the run is `${CHK_PATH}/wrf/${DOMAIN_NAME}`, removed after a successful run | required |
+| `WRF_INSTALL_DIR` | path | WRF's install folder | required; `/opt/wrf` in the image |
+| `WPS_INSTALL_DIR` | path | WPS's install folder | required; `/opt/wps` in the image |
+| `FORCE_WRF` | bool | `true` to run a day whose output is already complete | `false` |
+| `NCPUS` | int | MPI ranks for wrf.exe. Unset, the most that suit the grid and the physical cores, which ignores a container's CPU limit | worked out |
+| `FNL_CACHE_PATH` | path | Where FNL analyses are kept. Set it outside scratch to share them between runs; left in scratch, every run downloads its own | `<scratch>/fnl` |
+| `MET_EM_CACHE_PATH` | path | Where `met_em` files are kept between runs | `<scratch>/metem` |
+| `FNL_DATASET_ROOT` | URL | Where FNL analyses are downloaded from | GDEX, `https://data.gdex.ucar.edu/d083003/` |
+
 ## Observation preprocessing
 
 | Variable | Type | Description | Default |
@@ -230,13 +250,14 @@ part of the model configuration.
 | Variable | Description | Default |
 | --- | --- | --- |
 | `DATA_ROOT` | Host directory holding all runs, mounted into each container at `/app/data` | `/tmp/openmethane-e2e` |
-| `OPENMETHANE_IMAGE` | Image used for openmethane steps | `ghcr.io/openmethane/openmethane:stable` |
-| `OPENMETHANE_PRIOR_IMAGE` | Image used for the prior | `ghcr.io/openmethane/openmethane-prior:stable` |
-| `SETUP_WRF_IMAGE` | Image used for WRF | `ghcr.io/openmethane/setup-wrf:stable` |
-| `BUILD_LOCAL_DOCKER` | Set `true` to build the three images from local checkouts instead of pulling | `false` |
+| `OPENMETHANE_IMAGE` | Image used for openmethane steps, including WRF | `ghcr.io/openmethane/openmethane:stable`, or `openmethane` with `BUILD_LOCAL_DOCKER=true` |
+| `OPENMETHANE_PRIOR_IMAGE` | Image used for the prior | `ghcr.io/openmethane/openmethane-prior:stable`, or `openmethane-prior` with `BUILD_LOCAL_DOCKER=true` |
+| `BUILD_LOCAL_DOCKER` | Set `true` to build the two images from local checkouts and run them instead of pulling | `false` |
 | `ALERTS_BASELINE_NAME` | Filename of the domain's shared alerts baseline, at the root of `DATA_ROOT` | `alerts-baseline.${DOMAIN_NAME}-${DOMAIN_VERSION}.nc` |
 | `RUN_TYPE` | `daily` or `monthly`, set by each script | — |
 
 The run parameters `START_DATE`, `END_DATE`, `DOMAIN_NAME`, `DOMAIN_VERSION`,
 `NCPUS` and `BOUNDARY_TRIM` are also defaulted here (to a single day of
 `au-test`) and written into the env file passed to each container.
+`docker-e2e-daily.sh` sets the WRF job's `FNL_CACHE_PATH` to `fnl/` at the root
+of `DATA_ROOT`, so that every day shares the analyses.

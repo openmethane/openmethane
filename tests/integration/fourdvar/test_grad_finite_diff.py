@@ -16,6 +16,7 @@
 import time
 
 import numpy as np
+import pytest
 
 import openmethane.fourdvar._main_driver as main
 import openmethane.fourdvar.datadef as d
@@ -24,9 +25,13 @@ import openmethane.fourdvar.util.archive_handle as archive
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import archive_defn
 
+# Marks every test in this module, since each runs the CMAQ adjoint
+pytestmark = pytest.mark.adjoint
 
-def test_fourdvar_grad_finite_diff(target_environment):
-    target_environment("docker-test")
+
+def test_fourdvar_grad_finite_diff(au_test_config, root_dir):
+    # Reads the preprocessed inputs of an earlier run from data/
+    au_test_config(STORE_PATH=root_dir / "data")
 
     _run_grad_finite_diff()
 

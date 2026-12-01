@@ -15,7 +15,9 @@
 #
 
 import os
+
 import numpy as np
+import pytest
 
 import openmethane.fourdvar.datadef as d
 import openmethane.fourdvar.user_driver as user
@@ -24,6 +26,9 @@ import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import archive_defn, cmaq_config, template_defn
+
+# Marks every test in this module, since each runs the CMAQ adjoint
+pytestmark = pytest.mark.adjoint
 
 # Configuration knobs, all optional and all read from the environment:
 #
@@ -143,8 +148,9 @@ def make_pert_template(model_input, layers=None, time=12):
     return result.flatten()
 
 
-def test_fourdvar_grad_cmaq(target_environment):
-    target_environment("docker-test")
+def test_fourdvar_grad_cmaq(au_test_config, root_dir):
+    # Reads the preprocessed inputs of an earlier run from data/
+    au_test_config(STORE_PATH=root_dir / "data")
 
     _run_grad_cmaq()
 

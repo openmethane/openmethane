@@ -1,6 +1,6 @@
 [project]
 name = "openmethane"
-version = "1.6.1.dev1"
+version = "1.7.2.dev1"
 description = "Method to calculate a gridded, prior emissions estimate for methane across Australia."
 authors = [
     { name = "Peter Rayner", email = "peter.rayner@superpowerinstitute.com.au" },
@@ -21,9 +21,15 @@ dependencies = [
     "xarray>=2024.5.0,<2025",
     "click>=8.1.7,<9",
     "cdsapi>=0.7.3,<0.8",
-    "attrs>=23.2.0,<24",
+    "attrs>=24",
     "boto3>=1.35.11,<2",
+    "f90nml>=1.4.4,<2",
+    "pyyaml>=6.0.2,<7",
+    "cyclopts>=3,<4",
 ]
+
+[project.scripts]
+wrf = "openmethane.wrf.cli:main"
 
 [dependency-groups]
 tests = [
@@ -40,6 +46,8 @@ default-groups = [
     "tests",
     "dev",
 ]
+# certifi before 2026.10.18 trusts the compromised eMudhra emSign ECC Root CA - G3
+constraint-dependencies = ["certifi>=2026.10.18"]
 
 [build-system]
 requires = ["uv_build>=0.9.18,<0.10.0"]
@@ -48,11 +56,26 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 addopts = [
     "--import-mode=importlib",
+    "--strict-markers",
+    # These tests make no assertions (#216). Naming the folder on the command
+    # line still runs them.
+    "--ignore=tests/integration/fourdvar",
 ]
+testpaths = ["tests"]
+# Tests import from scripts/, which is outside the installed package, so the
+# repository root must be on the import path.
+pythonpath = ["."]
+# A marker says what a test needs or costs, so it can be deselected. Markers
+# that follow from a fixture are added in tests/conftest.py. Quick local run:
+# `-m "not slow and not network"`.
 markers = [
-    # Deselect with `-m "not network"` to run offline, or when a third-party
-    # outage should not be allowed to fail the suite.
-    "network: hits a third-party service over the network",
+    # Deselect to run offline, or when a third-party outage should not be
+    # allowed to fail the suite.
+    "network: can contact a third-party service on a cold cache",
+    "wrf: runs the WRF or WPS programs, which only exist in the image",
+    "cmaq: runs MCIP, ICON or BCON, which only exist in the image",
+    "adjoint: runs ADJOINT_FWD or ADJOINT_BWD, which only exist in the image",
+    "slow: takes over a minute",
 ]
 filterwarnings = [
     # Warnings fail the suite, so that new ones are dealt with as they appear

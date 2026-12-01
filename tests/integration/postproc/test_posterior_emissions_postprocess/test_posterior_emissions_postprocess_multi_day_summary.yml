@@ -1,0 +1,24 @@
+ch4:
+  max: 8.06684e-09
+  mean: 3.97058e-10
+  min: 4.23906e-12
+  nonfinite: 0
+  std: 1.24247e-09
+prior_ch4:
+  max: 8.11283e-09
+  mean: 4.49927e-10
+  min: 4.23981e-12
+  nonfinite: 0
+  std: 1.44488e-09
+x:
+  max: 1575000.0
+  mean: 1530000.0
+  min: 1485000.0
+  nonfinite: 0
+  std: 28722.8
+y:
+  max: 409370.0
+  mean: 364370.0
+  min: 319370.0
+  nonfinite: 0
+  std: 28722.8

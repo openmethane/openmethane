@@ -35,13 +35,21 @@ def temp_config_file(tmp_path, request):
     return str(temp_file)
 
 
-@pytest.mark.parametrize("target", ["docker", "docker-test"])
+@pytest.mark.parametrize("target", ["docker", "docker-monthly"])
 def test_013_valid_config_file(target, data_regression, target_environment):
-    target_environment(target)
+    # No .env file sets ROOT_DIR, and its default depends on where the
+    # checkout is, so it's set to where the container has it.
+    target_environment(target, overrides={"ROOT_DIR": "/app"})
 
     cmaq_config = load_config_from_env()
-    data = asdict(cmaq_config)
-    data_regression.check(data, basename=f"config_{target}")
+
+    data_regression.check(asdict(cmaq_config), basename=f"config_{target}")
+
+
+def test_default_cmaq_scripts_dir_is_in_checkout(au_test_config):
+    cmaq_config = load_config_from_env()
+
+    assert (cmaq_config.cmaq_scripts_dir / "run.mcip").is_file()
 
 
 @pytest.fixture
@@ -215,14 +223,12 @@ def test_default_cams_file_names_the_domain_but_no_release_for_eac4():
     )
 
 
-def test_the_forecasts_can_be_chosen_with_cams_product(target_environment):
-    target_environment(
-        "docker",
-        overrides={
-            "START_DATE": "2026-01-01",
-            "END_DATE": "2026-01-01",
-            "CAMS_PRODUCT": "forecasts",
-        },
+def test_the_forecasts_can_be_chosen_with_cams_product(au_test_config):
+    au_test_config(
+        START_DATE="2026-01-01",
+        END_DATE="2026-01-01",
+        CAMS_PRODUCT="forecasts",
+        CAMS_FILE=None,
     )
 
     config = load_config_from_env()

@@ -1,51 +1,129 @@
+"""Check what MCIP, ICON and BCON are given, with stubs, then run them for real.
+
+The stage test checks the namelist and environment our code gives each
+program, using stub programs. The contract test runs the real programs: its
+structure checks say why the 4D-Var step would break, and the comparison with
+the `daily_run` recordings says whether they need regenerating (see "Daily run
+test data" in docs/guides/testing.md).
+"""
+
 import os
+import re
 from pathlib import Path
 
 import pytest
 from scripts.cmaq_preprocess import setup_for_cmaq
 
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
+from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
+MCIP_OUTPUTS = {
+    name.lower(): Path("2022-12-07", "d01", f"{name}_au-test_v1")
+    for name in (
+        "GRIDBDY2D",
+        "GRIDCRO2D",
+        "GRIDDOT2D",
+        "METBDY3D",
+        "METCRO2D",
+        "METCRO3D",
+        "METDOT3D",
+    )
+}
+"""MCIP's netCDF output, by a short name, relative to `MET_DIR`"""
 
-@pytest.fixture
-def wrf_run(root_dir):
-    # Verify that WRF has been successfully run previously
-    wrf_output_dir = Path(root_dir) / "tests" / "test-data" / "wrf" / "au-test" / "2022120700"
-
-    try:
-        assert (wrf_output_dir / "WRFOUT_d01_2022-12-07T0000Z.nc").exists()
-        # Check that the 25th hour exists
-        assert (wrf_output_dir / "WRFOUT_d01_2022-12-08T0000Z.nc").exists()
-    except AssertionError:
-        pytest.fail("WRF has not been run successfully. Failing test.")
-
-    return wrf_output_dir
+CMAQ_OUTPUTS = {
+    "icon_template": Path("template_icon_profile_CH4only_d01.nc"),
+    "bcon_template": Path("template_bcon_profile_CH4only_d01.nc"),
+    "icon": Path("2022-12-07", "d01", "ICON.d01.au-test_v1.CH4only.nc"),
+    "bcon": Path("2022-12-07", "d01", "BCON.d01.au-test_v1.CH4only.nc"),
+}
+"""
+ICON's and BCON's output from profiles, and the files made from them and CAMS,
+by a short name, relative to `CTM_DIR`
+"""
 
 
 def _get_filelisting(directory: Path):
     return sorted([os.path.relpath(i, directory) for i in directory.rglob("*") if i.is_file()])
 
 
+def test_gives_mcip_icon_and_bcon_their_inputs(
+    tmp_path, wrf_data, daily_run_data, au_test_config, stub_programs
+):
+    cmaq_dir = tmp_path / "cmaq"
+    mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
+    config = load_config_from_env(
+        met_dir=tmp_path / "mcip",
+        ctm_dir=cmaq_dir,
+        wrf_dir=wrf_data / "au-test",
+    )
+
+    setup_for_cmaq.setup_for_cmaq(config)
+
+    mcip, bcon, icon = stub_programs()
+    assert [mcip["program"], bcon["program"], icon["program"]] == [
+        "mcip.exe",
+        "BCON_CH4only",
+        "ICON_CH4only",
+    ]
+
+    # MCIP reads a namelist in its working directory, which names each hour of
+    # the day's WRF output, and writes where the environment says
+    assert mcip["cwd"] == str(mcip_run_dir)
+    namelist = (mcip_run_dir / "namelist.mcip").read_text()
+    wrf_hours = re.findall(r"WRFOUT_d01_(\S+)Z\.nc", namelist)
+    assert len(wrf_hours) == 25
+    assert (wrf_hours[0], wrf_hours[-1]) == ("2022-12-07T0000", "2022-12-08T0000")
+    assert f'file_ter   = "{daily_run_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
+    assert 'mcip_start = "2022-12-07-00:00:00.0000"' in namelist
+    assert 'mcip_end   = "2022-12-08-00:00:00.0000"' in namelist
+    assert re.search(r"btrim\s*=\s*1\n", namelist)
+    for variable, name in (("MET_CRO_3D", "METCRO3D"), ("GRID_CRO_2D", "GRIDCRO2D")):
+        assert mcip["env"][variable] == str(mcip_run_dir / f"{name}_au-test_v1")
+
+    # ICON and BCON read MCIP's output and write profile templates into CTM_DIR
+    for call, profile, output, kind in (
+        (bcon, "BC_PROFILE", "BNDY_CONC_1", "bcon"),
+        (icon, "IC_PROFILE", "INIT_CONC_1", "icon"),
+    ):
+        program_dir = config.cmaq_bin_dir / call["program"]
+        assert call["cwd"] == str(program_dir)
+        assert call["env"]["GRIDDESC"] == str(mcip_run_dir / "GRIDDESC")
+        assert call["env"]["GRID_NAME"] == "au-test_v1"
+        assert call["env"]["LAYER_FILE"] == str(mcip_run_dir / "METCRO3D_au-test_v1")
+        assert call["env"][profile] == str(program_dir / f"{profile.lower()}_CH4only.dat")
+        assert call["env"][output] == f"{cmaq_dir}/template_{kind}_profile_CH4only_d01.nc -v"
+
+    # What the next steps read
+    for path in MCIP_OUTPUTS.values():
+        assert (tmp_path / "mcip" / path).is_file()
+    assert (mcip_run_dir / "GRIDDESC").is_file()
+    for path in CMAQ_OUTPUTS.values():
+        assert (cmaq_dir / path).is_file()
+
+
+@pytest.mark.cmaq
 def test_setup_for_cmaq(
     tmpdir,
     root_dir,
-    wrf_run,
+    wrf_data,
     file_regression,
     request,
     data_regression,
     compare_dataset,
-    target_environment,
+    compare_summary,
+    au_test_config,
+    daily_run_data,
 ):
     cmaq_dir = Path(tmpdir / "cmaq")
     mcip_dir = Path(tmpdir / "mcip")
     mcip_run_dir = mcip_dir / "2022-12-07" / "d01"
 
     # Override some settings
-    target_environment("docker-test")
     config = load_config_from_env(
         met_dir=mcip_dir,
         ctm_dir=cmaq_dir,
-        wrf_dir=wrf_run.parent,
+        wrf_dir=wrf_data / "au-test",
     )
 
     # Run the CMAQ preprocessing scripts
@@ -74,6 +152,7 @@ def test_setup_for_cmaq(
         (mcip_run_dir / "namelist.mcip")
         .read_text()
         .replace(str(tmpdir), "<tmpdir>")
+        .replace(str(daily_run_data), "<daily_run_data>")
         .replace(str(root_dir), "<root_dir>")
     )
     file_regression.check(
@@ -93,4 +172,27 @@ def test_setup_for_cmaq(
     compare_dataset(
         mcip_run_dir / "METCRO3D_au-test_v1",
         basename=f"{request.node.name}_metcro3d",
+    )
+
+    # Values, summarised for review, then exactly against the recordings
+    # each output as a short name, the file this test wrote, and its recording
+    output_files = [
+        (name, mcip_dir / path, daily_run_data / "mcip" / path)
+        for name, path in MCIP_OUTPUTS.items()
+    ] + [
+        (name, cmaq_dir / path, daily_run_data / "cmaq" / path)
+        for name, path in CMAQ_OUTPUTS.items()
+    ]
+    compare_summary(
+        {
+            f"{request.node.name}_summary_{name}": test_output
+            for name, test_output, _ in output_files
+        }
+    )
+    differences = {
+        name: compare_netcdf(test_output, recorded_output, IOAPI_ATTRIBUTES_IGNORED)
+        for name, test_output, recorded_output in output_files
+    }
+    assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
+        f"{name}: {difference}" for name, found in differences.items() for difference in found
     )

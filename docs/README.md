@@ -18,7 +18,8 @@ Task-oriented walkthroughs, roughly in the order you are likely to need them.
 | [Running your own domain](guides/running-a-domain.md) | You have an area and a time period you care about and want emissions estimates for it. |
 | [Creating a custom domain](guides/custom-domain.md) | Your area of interest isn't covered by an existing domain, so you need to define a new grid. |
 | [Installing locally](guides/local-install.md) | You want to run Open Methane on a Linux machine without Docker. |
-| [Development](guides/development.md) | You want to change the code, run the tests, or cut a release. |
+| [Development](guides/development.md) | You want to change the code or cut a release. |
+| [Testing](guides/testing.md) | You want to run the tests, or change the test data they use. |
 
 ## Reference
 
@@ -33,6 +34,7 @@ Look-up material, not meant to be read end to end.
 | [CMAQ preprocessing](reference/cmaq-preprocess.md) | The MCIP/ICON/BCON/template stage in detail. |
 | [TROPOMI data](reference/tropomi.md) | Where the satellite observations come from, which products are used, and how far back they go. |
 | [Outputs](reference/outputs.md) | The files a run produces and what the variables mean. |
+| [WRF outputs](reference/wrf-outputs.md) | The meteorology the WRF step publishes for CMAQ preprocessing, and when a day of it is complete. |
 | [Architecture](reference/architecture.md) | Internals of the 4D-Var inversion: data types and the transform chain. |
 | [Boundary conditions](reference/boundary-conditions.md) | How the inversion corrects the boundary and initial conditions: the offsets, their resolution, uncertainty and bounds, and the boundary map file. |
 | [Assessing convergence](reference/assessing-convergence.md) | What the optimiser is minimising, when to stop it, and how to read the chi-squared statistic. |

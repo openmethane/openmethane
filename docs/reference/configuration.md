@@ -17,6 +17,12 @@ Configuration is read when `openmethane.fourdvar.params` is first imported, by
 - **Changing an environment variable mid-process has no effect.** Anything that
   needs different configuration must be a separate process.
 
+The `wrf` command is the exception. It reads its
+[own variables](parameters.md#wrf) from the environment when it starts, and
+nothing at import time. It doesn't load `.env.${TARGET}`, so every one of its
+variables has to be in the environment itself. The image sets
+`WRF_INSTALL_DIR` and `WPS_INSTALL_DIR`.
+
 ## Targets
 
 The `TARGET` environment variable (default `docker`) names an environment. On
@@ -31,10 +37,7 @@ Tracked targets:
 | Target | Purpose |
 | --- | --- |
 | `docker` | Running in the container. Paths under `STORE_PATH`, which is supplied per run. |
-| `docker-test` | Tests and development. Points at test data tracked in the repository under `tests/test-data/`, so it needs no network access and no previous run. Also pins `START_DATE`, `END_DATE` and `DOMAIN_NAME`. |
 | `docker-monthly` | The monthly workflow, where meteorology and observations come from previous daily runs rather than being generated. |
-
-For tests and local development, always set `TARGET=docker-test`.
 
 Unsupported example targets for NCI/Gadi are in
 [`examples/nci`](../../examples/nci/README.md). They must be copied to the
@@ -146,7 +149,8 @@ finishes.
 To see what a target actually resolves to:
 
 ```shell
-TARGET=docker-test uv run python -c "
+TARGET=docker STORE_PATH=/tmp/om-store START_DATE=2022-12-07 END_DATE=2022-12-07 \
+  DOMAIN_NAME=au-test DOMAIN_VERSION=v1 uv run python -c "
 from openmethane.fourdvar.params import cmaq_config, date_defn, root_path_defn
 print('store  ', root_path_defn.store_path)
 print('dates  ', date_defn.start_date, '->', date_defn.end_date)

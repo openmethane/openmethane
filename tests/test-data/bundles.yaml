@@ -1,0 +1,45 @@
+# Test data kept in the Open Methane public data store rather than in git,
+# because it is binary or large. A fixture in tests/conftest.py named after
+# each bundle (`wrf_data` for `wrf`, `daily_run_data` for `daily_run`)
+# downloads it on first use, checks its hash and unpacks it into the test
+# cache.
+#
+# A bundle is never changed once uploaded: a new one gets a new date stamp, so
+# older commits keep fetching the bundle they name. See "Test data bundles" in
+# docs/guides/testing.md for how to replace one.
+
+wrf:
+  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261127.tar.gz
+  sha256: 03afa4dba1e8c754e381a211c1c53598698f31e7100b1d52b9afa13bc97abec7
+  # What made it. README.md inside the bundle has the details.
+  made_by:
+    command: wrf run
+    image: ghcr.io/openmethane/openmethane 1.7.1
+    environment: >-
+      DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07 NCPUS=1
+    inputs: GDAS/FNL 0.25° analyses from GDEX, 2022-12-06 12Z to 2022-12-08 00Z
+    note: >-
+      namelist.wps was then edited to drop SST from fg_name, matching #347,
+      which changed no other output
+
+daily_run:
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261129.2.tar.gz
+  sha256: 17289cace89305b5eeb222aacd0d174ea95c49e79f3b563f7f98281ed2934b6b
+  # What made it. README.md inside the bundle has the details.
+  made_by:
+    command: >-
+      scripts/docker-e2e-daily.sh, then scripts/docker-e2e-monthly.sh, then
+      scripts/docker-e2e-daily.sh for 2022-12-08 for its emissions record, as
+      in "Daily run test data" in docs/guides/testing.md; the EAC4 and
+      forecasts CAMS cuts and the 2022-12-08 observations carried over from
+      daily-test-data.20261128
+    commit: 87eaf23
+    environment: >-
+      DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
+      END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C
+    wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
+    prior: openmethane-prior 1.7.4, with NOPTA inputs from the 2026-05-25 snapshot
+    note: >-
+      daily-test-data.20261129 with daily-run/run-cmaq replaced by
+      tests/test-data/record_gradient.py, run at 7635237 in the same daily run;
+      its forward output was identical to the daily run's
