@@ -28,9 +28,10 @@ Summing it over the cells and records of each region and step gives the
 gradient for each offset. That sum is exactly the adjoint of adding the offset,
 so the gradient is exact.
 
-CMAQ interpolates linearly in time between BCON records. An offset that changes
-between two control steps therefore ramps over one BCON interval rather than
-jumping.
+CMAQ interpolates linearly in time between BCON records. The record at the
+start of a control step carries that step's offset, so an offset that changes
+between two steps ramps over the last BCON interval before the new step starts,
+rather than jumping.
 
 ## Resolution
 
@@ -77,8 +78,9 @@ A run shorter than a step gets one step covering the whole run.
 default, 1e-9 ppm, holds every offset at 0, so CMAQ reads the staged BCON and
 the inversion solves for emissions and the initial condition only. To solve for
 the boundary, set it to a value of the order of the CAMS background error,
-such as 0.02 ppm (20 ppb). Posterior offsets much larger than the uncertainty
-suggest it is too small.
+such as 0.02 ppm (20 ppb), when `make_prior.py` makes the prior: the
+uncertainty is stored in the prior, and the inversion reads it from there.
+Posterior offsets much larger than the uncertainty suggest it is too small.
 Prior errors are uncorrelated between regions and steps.
 
 ## Bounds
@@ -157,11 +159,9 @@ forecasts. A record belongs to the control step that contains its time, so a
 step can start or end at any record. The 24:00 record of one day and the 00:00
 record of the next fall at the same time and go to the same step.
 
-A time-independent BCON file (`TSTEP = 0`) has a single record for the whole
-run, so it can only be used with one control step. The test target uses one,
-as did `setup_for_cmaq.py` before it wrote a time axis. Staged BCON files from
-before that change must be deleted and rebuilt before a run with more than one
-step.
+A time-independent BCON file (`TSTEP = 0`), such as the profile template, has
+a single record for the whole run, so it can only be used with one control
+step. A run with more steps stops at the first such file, and names it.
 
 ## The initial condition
 
@@ -191,14 +191,11 @@ a staged ICON value below minus the limit stops the inversion with an error.
 The first CONC record of the first day is the initial condition itself. The
 gradient with respect to the offset is the sum over every cell and layer of two
 terms at that record: `ADJ_LGRID` at the initial time, and the adjoint forcing
-on the first CONC record (`ADJ_FORCE`), which `ADJ_LGRID` does not include. A
-finite-difference check through CMAQ on the test domain, forcing every record,
-agrees with this sum to better than 0.1%; `ADJ_LGRID` alone is 28% low there.
+on the first CONC record (`ADJ_FORCE`), which `ADJ_LGRID` does not include.
 
 The observation operator never puts weight on record 0 of a day (an
 observation at the start of a day is matched to the previous day's last
-record), so in an inversion the forcing term is zero. It is included so that
-the gradient stays exact for any forcing.
+record), so in an inversion the forcing term is zero.
 
 ### How it interacts with the other unknowns
 
@@ -210,5 +207,4 @@ uncertainties and the timing of the observations separate them. If the ICON
 offset and the early boundary offsets move in opposite directions over the
 iterations, they are trading off against each other.
 
-In a monthly run, only the first few days' observations constrain the ICON
-offset, so it moves less than in a daily run.
+Only the first few days' observations constrain the ICON offset.

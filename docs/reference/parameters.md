@@ -132,9 +132,13 @@ value.
 
 ### Boundary condition offsets
 
-The inversion also solves for offsets, in ppm, on the boundary condition. These
-settings are read by `make_prior.py`, `make_bcon_map.py` and the inversion. See
-[Boundary conditions](boundary-conditions.md).
+The inversion also solves for offsets, in ppm, on the boundary condition. The
+boundary map and uncertainty are fixed when the prior is made: `make_prior.py`
+and `make_bcon_map.py` read these settings, and the inversion reads the map and
+uncertainty stored in the prior, so changing them takes a new prior. If
+`BCON_MAP_FILE` is set, the map file's regions, steps and uncertainty are used
+instead of the other settings. Only `BCON_OFFSET_BOUND` is read by the
+inversion. See [Boundary conditions](boundary-conditions.md).
 
 | Variable | Type | Description | Default |
 | --- | --- | --- | --- |
@@ -149,8 +153,9 @@ settings are read by `make_prior.py`, `make_bcon_map.py` and the inversion. See
 ### Initial condition offset
 
 The inversion also solves for one offset per species, in ppm, added to the
-initial condition (ICON) on the first day. These settings are read by
-`make_prior.py` and the inversion. See
+initial condition (ICON) on the first day. `ICON_UNC` is read by `make_prior.py`
+and stored in the prior, so changing it takes a new prior. `INC_ICON` is read
+by both, and `ICON_OFFSET_BOUND` by the inversion only. See
 [The initial condition](boundary-conditions.md#the-initial-condition).
 
 | Variable | Type | Description | Default |
