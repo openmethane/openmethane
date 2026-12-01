@@ -33,10 +33,10 @@ MCIP_ATTRIBUTES = [
 ]
 
 # The light-path weights differ in their last bits between CPUs, through numpy's
-# trigonometry. With numpy's AVX and FMA code turned off, au-test's weights moved
-# by up to 5e-10 (the largest weight is 0.05) and crossed the same cells in the
-# same order; CI's runners failed an exact comparison the same way.
-WEIGHT_TOLERANCE = 1e-9
+# trigonometry. On CI's runners, au-test's weights differed from the daily run's
+# by up to 1.5e-9 (the largest weight is 0.05), and with numpy's AVX and FMA code
+# turned off by up to 5e-10, crossing the same cells in the same order each time.
+WEIGHT_TOLERANCE = 1e-8
 
 # Copied into each observation from its sounding in the granule
 GRANULE_FIELDS = {
