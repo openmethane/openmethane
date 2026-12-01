@@ -1,20 +1,102 @@
-- type
-- value
-- ch4_column_precision
-- uncertainty
-- time
-- qa_value
-- surface_albedo_SWIR
-- aerosol_aod_SWIR
-- latitude_corners
-- longitude_corners
-- latitude_center
-- longitude_center
-- offset_term
-- obs_kernel
-- prior_profile
-- sat_pressure_weight
-- model_coverage
-- model_vis
-- weight_grid
-- lite_coord
+aerosol_aod_SWIR:
+  max: 0.040814
+  mean: 0.0241738
+  min: 0.0107271
+  nonfinite: 0
+  std: 0.00586361
+ch4_column_precision:
+  max: 2.20208
+  mean: 1.71739
+  min: 1.5146
+  nonfinite: 0
+  std: 0.114874
+latitude_center:
+  max: -22.8206
+  mean: -23.2387
+  min: -23.7028
+  nonfinite: 0
+  std: 0.233936
+latitude_corners:
+  max: -22.7877
+  mean: -23.2388
+  min: -23.7367
+  nonfinite: 0
+  std: 0.235383
+longitude_center:
+  max: 149.074
+  mean: 148.683
+  min: 148.228
+  nonfinite: 0
+  std: 0.226467
+longitude_corners:
+  max: 149.115
+  mean: 148.682
+  min: 148.186
+  nonfinite: 0
+  std: 0.229366
+model_coverage:
+  max: 1.0
+  mean: 0.949395
+  min: 0.381907
+  nonfinite: 0
+  std: 0.167839
+model_vis:
+  max: 0.0511112
+  mean: 0.0301355
+  min: 1.86097e-05
+  nonfinite: 0
+  std: 0.0157698
+obs_kernel:
+  max: 1.08804
+  mean: 1.0
+  min: 0.664218
+  nonfinite: 0
+  std: 0.112237
+offset_term:
+  max: 42.6736
+  mean: 40.2028
+  min: 38.3
+  nonfinite: 0
+  std: 0.82886
+prior_profile:
+  max: 1877.14
+  mean: 1827.55
+  min: 1418.83
+  nonfinite: 0
+  std: 120.344
+qa_value:
+  max: 1.0
+  mean: 1.0
+  min: 1.0
+  nonfinite: 0
+  std: 0.0
+sat_pressure_weight:
+  max: 0.0841462
+  mean: 0.0833333
+  min: 0.0824763
+  nonfinite: 0
+  std: 0.000456087
+surface_albedo_SWIR:
+  max: 0.138219
+  mean: 0.108667
+  min: 0.0749589
+  nonfinite: 0
+  std: 0.0119437
+uncertainty:
+  max: 10.9269
+  mean: 10.5757
+  min: 10.4487
+  nonfinite: 0
+  std: 0.0772503
+value:
+  max: 1885.9
+  mean: 1865.27
+  min: 1852.2
+  nonfinite: 0
+  std: 5.82075
+weight_grid:
+  max: 0.0490256
+  mean: 0.00814598
+  min: 1.75264e-15
+  nonfinite: 0
+  std: 0.00992732
