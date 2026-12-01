@@ -7,6 +7,7 @@ from click.testing import CliRunner
 from scripts.obs_preprocess import tropomi_methane_preprocess
 
 from openmethane.fourdvar.util.file_handle import load_list
+from openmethane.util.compare import values_equal
 
 # Copied into the domain from MCIP's METCRO3D
 MCIP_ATTRIBUTES = [
@@ -76,26 +77,6 @@ def clean(value):
         else:
             value = round(value, 3)
     return value
-
-
-def same(a, b) -> bool:
-    """Whether two pickled values are equal in type and value, NaN equal to NaN"""
-    if type(a) is not type(b):
-        return False
-    if isinstance(a, dict):
-        return a.keys() == b.keys() and all(same(a[key], b[key]) for key in a)
-    if isinstance(a, list | tuple):
-        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b, strict=True))
-    if isinstance(a, np.ndarray):
-        return (
-            a.dtype == b.dtype
-            and a.shape == b.shape
-            and np.array_equal(np.ma.getmaskarray(a), np.ma.getmaskarray(b))
-            and np.array_equal(np.ma.getdata(a), np.ma.getdata(b), equal_nan=a.dtype.kind == "f")
-        )
-    if isinstance(a, float | np.floating):
-        return bool(a == b) or bool(np.isnan(a) and np.isnan(b))
-    return bool(a == b)
 
 
 def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, compare_summary):
@@ -206,7 +187,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
     assert [
         name
         for name in domain.keys() | recorded_domain.keys()
-        if not same(domain.get(name), recorded_domain.get(name))
+        if not values_equal(domain.get(name), recorded_domain.get(name))
     ] == [], "the domain differs from the daily run's"
 
     def by_sounding(records):
@@ -223,7 +204,8 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
             sounding: sorted(
                 name
                 for name in obs.keys() | expected[sounding].keys()
-                if name != "weight_grid" and not same(obs.get(name), expected[sounding].get(name))
+                if name != "weight_grid"
+                and not values_equal(obs.get(name), expected[sounding].get(name))
             )
             for sounding, obs in made.items()
             if sounding in expected

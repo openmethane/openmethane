@@ -1,7 +1,7 @@
 import netCDF4
 import numpy
 
-from openmethane.util.compare import compare_netcdf
+from openmethane.util.compare import compare_netcdf, values_equal
 
 
 def write_netcdf(path, values, units="K", title="WRF", zlib=False) -> None:
@@ -86,3 +86,33 @@ def test_reports_a_group_only_one_file_has(tmp_path):
     differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc")
 
     assert differences == ["group /emis/day: only in actual"]
+
+
+def test_values_equal_compares_nested_values_with_nan_equal_to_nan():
+    observation = {
+        "value": numpy.nan,
+        "kernel": numpy.ma.masked_array([1.0, numpy.nan], mask=[False, True], dtype="f4"),
+        "weight_grid": {(20221207, 4, 0, 0, 4, "CH4"): 0.5},
+        "lite_coord": (20221207, 4),
+    }
+    copy = {
+        "value": numpy.nan,
+        "kernel": numpy.ma.masked_array([1.0, numpy.nan], mask=[False, True], dtype="f4"),
+        "weight_grid": {(20221207, 4, 0, 0, 4, "CH4"): 0.5},
+        "lite_coord": (20221207, 4),
+    }
+
+    assert values_equal(observation, copy)
+
+
+def test_values_equal_finds_a_difference_in_value_type_mask_or_keys():
+    kernel = numpy.ma.masked_array([1.0, 2.0], mask=[False, False], dtype="f4")
+
+    assert not values_equal({"value": 1.0}, {"value": 1.0 + 1e-15})
+    assert not values_equal({"value": 1.0}, {"value": numpy.float64(1.0)})
+    assert not values_equal(
+        kernel, numpy.ma.masked_array([1.0, 2.0], mask=[False, True], dtype="f4")
+    )
+    assert not values_equal(kernel, kernel.astype("f8"))
+    assert not values_equal({"value": 1.0}, {"value": 1.0, "uncertainty": 2.0})
+    assert not values_equal((1, 2), [1, 2])
