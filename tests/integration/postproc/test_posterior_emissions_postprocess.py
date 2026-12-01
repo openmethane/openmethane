@@ -122,9 +122,9 @@ def test_posterior_emissions_postprocess(
             posterior_emissions[f"prior_{name}"][0],
             prior_emissions[name].mean(axis=0),
         )
-        assert (
-            posterior_emissions[f"prior_{name}"].attrs == prior_emissions[name].attrs
-        ), f"prior_{name} attributes differ from the prior file's {name}"
+        assert posterior_emissions[f"prior_{name}"].attrs == prior_emissions[name].attrs, (
+            f"prior_{name} attributes differ from the prior file's {name}"
+        )
 
     np.testing.assert_array_equal(posterior_emissions["time"], np.array(["2022-12-07"], "M8[ns]"))
     assert posterior_emissions["time"].attrs["bounds"] == "time_bounds"

@@ -214,8 +214,7 @@ class DomainSet:
         outer = [geometry for geometry in geometries if not geometry.is_nest]
         if len(outer) != 1:
             raise GeometryError(
-                f"A run needs exactly one outer domain, got {len(outer)}:"
-                f" {[g.name for g in outer]}"
+                f"A run needs exactly one outer domain, got {len(outer)}: {[g.name for g in outer]}"
             )
         for geometry in geometries:
             if geometry.is_nest and geometry.parent not in by_name:

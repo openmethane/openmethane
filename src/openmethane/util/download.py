@@ -111,8 +111,7 @@ def download(url: str, dest: str | os.PathLike, *, session: requests.Session) ->
                 and int(expected) != received
             ):
                 raise DownloadFailed(
-                    f"Incomplete download of {url}: expected {expected} bytes,"
-                    f" received {received}"
+                    f"Incomplete download of {url}: expected {expected} bytes, received {received}"
                 )
 
         partial.replace(dest)

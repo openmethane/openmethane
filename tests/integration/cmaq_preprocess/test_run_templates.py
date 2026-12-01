@@ -97,9 +97,9 @@ def test_make_emissions_templates(
 
     with netCDF4.Dataset(metcro3d_file) as metcro:
         metcro_attrs = {name: _comparable(metcro.getncattr(name)) for name in COPIED_ATTRIBUTES}
-    assert {
-        name: _comparable(ds.attrs.get(name)) for name in COPIED_ATTRIBUTES
-    } == metcro_attrs, "global attributes differ from the METCRO3D file's"
+    assert {name: _comparable(ds.attrs.get(name)) for name in COPIED_ATTRIBUTES} == metcro_attrs, (
+        "global attributes differ from the METCRO3D file's"
+    )
 
     structure = ds.copy()
     for name in COPIED_ATTRIBUTES:
