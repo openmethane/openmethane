@@ -1,9 +1,9 @@
 """Compare two netCDF files, or two values read from a pickle.
 
-For netCDF files, reports every difference in format, dimensions, attributes, compression and
-values, by variable or attribute. Values are compared exactly, with NaN equal
-to NaN, since the programs whose output is compared are deterministic for the
-same inputs and process count.
+For netCDF files, reports every difference in format, dimensions,
+attributes, compression and values, by variable or attribute. Values are
+compared exactly, with NaN equal to NaN, since the programs whose output is
+compared are deterministic for the same inputs and process count.
 """
 
 import pathlib
@@ -48,7 +48,8 @@ def values_equal(a, b) -> bool:
     equal in type and value, with NaN equal to NaN.
 
     Compares dicts, lists and tuples item by item, and arrays by dtype, shape,
-    mask and data, so a masked value equals only a masked value.
+    mask and data, including the data under the mask, so a masked value equals
+    only a masked value hiding the same data.
     """
     if type(a) is not type(b):
         return False

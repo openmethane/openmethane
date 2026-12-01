@@ -7,6 +7,10 @@ exactly with the bundle's recording of them. The simulated observations are
 checked against the observations and the forward output the stub replays, and
 compared exactly with the bundle's, which the daily run made.
 
+At the prior the emission multipliers are 1 and the boundary offsets 0, so
+the emissions and the ICON and BCON copies equal the files they're made from;
+this test doesn't check how the multipliers and offsets are applied.
+
 The script reads its configuration when imported, so it runs as its own
 process, as in production.
 """
@@ -64,6 +68,7 @@ def test_runs_the_model_on_the_priors_emissions(
         assert np.all(prior["emis"]["CH4"][:] == 1.0)
     assert not (store / "run-cmaq" / "icon").exists()
     assert not (store / "run-cmaq" / "bcon").exists()
+    assert not (store / "run-cmaq" / "emissions" / "emis.2022-12-07.nc").exists()
 
     subprocess.run(
         [sys.executable, root_dir / "scripts" / "fourdvar" / "run_daily_step.py"],
