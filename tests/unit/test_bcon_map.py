@@ -11,8 +11,8 @@ NPERIM = bcon_map.perimeter_size(NCOLS, NROWS)
 
 
 @pytest.fixture
-def bcon_file(test_data_dir):
-    return test_data_dir / "cmaq" / "template_bcon_profile_CH4only_d01.nc"
+def bcon_file(daily_run_data):
+    return daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc"
 
 
 @pytest.mark.parametrize(

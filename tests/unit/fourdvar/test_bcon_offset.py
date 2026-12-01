@@ -19,16 +19,16 @@ NPERIM = bcon_map.perimeter_size(NCOLS, NROWS)
 
 
 @pytest.fixture
-def bcon_file(test_data_dir, tmp_path, monkeypatch):
+def bcon_file(au_test_config, daily_run_data, tmp_path, monkeypatch):
     """A copy of the test BCON with known values, used as the staged BCON."""
     path = tmp_path / "BCON.nc"
-    shutil.copy(test_data_dir / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
+    shutil.copy(daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
     monkeypatch.setattr(cmaq_config, "bcon_file", str(path))
     return path
 
 
 @pytest.fixture
-def physical_params(monkeypatch, tmp_path):
+def physical_params(au_test_config, monkeypatch, tmp_path):
     # archive() otherwise sets up the archive directory under STORE_PATH
     monkeypatch.setattr(_physical_abstract_data, "get_archive_path", lambda: str(tmp_path))
     rng = np.random.default_rng(0)

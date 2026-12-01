@@ -28,10 +28,10 @@ def add_species(path, name, field):
 
 
 @pytest.fixture
-def icon_file(test_data_dir, tmp_path, monkeypatch):
+def icon_file(au_test_config, daily_run_data, tmp_path, monkeypatch):
     """A copy of the test ICON used as the staged ICON, with a second species."""
     path = tmp_path / "ICON.nc"
-    shutil.copy(test_data_dir / "cmaq" / "template_icon_profile_CH4only_d01.nc", path)
+    shutil.copy(daily_run_data / "cmaq" / "template_icon_profile_CH4only_d01.nc", path)
     with netCDF4.Dataset(path, "a") as nc:
         ch4 = nc.variables["CH4"][:]
     add_species(path, "CH4B", 2 * ch4)
@@ -40,9 +40,9 @@ def icon_file(test_data_dir, tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def bcon_file(test_data_dir, tmp_path, monkeypatch):
+def bcon_file(au_test_config, daily_run_data, tmp_path, monkeypatch):
     path = tmp_path / "BCON.nc"
-    shutil.copy(test_data_dir / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
+    shutil.copy(daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
     with netCDF4.Dataset(path, "a") as nc:
         ch4 = nc.variables["CH4"][:]
     add_species(path, "CH4B", ch4)
@@ -51,7 +51,7 @@ def bcon_file(test_data_dir, tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def physical_params(monkeypatch, tmp_path):
+def physical_params(au_test_config, monkeypatch, tmp_path):
     monkeypatch.setattr(input_defn, "inc_icon", True)
     monkeypatch.setattr(_physical_abstract_data, "get_archive_path", lambda: str(tmp_path))
     region_map, _ = bcon_map.build_region_map(NCOLS, NROWS, NLAYS, 4, 4, [0, 11, 17, 22])
