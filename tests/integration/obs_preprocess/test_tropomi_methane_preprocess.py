@@ -32,6 +32,12 @@ MCIP_ATTRIBUTES = [
     "VAR-LIST",
 ]
 
+# The light-path weights differ in their last bits between CPUs, through numpy's
+# trigonometry. With numpy's AVX and FMA code turned off, au-test's weights moved
+# by up to 5e-10 (the largest weight is 0.05) and crossed the same cells in the
+# same order; CI's runners failed an exact comparison the same way.
+WEIGHT_TOLERANCE = 1e-9
+
 # Copied into each observation from its sounding in the granule
 GRANULE_FIELDS = {
     "time": "PRODUCT/time_utc",
@@ -217,7 +223,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
             sounding: sorted(
                 name
                 for name in obs.keys() | expected[sounding].keys()
-                if not same(obs.get(name), expected[sounding].get(name))
+                if name != "weight_grid" and not same(obs.get(name), expected[sounding].get(name))
             )
             for sounding, obs in made.items()
             if sounding in expected
@@ -227,6 +233,21 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
         "extra": [],
         "differ": {sounding: [] for sounding in made.keys() & expected.keys()},
     }, "observations differ from the daily run's, by sounding"
+
+    # The light-path weights: their cells and order exactly, their values to a tolerance
+    weights = {}
+    for sounding in made.keys() & expected.keys():
+        made_weights = made[sounding]["weight_grid"]
+        expected_weights = expected[sounding]["weight_grid"]
+        if list(made_weights) != list(expected_weights):
+            weights[sounding] = "cells differ"
+            continue
+        largest = max(abs(made_weights[cell] - expected_weights[cell]) for cell in made_weights)
+        if largest > WEIGHT_TOLERANCE:
+            weights[sounding] = largest
+    assert weights == {}, (
+        f"weight_grid differs from the daily run's by more than {WEIGHT_TOLERANCE}, by sounding"
+    )
 
 
 def test_preprocess_no_input_files(tmp_path, daily_run_data, au_test_config):
