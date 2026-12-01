@@ -53,3 +53,36 @@ def test_ignores_the_global_attributes_it_is_given(tmp_path):
     differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc", ["history", "TITLE"])
 
     assert differences == []
+
+
+def write_grouped_netcdf(path, values, units="K") -> None:
+    with netCDF4.Dataset(path, "w") as dataset:
+        dataset.setncattr("history", f"made at {path}")
+        group = dataset.createGroup("emis").createGroup("day")
+        group.setncattr("history", f"made at {path}")
+        group.setncattr("units", units)
+        group.createDimension("x", len(values))
+        group.createVariable("CH4", "f4", ("x",))[:] = numpy.array(values, dtype="f4")
+
+
+def test_compares_groups(tmp_path):
+    write_grouped_netcdf(tmp_path / "a.nc", [1.0, 2.0])
+    write_grouped_netcdf(tmp_path / "b.nc", [1.0, 2.5], units="ppm")
+
+    differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc")
+
+    # Ignored attributes are ignored in groups too
+    assert differences == [
+        "group /emis/day attribute units: 'K' != 'ppm'",
+        "group /emis/day variable CH4 values: 1 of 2 differ, largest by 0.5 (relative 0.2)",
+    ]
+
+
+def test_reports_a_group_only_one_file_has(tmp_path):
+    write_grouped_netcdf(tmp_path / "a.nc", [1.0])
+    with netCDF4.Dataset(tmp_path / "b.nc", "w") as dataset:
+        dataset.createGroup("emis")
+
+    differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc")
+
+    assert differences == ["group /emis/day: only in actual"]

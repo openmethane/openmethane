@@ -195,11 +195,6 @@ def daily_run_data(pytestconfig) -> Path:
     return _fetch_bundle("daily_run", pytestconfig.getoption("test_cache"))
 
 
-@pytest.fixture
-def metcro3d_file(daily_run_data):
-    return str(daily_run_data / "mcip" / "2022-12-07" / "d01" / "METCRO3D_au-test_v1")
-
-
 def _clean_attrs(
     attrs: dict,
     excluded_fields: tuple[str, ...] = (
