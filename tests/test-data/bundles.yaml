@@ -23,18 +23,18 @@ wrf:
       which changed no other output
 
 daily_run:
-  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261201.2.tar.gz
-  sha256: 3b52a8408e1fca160cddb8e58c6f9775d840a3ed44b50e01c867124b536174e8
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261202.tar.gz
+  sha256: 573aee2f86e14f3d5c38c1918d567e2805dac036a33d2142f34c4aca70573a07
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
-      scripts/docker-e2e-daily.sh, then scripts/docker-e2e-monthly.sh, then
-      scripts/docker-e2e-daily.sh for 2022-12-08 for its emissions record,
-      then tests/test-data/record_gradient.py in the 2022-12-07 daily run, as
-      in "Daily run test data" in docs/guides/testing.md; the EAC4 and
-      forecasts CAMS cuts and the 2022-12-08 observations carried over from
-      daily-test-data.20261128
-    commit: 239d496
+      scripts/docker-e2e-daily.sh, then tests/test-data/record_gradient.py in
+      that run, as in "Daily run test data" in docs/guides/testing.md. The
+      monthly run and the 2022-12-08 daily run are those that made
+      daily-test-data.20261201.2 at 239d496 (the code the workflows run
+      hasn't changed since); the EAC4 and forecasts CAMS cuts and the
+      2022-12-08 observations carried over from daily-test-data.20261128
+    commit: 417cad4
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
       END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C

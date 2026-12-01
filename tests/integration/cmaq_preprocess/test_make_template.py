@@ -17,11 +17,7 @@ import sys
 
 import xarray as xr
 
-from openmethane.util.compare import (
-    GLOBAL_ATTRIBUTES_IGNORED,
-    IOAPI_ATTRIBUTES_IGNORED,
-    compare_netcdf,
-)
+from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 
 def test_makes_templates_from_one_forward_and_backward_run(
@@ -94,21 +90,21 @@ def test_makes_templates_from_one_forward_and_backward_run(
         assert force["CH4"].shape == (25, 32, 10, 10)
         assert (force["CH4"] == 0).all()
 
-    # The templates the daily run made. The sensitivities are copies of the
-    # recorded run's output, so are equal to the last attribute; the CONC and
-    # forcing templates come from a forward run of their own, so the times
-    # IOAPI records differ.
-    ignored = {
-        "conc_template.nc": IOAPI_ATTRIBUTES_IGNORED,
-        "force_template.nc": IOAPI_ATTRIBUTES_IGNORED,
-        "sense_conc_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
-        "sense_emis_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
-        "sense_bcon_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
-    }
+    # The templates the daily run made, but for the times IOAPI records and
+    # the copy's HISTORY
+    names = [
+        "conc_template.nc",
+        "force_template.nc",
+        "sense_conc_template.nc",
+        "sense_emis_template.nc",
+        "sense_bcon_template.nc",
+    ]
     assert {
-        name: compare_netcdf(templates / name, daily_run_data / "templates" / name, attributes)
-        for name, attributes in ignored.items()
-    } == {name: [] for name in ignored}, "templates differ from the daily run's"
+        name: compare_netcdf(
+            templates / name, daily_run_data / "templates" / name, IOAPI_ATTRIBUTES_IGNORED
+        )
+        for name in names
+    } == {name: [] for name in names}, "templates differ from the daily run's"
 
     # The forward run's output is cleaned up; the backward run's is left
     assert not conc.exists()
