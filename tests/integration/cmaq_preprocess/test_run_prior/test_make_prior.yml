@@ -37,11 +37,13 @@ groups:
         - TSTEP
         - BCON
       STEP_END:
-        attrs: {}
+        attrs:
+          units: seconds since 2022-12-07 00:00:00
         dims:
         - TSTEP
       STEP_START:
-        attrs: {}
+        attrs:
+          units: seconds since 2022-12-07 00:00:00
         dims:
         - TSTEP
   /emis:

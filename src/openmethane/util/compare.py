@@ -53,33 +53,58 @@ def compare_netcdf(
 
     Compares the file format, dimensions, global attributes (except
     `ignored_attributes`), and for every variable its dtype, dimensions,
-    attributes, compression settings and values. Differing values are
-    reported with the largest absolute and relative difference.
+    attributes, compression settings and values. Groups are compared the same
+    way, `ignored_attributes` included, and their differences are named with
+    the group's path. Differing values are reported with the largest absolute
+    and relative difference.
     """
-    ignored_attributes = set(ignored_attributes)
     differences = []
     with netCDF4.Dataset(actual) as a, netCDF4.Dataset(expected) as b:
         if a.data_model != b.data_model:
             differences.append(f"format: {a.data_model} != {b.data_model}")
+        differences.extend(_compare_group(a, b, set(ignored_attributes)))
+    return differences
 
-        dims_a = {name: (len(dim), dim.isunlimited()) for name, dim in a.dimensions.items()}
-        dims_b = {name: (len(dim), dim.isunlimited()) for name, dim in b.dimensions.items()}
-        if dims_a != dims_b:
-            differences.append(f"dimensions: {dims_a} != {dims_b}")
 
-        for name in sorted((set(a.ncattrs()) | set(b.ncattrs())) - ignored_attributes):
-            value_a = a.getncattr(name) if name in a.ncattrs() else None
-            value_b = b.getncattr(name) if name in b.ncattrs() else None
-            if not _equal(value_a, value_b):
-                differences.append(f"global attribute {name}: {value_a!r} != {value_b!r}")
+def _compare_group(
+    a: netCDF4.Dataset | netCDF4.Group,
+    b: netCDF4.Dataset | netCDF4.Group,
+    ignored_attributes: set[str],
+) -> list[str]:
+    """Differences between two groups and their subgroups, named with the group's path."""
+    # The root group's differences are reported as they always were, unprefixed
+    prefix = "" if a.path == "/" else f"group {a.path} "
+    attribute = "global attribute" if a.path == "/" else "attribute"
+    differences = []
+    dims_a = {name: (len(dim), dim.isunlimited()) for name, dim in a.dimensions.items()}
+    dims_b = {name: (len(dim), dim.isunlimited()) for name, dim in b.dimensions.items()}
+    if dims_a != dims_b:
+        differences.append(f"{prefix}dimensions: {dims_a} != {dims_b}")
 
-        for name in sorted(set(a.variables) | set(b.variables)):
-            if name not in a.variables or name not in b.variables:
-                differences.append(
-                    f"variable {name}: only in {'actual' if name in a.variables else 'expected'}"
-                )
-                continue
-            differences.extend(_compare_variable(name, a.variables[name], b.variables[name]))
+    for name in sorted((set(a.ncattrs()) | set(b.ncattrs())) - ignored_attributes):
+        value_a = a.getncattr(name) if name in a.ncattrs() else None
+        value_b = b.getncattr(name) if name in b.ncattrs() else None
+        if not _equal(value_a, value_b):
+            differences.append(f"{prefix}{attribute} {name}: {value_a!r} != {value_b!r}")
+
+    for name in sorted(set(a.variables) | set(b.variables)):
+        if name not in a.variables or name not in b.variables:
+            only_in = "actual" if name in a.variables else "expected"
+            differences.append(f"{prefix}variable {name}: only in {only_in}")
+            continue
+        differences.extend(
+            f"{prefix}{difference}"
+            for difference in _compare_variable(name, a.variables[name], b.variables[name])
+        )
+
+    for name in sorted(set(a.groups) | set(b.groups)):
+        if name not in a.groups or name not in b.groups:
+            path = f"{a.path.rstrip('/')}/{name}"
+            differences.append(
+                f"group {path}: only in {'actual' if name in a.groups else 'expected'}"
+            )
+            continue
+        differences.extend(_compare_group(a.groups[name], b.groups[name], ignored_attributes))
     return differences
 
 
