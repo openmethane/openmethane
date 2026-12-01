@@ -115,11 +115,6 @@ class Grid:
         """
         xdim, ydim, zdim = 0, 1, 2  # just for later clarity naming indices
         result = {}
-        # make sure all rays start from the ground
-        for ray in beam_corners:
-            if ray.start[zdim] > ray.end[zdim]:
-                ray = Ray(ray.end, ray.start)
-
         # first find all cells which could potentially intersect beam
         extreme_coords = []
         for c in beam_corners:
