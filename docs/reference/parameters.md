@@ -133,7 +133,7 @@ value.
 ### Boundary condition offsets
 
 The inversion also solves for offsets, in ppm, on the boundary condition. These
-settings are read by `make_prior.py` and `make_bcon_map.py`. See
+settings are read by `make_prior.py`, `make_bcon_map.py` and the inversion. See
 [Boundary conditions](boundary-conditions.md).
 
 | Variable | Type | Description | Default |
