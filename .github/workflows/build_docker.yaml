@@ -178,7 +178,8 @@ jobs:
             '
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
-  # on.pull_request.paths means skipped jobs still report to required checks.
+  # on.pull_request.paths means the workflow always runs, so checks-passed can
+  # tell an intended skip from a failure.
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -282,6 +283,37 @@ jobs:
             ${{ steps.data-path.outputs.DATA_PATH }}/pytest/*/store/wrf/au-test/*/
             !${{ steps.data-path.outputs.DATA_PATH }}/pytest/*/store/wrf/au-test/metem/
           retention-days: 5
+
+  # The one required status check for merging into main. GitHub counts a
+  # skipped required check as passing, and jobs are skipped when a job they
+  # need fails, so this checks every result itself. Add a job to `needs` to
+  # make it required. Publishing jobs are left out, so a pull request image is
+  # still pushed when a check fails.
+  checks-passed:
+    runs-on: ubuntu-latest
+    needs: [ no-dev-pins, lint, changes, build, test-unit, test-integration, test-wrf ]
+    # Runs even when a needed job fails or the run is cancelled, since a
+    # skipped gate would count as passing
+    if: ${{ always() }}
+    steps:
+      - name: Check every needed job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          # test-wrf is skipped on purpose for a pull request that doesn't
+          # change WRF paths
+          WRF_SKIP_EXPECTED: ${{ github.event_name == 'pull_request' && needs.changes.outputs.wrf != 'true' }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          not_passed=$(echo "$NEEDS" | jq -r --arg wrf_skip "$WRF_SKIP_EXPECTED" '
+            [to_entries[]
+              | select(.value.result != "success")
+              | select(.key != "test-wrf" or .value.result != "skipped" or $wrf_skip != "true")
+              | .key]
+            | join(" ")')
+          if [ -n "$not_passed" ]; then
+            echo "::error::Jobs that didn't pass: $not_passed"
+            exit 1
+          fi
 
   # Determine additional tags to apply to the image
   image-tags:
