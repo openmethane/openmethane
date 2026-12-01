@@ -193,7 +193,7 @@ def test_build_steps_hours():
 
 
 def test_record_steps_daily_files():
-    """The 24:00 record of one day and 00:00 of the next fall either side of a step edge."""
+    """The 24:00 record of one day and 00:00 of the next are both in the step starting then."""
     start, end = np.array([0, 86400]), np.array([86400, 2 * 86400])
     day1 = np.arange(0, 86401, 3 * 3600)
     day2 = day1 + 86400

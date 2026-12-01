@@ -227,3 +227,11 @@ def test_count_on_bounds():
     x = np.array([0.0, -90.0, 1.0, 3.0, -0.25, 0.25, -0.05])
     # the emission on its bound is not counted, the -0.05 bound is non-negative
     assert user_driver.count_on_bounds(x, bounds, mask) == (2, 1, 1)
+
+
+def test_untimed_bcon_with_several_steps_names_the_file(bcon_file):
+    with netCDF4.Dataset(bcon_file) as nc:
+        assert nc.TSTEP == 0
+
+    with pytest.raises(ValueError, match=f"{bcon_file} is time-independent.*rerun the CMAQ"):
+        bcon_offset.record_steps(str(bcon_file), np.array([0, 86400]), np.array([86400, 172800]))

@@ -17,6 +17,12 @@ from openmethane.fourdvar.params import cmaq_config, date_defn
 def record_steps(path, step_start, step_end) -> np.ndarray:
     """Control step of each record of a BCON-shaped file."""
     record_seconds = bcon_map.file_record_seconds(path, date_defn.start_date)
+    # name the file, since a run that reads one per day fails on the first old one
+    if record_seconds is None and len(step_start) > 1:
+        raise ValueError(
+            f"{path} is time-independent (TSTEP = 0), but the boundary map has "
+            f"{len(step_start)} control steps. " + bcon_map.UNTIMED_BCON_REMEDY
+        )
     return bcon_map.record_steps(record_seconds, step_start, step_end)
 
 

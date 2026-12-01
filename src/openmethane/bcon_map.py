@@ -255,6 +255,12 @@ def build_steps(
     return end - lengths, end
 
 
+UNTIMED_BCON_REMEDY = (
+    "BCON files with no time axis were staged by earlier releases: rerun the CMAQ "
+    "preprocessing for the run's days, or set BCON_STEP_DAYS to at least the run's length"
+)
+
+
 def record_steps(
     record_seconds: np.ndarray | None, step_start: np.ndarray, step_end: np.ndarray
 ) -> np.ndarray:
@@ -262,11 +268,10 @@ def record_steps(
 
     `record_seconds` is each record's time in seconds from the start of the
     run, or None for a time-independent BCON file, which only works with a
-    single control step. A record belongs to the step containing it; records
-    before the run go to the first step and records at or after the run end to
-    the last, so the 24:00 record of a daily file and the 00:00 record of the
-    next day's file can land in different steps, each consistent with its own
-    file.
+    single control step. A record belongs to the step whose start is at or
+    before it, so the 24:00 record of one day's file and the 00:00 record of the
+    next day's file, at the same time, land in the same step. Records before the
+    run go to the first step, and records at or after the run's end to the last.
     """
     step_start = np.asarray(step_start)
     step_end = np.asarray(step_end)
@@ -274,8 +279,7 @@ def record_steps(
         if step_start.size != 1:
             raise ValueError(
                 "a time-independent BCON file (TSTEP = 0) can only be used with a single "
-                f"boundary control step, but the map has {step_start.size}. "
-                "setup_for_cmaq.py now writes BCON files with a time axis, so rebuild older ones"
+                f"boundary control step, but the map has {step_start.size}. " + UNTIMED_BCON_REMEDY
             )
         return np.zeros(1, dtype=int)
     steps = np.searchsorted(step_start, np.asarray(record_seconds), side="right") - 1
@@ -477,7 +481,7 @@ def build_bcon_map(  # noqa: PLR0913
         raise ValueError(
             f"{bcon_file} is time-independent (TSTEP = 0), so the run can only have one "
             f"boundary control step, but {step_days} days per step gives {step_start.size}. "
-            "setup_for_cmaq.py now writes BCON files with a time axis, so rebuild older ones"
+            + UNTIMED_BCON_REMEDY
         )
 
     lon, lat = _region_lonlat(attrs, region_map, ncols, nrows, nregion)
