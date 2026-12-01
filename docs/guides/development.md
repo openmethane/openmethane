@@ -55,9 +55,7 @@ uv run ruff format .
 ```
 
 Use `uv run ruff` rather than `uv format` or an editor's bundled ruff, which
-may be a different version with different rules. `uv run` updates `.venv` to
-the locked version first. An editor that runs `.venv/bin/ruff` itself only
-sees a new version after `uv sync`.
+may be a different version with different rules.
 
 Findings that `--fix` can't resolve need fixing by hand, or a `# noqa: <code>`
 comment where the code is deliberate. Existing long functions and argument
