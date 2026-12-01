@@ -25,5 +25,4 @@ identical to the `wrf` test data bundle named there.
 | `tropomi/2022-12-07/` | The TropOMI granules crossing au-test that day, cut to the scanlines crossing 104° to 162° E, 47° to 6° S |
 
 The observations were processed from the full granules. Processing the cut
-granules gives the same records, except that `weight_grid` and `model_vis`
-vary between any two runs (openmethane#341).
+granules gives the same records.
