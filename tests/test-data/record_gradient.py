@@ -10,16 +10,44 @@ from the prior, without cleaning up, and leaves their files in
 `${STORE_PATH}/run-cmaq`. It repeats the daily run's forward run, which gives
 the same output.
 
+First it copies the backward run `make_template.py` left, with zero forcing,
+to `${STORE_PATH}/run-cmaq/zero-forcing`, since the gradient evaluation
+replaces it. The stub adjoint replays that copy when its forcing is all zero.
+
 Run it in the image after the daily workflow, with the daily run's
 configuration, as in "Daily run test data" in docs/guides/testing.md.
 """
 
+import os
+import shutil
+import sys
+
+import netCDF4
+
 import openmethane.fourdvar.datadef as d
+import openmethane.fourdvar.util.date_handle as dt
 from openmethane.fourdvar._transform import transform
+from openmethane.fourdvar.params import cmaq_config, date_defn
 from openmethane.fourdvar.params.input_defn import obs_file, prior_file
 
 
+def save_zero_forcing_run():
+    """Copy the backward output make_template.py left, after checking its forcing was zero"""
+    day = date_defn.start_date
+    force = dt.replace_date(cmaq_config.force_file, day)
+    with netCDF4.Dataset(force) as dataset:
+        if dataset["CH4"][:].any():
+            sys.exit(f"{force} isn't all zero. Run record_gradient.py after make_template.py.")
+    destination = os.path.join(cmaq_config.cmaq_base, "zero-forcing")
+    os.makedirs(destination)
+    for template in cmaq_config.wipeout_bwd_list:
+        path = dt.replace_date(template, day)
+        if os.path.exists(path):
+            shutil.copy2(path, destination)
+
+
 def main():
+    save_zero_forcing_run()
     physical = d.PhysicalData.from_file(prior_file)
     observed = d.ObservationData.from_file(obs_file)
 

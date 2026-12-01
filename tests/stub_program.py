@@ -6,7 +6,8 @@ and environment to the file `STUB_CALLS` names, as a line of JSON, then
 copies the recording of each file the program would write, from the
 `daily_run` bundle at `STUB_RECORDINGS`, to the path it was given, finding the
 recording by the file's name. It doesn't model the program: the output is the
-same whatever the inputs.
+same whatever the inputs, except that the backward run replays a run with zero
+forcing when its forcing is all zero, as `make_template.py`'s is.
 """
 
 import json
@@ -16,10 +17,13 @@ import re
 import shutil
 import sys
 
+import netCDF4
+
 RECORDINGS = pathlib.Path(os.environ["STUB_RECORDINGS"])
 CALLS = pathlib.Path(os.environ["STUB_CALLS"])
 
 ADJOINT_OUTPUT = pathlib.Path("daily-run", "run-cmaq", "output")
+ZERO_FORCING_OUTPUT = pathlib.Path("daily-run", "run-cmaq", "zero-forcing")
 
 OUTPUTS = {
     "mcip.exe": (
@@ -48,7 +52,14 @@ def recordings_for(name: str) -> pathlib.Path:
         return RECORDINGS / "mcip" / start.group(1) / "d01"
     if name.startswith(("ICON_", "BCON_")):
         return RECORDINGS / "cmaq"
+    if name == "ADJOINT_BWD" and zero_forcing():
+        return RECORDINGS / ZERO_FORCING_OUTPUT
     return RECORDINGS / ADJOINT_OUTPUT
+
+
+def zero_forcing() -> bool:
+    with netCDF4.Dataset(os.environ["ADJ_FORCE"]) as forcing:
+        return not forcing["CH4"][:].any()
 
 
 def replay(recording: pathlib.Path, destination: str) -> None:
@@ -66,7 +77,12 @@ recordings = recordings_for(name)
 for variable in OUTPUTS[name]:
     # IOAPI reads a " -v" suffix on a file's path as an option
     destination = os.environ[variable].removesuffix(" -v")
-    replay(recordings / pathlib.Path(destination).name, destination)
+    source = recordings
+    if variable == "CTM_XFIRST_OUT" and recordings == RECORDINGS / ZERO_FORCING_OUTPUT:
+        # make_template.py's cleanup of its forward run deletes this file too,
+        # so the zero-forcing run has no recording of it
+        source = RECORDINGS / ADJOINT_OUTPUT
+    replay(source / pathlib.Path(destination).name, destination)
 
 if name == "mcip.exe":
     # run.mcip links fort.4 to where GRIDDESC goes

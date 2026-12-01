@@ -3,7 +3,8 @@ Make the `daily_run` test data bundle from daily and monthly workflow runs.
 
 Run it after the workflow runs and `record_gradient.py` in "Daily run test
 data" in docs/guides/testing.md. It checks that the daily run's WRF output is
-the `wrf` bundle's and that its adjoint forcing isn't all zero, collects the
+the `wrf` bundle's, that its adjoint forcing isn't all zero and that the
+sensitivities of the zero-forcing backward run are, collects the
 runs' outputs, carries over from the current bundle the files the workflows
 don't make, and cuts the TropOMI granules to Australia. It
 packs the result as daily-test-data.<YYYYMMDD>.tar.gz beside the runs, points
@@ -87,6 +88,15 @@ def main():
     with netCDF4.Dataset(force) as dataset:
         if not dataset["CH4"][:].any():
             sys.exit(f"{force} is all zero. Run record_gradient.py in the daily run first.")
+    # record_gradient.py saves make_template.py's backward run, which had zero forcing
+    zero_forcing = daily / "run-cmaq" / "zero-forcing"
+    for name in ("LGRID", "EM.LGRID", "BC.LGRID"):
+        sensitivity = zero_forcing / f"{name}.bwd_CH4only.{DAY.replace('-', '')}.nc"
+        if not sensitivity.exists():
+            sys.exit(f"{sensitivity} is missing. Run record_gradient.py in the daily run first.")
+        with netCDF4.Dataset(sensitivity) as dataset:
+            if dataset["CH4"][:].any():
+                sys.exit(f"{sensitivity} isn't all zero, though its forcing was.")
 
     name = f"daily-test-data.{args.stamp}"
     bundle = args.runs / name

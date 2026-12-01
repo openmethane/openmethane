@@ -2,6 +2,10 @@
 
 A stage test, with stub programs in place of the adjoint. The script does its
 work when imported, so it runs as its own process, as in production.
+
+Its backward run has zero forcing, so the stub replays the daily run's
+recording of that run, and the templates are compared exactly with the
+bundle's, which 4D-Var and post-processing read.
 """
 
 # Runs our own script with fixed arguments
@@ -12,6 +16,12 @@ import subprocess
 import sys
 
 import xarray as xr
+
+from openmethane.util.compare import (
+    GLOBAL_ATTRIBUTES_IGNORED,
+    IOAPI_ATTRIBUTES_IGNORED,
+    compare_netcdf,
+)
 
 
 def test_makes_templates_from_one_forward_and_backward_run(
@@ -70,20 +80,35 @@ def test_makes_templates_from_one_forward_and_backward_run(
     assert bwd["env"]["BNDY_GASC_1"] == str(run_bcon)
     assert bwd["env"]["ADJ_LGRID_BC"] == f"{output / 'BC.LGRID.bwd_CH4only.20221207.nc'} -v"
 
-    # The templates hold the runs' output, compressed, and forcing of zero
-    recorded = daily_run_data / "daily-run" / "run-cmaq" / "output"
+    # The templates hold the runs' output, compressed, and forcing of zero.
+    # The backward run's output is that of the daily run's zero-forcing run.
+    recorded = daily_run_data / "daily-run" / "run-cmaq"
     for template, run_output in (
-        ("conc_template.nc", "CONC.20221207.nc"),
-        ("sense_conc_template.nc", "LGRID.bwd_CH4only.20221207.nc"),
-        ("sense_emis_template.nc", "EM.LGRID.bwd_CH4only.20221207.nc"),
-        ("sense_bcon_template.nc", "BC.LGRID.bwd_CH4only.20221207.nc"),
+        ("conc_template.nc", recorded / "output" / "CONC.20221207.nc"),
+        ("sense_conc_template.nc", recorded / "zero-forcing" / "LGRID.bwd_CH4only.20221207.nc"),
+        ("sense_emis_template.nc", recorded / "zero-forcing" / "EM.LGRID.bwd_CH4only.20221207.nc"),
+        ("sense_bcon_template.nc", recorded / "zero-forcing" / "BC.LGRID.bwd_CH4only.20221207.nc"),
     ):
-        xr.testing.assert_equal(
-            xr.load_dataset(templates / template), xr.load_dataset(recorded / run_output)
-        )
+        xr.testing.assert_equal(xr.load_dataset(templates / template), xr.load_dataset(run_output))
     with xr.open_dataset(templates / "force_template.nc") as force:
         assert force["CH4"].shape == (25, 32, 10, 10)
         assert (force["CH4"] == 0).all()
+
+    # The templates the daily run made. The sensitivities are copies of the
+    # recorded run's output, so are equal to the last attribute; the CONC and
+    # forcing templates come from a forward run of their own, so the times
+    # IOAPI records differ.
+    ignored = {
+        "conc_template.nc": IOAPI_ATTRIBUTES_IGNORED,
+        "force_template.nc": IOAPI_ATTRIBUTES_IGNORED,
+        "sense_conc_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
+        "sense_emis_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
+        "sense_bcon_template.nc": GLOBAL_ATTRIBUTES_IGNORED,
+    }
+    assert {
+        name: compare_netcdf(templates / name, daily_run_data / "templates" / name, attributes)
+        for name, attributes in ignored.items()
+    } == {name: [] for name in ignored}, "templates differ from the daily run's"
 
     # The forward run's output is cleaned up; the backward run's is left
     assert not conc.exists()
