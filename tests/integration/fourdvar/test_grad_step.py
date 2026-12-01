@@ -74,7 +74,7 @@ def _run_grad_step():
     prior_unknown = transform(physical, d.UnknownData)
     prior_vector = prior_unknown.get_vector()
     epsilon = 1e-2
-    dx = epsilon * np.random.normal(0.0, 1.0, prior_vector.shape)
+    dx = epsilon * np.random.default_rng().normal(0.0, 1.0, prior_vector.shape)
     dx[-8:] = 0.0  # remove BC
     # dx[:]=0. # 0 it
     # dx[ 56*174+152] = 0.01

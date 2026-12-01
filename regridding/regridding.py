@@ -144,8 +144,8 @@ for idate, date in enumerate(dates):
 
         ## get ready to write this to file
 
-        for k in lens.keys():
-            outdims[k] = grdem.createDimension(k, lens[k])
+        for k, length in lens.items():
+            outdims[k] = grdem.createDimension(k, length)
         cmaqSpecList = ["CH4"]
         cmaqspec = "CH4"
         outvars = dict()
@@ -186,12 +186,14 @@ for idate, date in enumerate(dates):
         outvars[cmaqspec].setncattr("units", "{:<16}".format("mols/s"))
         outvars[cmaqspec].setncattr("var_desc", "{:<80}".format("Emissions of " + cmaqspec))
         outvars[cmaqspec][...] = 0.0
-        emi_grdcell = random.uniform(low=0.0, high=emi_grdcell.max(), size=emi_grdcell.shape)
+        emi_grdcell = random.default_rng().uniform(
+            low=0.0, high=emi_grdcell.max(), size=emi_grdcell.shape
+        )
         outvars[cmaqspec][:, 0, ...] = np.stack([emi_grdcell] * lens["TSTEP"], axis=0)
 
         for a in attrnames:
             val = nc2.getncattr(a)
-            if type(val) == unicodeType:
+            if type(val) is unicodeType:
                 # print('ddd')
                 val = str(val)
                 ##

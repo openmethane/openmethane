@@ -44,7 +44,6 @@ def get_filedict(clsname):
     msg = "Must set date_handle.{}"
     assert date_defn.start_date is not None, msg.format("start_date")
     assert date_defn.end_date is not None, msg.format("end_date")
-    global all_files
     global firsttime  # noqa: PLW0603
     if firsttime is True:
         firsttime = False
@@ -59,7 +58,6 @@ def build_filedict():
 
     notes: should only be called once, after date_handle has defined dates.
     """
-    global all_files
 
     model_input_files = {}
     model_output_files = {}

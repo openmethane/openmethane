@@ -72,7 +72,7 @@ def _run_grad_verbose():  # noqa: PLR0915
 
     print("perturb vector to produce mock input for gradient_func")
     st = time.time()
-    test_vector = prior_vector + np.random.normal(0.0, 1.0, prior_vector.shape)
+    test_vector = prior_vector + np.random.default_rng().normal(0.0, 1.0, prior_vector.shape)
     print(f"completed in {int(time.time() - st)}s")
 
     print("\ncopy logic of gradient function.\n")

@@ -142,7 +142,7 @@ def _run(
     """
     out_data_path.parent.mkdir(parents=True, exist_ok=True)
 
-    stdout, stderr = run_command(
+    stdout, _stderr = run_command(
         run_script_path,
         env_overrides=environment,
         log_prefix=str(out_data_path.parent / log_prefix),

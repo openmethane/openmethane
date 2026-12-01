@@ -128,7 +128,8 @@ class AdjointForcingData(FourDVarData):
         return cls()
 
     def get_vector(self):
-        """concatenated vector of all emissions with names in the varlist atribute from the actual item from each record"""
+        """Concatenated vector of all emissions with names in the VAR-LIST attribute,
+        from the actual item of each record"""
         filedict = get_filedict(self.__class__.__name__)
         result = []
         for label, record in filedict.items():
@@ -140,17 +141,18 @@ class AdjointForcingData(FourDVarData):
 
     @classmethod
     def load_from_vector_template(cls, vector):
-        """create a record from a templateconcatenated vector of all emissions with names in the varlist atribute from the actual item from each record"""
+        """Create a record from a template and a concatenated vector of all emissions with
+        names in the VAR-LIST attribute, from the actual item of each record"""
         filedict = get_filedict(cls.__name__)
 
         # first set up dimensions for reshaping vector
-        record = list(filedict.values())[0]["template"]
+        record = next(iter(filedict.values()))["template"]
         varList = ncf.get_attr(record, "VAR-LIST")
         vars = varList.split()
         if len(vars) > 1:
             raise ValueError("only works for one variable")
         var_shape = ncf.get_variable(record, vars[0]).shape
-        vector_shape = (len(filedict),) + var_shape
+        vector_shape = (len(filedict), *var_shape)
         vector_reshape = vector.reshape(vector_shape)
         for i, record in enumerate(filedict.values()):
             for var in vars:

@@ -58,9 +58,7 @@ def manual_postproc(
     prior_file: pathlib.Path,
     posterior_file: pathlib.Path | None = None,
 ):
-    if posterior_file is not None:
-        posterior_file = posterior_file
-    else:
+    if posterior_file is None:
         posterior_file = find_last_iteration(archive_dir, iter_template)
 
     logger.debug(f"post processing {posterior_file}")

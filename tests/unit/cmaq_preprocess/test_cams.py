@@ -186,7 +186,7 @@ def test_forecasts_reader_has_no_release(daily_run_data):
 
 
 def test_an_eac4_file_is_rejected_as_forecasts(daily_run_data):
-    with pytest.raises(ValueError, match="not a CAMS forecasts file.*ch4"):
+    with pytest.raises(ValueError, match=r"not a CAMS forecasts file.*ch4"):
         open_cams(daily_run_data / EAC4_FILE, "forecasts")
 
 
@@ -201,18 +201,18 @@ def test_eac4_reader_has_no_release(daily_run_data):
 
 
 def test_an_inversion_file_is_rejected_as_eac4(daily_run_data):
-    with pytest.raises(ValueError, match="not a CAMS eac4 file.*ch4_c"):
+    with pytest.raises(ValueError, match=r"not a CAMS eac4 file.*ch4_c"):
         open_cams(daily_run_data / INVERSION_FILE, "eac4")
 
 
 def test_an_eac4_file_is_rejected_as_inversion(daily_run_data):
-    with pytest.raises(ValueError, match="not a CAMS inversion file.*CH4"):
+    with pytest.raises(ValueError, match=r"not a CAMS inversion file.*CH4"):
         open_cams(daily_run_data / EAC4_FILE, "inversion")
 
 
 def test_coverage_error_names_the_dates_and_the_fallback(daily_run_data):
     with open_cams(daily_run_data / INVERSION_FILE, "inversion") as cams:
-        with pytest.raises(ValueError, match="2026-03-01.*CAMS_PRODUCT=forecasts"):
+        with pytest.raises(ValueError, match=r"2026-03-01.*CAMS_PRODUCT=forecasts"):
             cams.require_dates([datetime.date(2026, 3, 1)])
 
 

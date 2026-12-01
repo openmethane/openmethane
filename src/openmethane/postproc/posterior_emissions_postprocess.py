@@ -162,7 +162,8 @@ def normalise_posterior(
     posterior_multipliers: np.ndarray,
 ) -> np.ndarray:
     logger.debug("normalising posterior multipliers down to 2 dimensions")
-    # we can't assume how many dimensions this will have, preserve the last two and average over all the rest
+    # we can't assume how many dimensions this will have, preserve the last two and
+    # average over all the rest
     PRESERVED_DIMENSIONS = 2
     if posterior_multipliers.ndim <= PRESERVED_DIMENSIONS:
         return posterior_multipliers

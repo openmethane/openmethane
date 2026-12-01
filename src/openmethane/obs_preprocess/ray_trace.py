@@ -37,7 +37,7 @@ def in_poly(pnt, poly_list, xdim, ydim):
         )
 
     wn = 0
-    for ps, pe in zip(poly_list, poly_list[1:] + [poly_list[0]]):
+    for ps, pe in zip(poly_list, [*poly_list[1:], poly_list[0]]):
         if ps[ydim] <= pnt[ydim]:
             if pe[ydim] > pnt[ydim] and is_left(ps, pe, pnt) > 0:
                 wn += 1
@@ -172,7 +172,8 @@ class Grid:
         area_dict = {}
         # find footprint of the vertical ray paths for each layer
         ray_collision = []
-        for ray in ray_list:
+        for corner_ray in ray_list:
+            ray = corner_ray
             if ray.start[zdim] > ray.end[zdim]:
                 ray = Ray(ray.end, ray.start)
             edge_collision = self.get_collision_1d(ray, zdim)
@@ -189,10 +190,9 @@ class Grid:
         assert len(list(zip(*ray_collision))) == self.shape[zdim]
 
         # construct a dict, key=gridcell-coord, value=points of footprint polygon inside gridcell
-        for zind, p_list in enumerate(
-            zip(*ray_collision)
-        ):  # p_list is the horizontal coordinates of the corner rays at level zind
-            p_list = list(p_list)
+        # p_list is the horizontal coordinates of the corner rays at level zind
+        for zind, level_points in enumerate(zip(*ray_collision)):
+            p_list = list(level_points)
             # find min and max indices for cells containing part of footprint
             xmin = self.get_cell_1d(min([p[xdim] for p in p_list]), xdim)
             xmax = self.get_cell_1d(max([p[xdim] for p in p_list]), xdim)
@@ -239,7 +239,7 @@ class Grid:
                         )
                     ].append(cpnt)
             # add each edge collision of footprint to its 2 coords
-            p_rays = [Ray(p0, p1) for p0, p1 in zip(p_list, p_list[1:] + [p_list[0]])]
+            p_rays = [Ray(p0, p1) for p0, p1 in zip(p_list, [*p_list[1:], p_list[0]])]
             for ray in p_rays:
                 ray_par_list = []
                 for dim in [xdim, ydim]:

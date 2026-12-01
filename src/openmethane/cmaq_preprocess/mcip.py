@@ -132,14 +132,14 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
             "MCIP_BTRIM": str(boundary_trim),
         }
         try:
-            stdout, stderr = run_command(
+            stdout, _stderr = run_command(
                 mcip_run_path,
                 env_overrides=environment,
                 log_prefix=str(mcip_dir / "mcip"),
                 verbose=True,
             )
             if stdout.split("\n")[-2] != "NORMAL TERMINATION":
-                raise RuntimeError("Error from run.mcip ...")
+                raise RuntimeError("Error from run.mcip ...")  # noqa: TRY301
         except Exception:
             print("MCIP failed with environment:")
             print(environment)
@@ -163,7 +163,7 @@ def fix_true_lat(out_paths: list[str], truelat2: float):
         command = f"ncatted -O -a TRUELAT2,global,m,f,{truelat2} {outPath} {outPath}"
         command_list = command.split(" ")
         ##
-        stdout, stderr = run_command(command_list, verbose=True)
+        _stdout, stderr = run_command(command_list, verbose=True)
         if len(stderr) > 0:
             raise RuntimeError("Error from ncatted...")
 
@@ -177,6 +177,6 @@ def fix_wrf_start_dates(out_paths: list[str], date: datetime.date):
         )
         command_list = command.split(" ")
 
-        stdout, stderr = run_command(command_list, verbose=True)
+        _stdout, stderr = run_command(command_list, verbose=True)
         if len(stderr) > 0:
             raise RuntimeError("Error from ncatted...")

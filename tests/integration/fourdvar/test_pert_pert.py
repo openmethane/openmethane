@@ -58,10 +58,11 @@ def _run_pert_pert():
 
     o_val = obs_true.get_vector()
     o_unc = np.array(d.ObservationData.uncertainty)
-    d.ObservationData(np.random.normal(o_val, o_unc))
+    rng = np.random.default_rng()
+    d.ObservationData(rng.normal(o_val, o_unc))
 
     unk = transform(phys_true, d.UnknownData)
-    unk_pert = d.UnknownData(np.random.normal(unk.get_vector(), 1.0) * 0.0)
+    unk_pert = d.UnknownData(rng.normal(unk.get_vector(), 1.0) * 0.0)
     phys_pert = transform(unk_pert, d.PhysicalData)
     model_input_pert = transform(phys_pert, d.ModelInputData)
     model_output_pert = transform(model_input_pert, d.ModelOutputData)

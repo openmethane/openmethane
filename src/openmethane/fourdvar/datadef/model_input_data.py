@@ -128,7 +128,8 @@ class ModelInputData(FourDVarData):
         return cls()
 
     def get_vector(self):
-        """concatenated vector of all emissions with names in the varlist atribute from the actual item from each record"""
+        """Concatenated vector of all emissions with names in the VAR-LIST attribute,
+        from the actual item of each record"""
         file_data = get_filedict(self.__class__.__name__)
         result = []
         for label, record in file_data.items():
@@ -142,7 +143,8 @@ class ModelInputData(FourDVarData):
 
     @classmethod
     def load_from_vector_template(cls, vector):
-        """create a record from a templateconcatenated vector of all emissions with names in the varlist atribute from the actual item from each record"""
+        """Create a record from a template and a concatenated vector of all emissions with
+        names in the VAR-LIST attribute, from the actual item of each record"""
         all_files = get_filedict(cls.__name__)
         file_data = {k: v for k, v in all_files.items() if k.startswith("emis")}
 
@@ -153,13 +155,13 @@ class ModelInputData(FourDVarData):
                 ncf.copy_compress(record["template"], record["actual"])
 
         # first set up dimensions for reshaping vector
-        record = list(file_data.values())[0]["actual"]
+        record = next(iter(file_data.values()))["actual"]
         varList = ncf.get_attr(record, "VAR-LIST")
         vars = varList.split()
         if len(vars) > 1:
             raise ValueError("only works for one variable")
         var_shape = ncf.get_variable(record, vars[0]).shape
-        vector_shape = (len(file_data),) + var_shape
+        vector_shape = (len(file_data), *var_shape)
         vector_reshape = vector.reshape(vector_shape)
         for i, record in enumerate(file_data.values()):
             for var in vars:

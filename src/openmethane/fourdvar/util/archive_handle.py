@@ -72,8 +72,6 @@ def setup():
 
 
 def get_archive_path():
-    global archive_path
-    global finished_setup
     if finished_setup is False:
         setup()
     return archive_path

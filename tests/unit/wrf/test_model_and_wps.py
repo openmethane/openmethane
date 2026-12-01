@@ -70,10 +70,10 @@ def test_links_wrf_data_files_but_not_the_example_namelist(tmp_path):
 def test_a_missing_rsl_success_line_fails(tmp_path):
     (tmp_path / "rsl.out.0000").write_text("-------------- FATAL CALLED ---------------\n")
 
-    with pytest.raises(ProgramFailed, match="real.exe exited with code 0 but did not print"):
+    with pytest.raises(ProgramFailed, match=r"real\.exe exited with code 0 but did not print"):
         _check_rsl(tmp_path, "real.exe", "SUCCESS COMPLETE REAL_EM INIT", tmp_path / "real.log")
 
 
 def test_a_missing_rsl_file_fails(tmp_path):
-    with pytest.raises(ProgramFailed, match="wrf.exe"):
+    with pytest.raises(ProgramFailed, match=r"wrf\.exe"):
         _check_rsl(tmp_path, "wrf.exe", "SUCCESS COMPLETE WRF", tmp_path / "wrf.log")

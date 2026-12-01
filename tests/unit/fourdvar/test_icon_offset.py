@@ -191,7 +191,7 @@ def test_prior_without_icon_is_rejected(physical_params, tmp_path, monkeypatch):
     make_physical(physical_params, None).archive(str(path))
 
     monkeypatch.setattr(input_defn, "inc_icon", True)
-    with pytest.raises(ValueError, match="no icon group.*INC_ICON=false"):
+    with pytest.raises(ValueError, match=r"no icon group.*INC_ICON=false"):
         PhysicalData.from_file(str(path))
 
 
@@ -241,7 +241,7 @@ def test_icon_offset_bound(physical_params, icon_file, bcon_file, monkeypatch, l
     The lower bound is the tighter of -limit and minus the smallest staged ICON.
     """
     monkeypatch.setattr(input_defn, "icon_offset_bound", limit)
-    bounds, is_bcon, is_icon = user_driver.get_bounds(PhysicalData, True)
+    bounds, is_bcon, _is_icon = user_driver.get_bounds(PhysicalData, True)
 
     n_per_spc = 1 + NROWS * NCOLS + physical_params["bcon_region"]
     with netCDF4.Dataset(icon_file) as nc:

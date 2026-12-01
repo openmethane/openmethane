@@ -37,9 +37,9 @@ from openmethane.util.logger import get_logger
 logger = get_logger(__name__)
 
 
-N_CPUS = int(os.environ.get("NCPUS", 1))
-DEFAULT_WS1 = int(os.environ.get("DEFAULT_WS1", 7))  # default recommended by SRON
-DEFAULT_WS2 = int(os.environ.get("DEFAULT_WS2", 100))  # default recommended by SRON
+N_CPUS = int(os.environ.get("NCPUS", "1"))
+DEFAULT_WS1 = int(os.environ.get("DEFAULT_WS1", "7"))  # default recommended by SRON
+DEFAULT_WS2 = int(os.environ.get("DEFAULT_WS2", "100"))  # default recommended by SRON
 
 
 def _nanmedian(data: np.ndarray, axis: int) -> np.ndarray:

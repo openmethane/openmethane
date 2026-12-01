@@ -99,7 +99,7 @@ def test_fails_once_the_retries_run_out(server, session, tmp_path):
     server.replies["/data.grib2"] = [Reply(503)]
     dest = tmp_path / "data.grib2"
 
-    with pytest.raises(DownloadFailed, match="Could not download .*/data.grib2"):
+    with pytest.raises(DownloadFailed, match=r"Could not download .*/data\.grib2"):
         download(server.url("/data.grib2"), dest, session=session)
 
     # The first request and two retries.
@@ -188,7 +188,7 @@ def test_fetch_missing_skips_files_already_present(server, session, tmp_path):
 def test_fetch_missing_fails_if_any_download_fails(server, session, tmp_path):
     server.replies["/good.grib2"] = [Reply(body=b"GRIB data")]
 
-    with pytest.raises(DownloadFailed, match="missing.grib2"):
+    with pytest.raises(DownloadFailed, match=r"missing\.grib2"):
         fetch_missing(
             [server.url("/good.grib2"), server.url("/missing.grib2")], tmp_path, session=session
         )

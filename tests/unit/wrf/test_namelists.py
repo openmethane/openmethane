@@ -165,7 +165,7 @@ def test_an_unclassified_setting_in_the_model_configuration_is_an_error():
     model_config = read_model_config()
     model_config["physics"]["shcu_physics"] = 0
 
-    with pytest.raises(NamelistError, match="physics.shcu_physics"):
+    with pytest.raises(NamelistError, match=r"physics\.shcu_physics"):
         build_wrf_namelist(
             DomainSet.from_geometries(INDEX_TEST),
             WINDOW,
@@ -179,7 +179,7 @@ def test_a_per_domain_list_must_match_the_domains():
     model_config = read_model_config()
     model_config["physics"]["cu_physics"] = [5, 0]
 
-    with pytest.raises(NamelistError, match="physics.cu_physics has 2 values for 3 domains"):
+    with pytest.raises(NamelistError, match=r"physics\.cu_physics has 2 values for 3 domains"):
         build_wrf_namelist(
             DomainSet.from_geometries(INDEX_TEST),
             WINDOW,

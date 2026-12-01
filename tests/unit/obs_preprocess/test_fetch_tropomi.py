@@ -61,7 +61,7 @@ def test_download_from_mirror_raises_on_empty_object(tmp_path):
     client = mock.Mock()
     client.head_object.return_value = {"ContentLength": 0}
 
-    with pytest.raises(fetch_tropomi.UnreliableMirrorObjectError, match="some/key.nc"):
+    with pytest.raises(fetch_tropomi.UnreliableMirrorObjectError, match=r"some/key\.nc"):
         fetch_tropomi.download_from_mirror(client, "some/key.nc", str(tmp_path / "out.nc"))
 
     client.download_file.assert_not_called()
@@ -72,7 +72,7 @@ def test_download_from_mirror_raises_on_a_size_mismatch_with_the_catalogue(tmp_p
     client = mock.Mock()
     client.head_object.return_value = {"ContentLength": 4}
 
-    with pytest.raises(fetch_tropomi.UnreliableMirrorObjectError, match="4 bytes.*40 bytes"):
+    with pytest.raises(fetch_tropomi.UnreliableMirrorObjectError, match=r"4 bytes.*40 bytes"):
         fetch_tropomi.download_from_mirror(
             client, "some/key.nc", str(tmp_path / "out.nc"), expected_size=40
         )
@@ -220,8 +220,8 @@ def catalogue_holds(monkeypatch, tmp_path):
     """
     monkeypatch.setenv("DOMAIN_FILE", str(tmp_path / "domain.nc"))
     monkeypatch.setattr(fetch_tropomi, "domain_bounding_box", lambda *_: [1.0, -2.0, 3.0, -4.0])
-    monkeypatch.setattr(fetch_tropomi, "create_session", lambda: mock.Mock())
-    monkeypatch.setattr(fetch_tropomi, "create_client", lambda: mock.Mock())
+    monkeypatch.setattr(fetch_tropomi, "create_session", mock.Mock)
+    monkeypatch.setattr(fetch_tropomi, "create_client", mock.Mock)
 
     def holds(*granules: tuple[str, int]):
         monkeypatch.setattr(fetch_tropomi, "search_granules", lambda *_: list(granules))

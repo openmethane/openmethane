@@ -71,7 +71,7 @@ def _run_grad_finite_diff():
     initGrad = main.gradient_func(prior_vector)
 
     epsilon = 1e-3
-    dx = epsilon * np.random.normal(0.0, 1.0, prior_vector.shape)
+    dx = epsilon * np.random.default_rng().normal(0.0, 1.0, prior_vector.shape)
     pertCost = main.cost_func(prior_vector + dx)
     print("pertCost", pertCost)
     print(("finite difference", pertCost - initCost))
