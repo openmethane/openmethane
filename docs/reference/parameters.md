@@ -143,7 +143,7 @@ settings are read by `make_prior.py`, `make_bcon_map.py` and the inversion. See
 | `BCON_STEP_DAYS` | float | Target length of a control time step, in days | `5` |
 | `BCON_NBANDS` | int | Number of vertical bands, each holding about the same air mass | `4` |
 | `BCON_REMAINDER` | str | How lengths that don't divide exactly are split: `spread` (nearest whole number of equal pieces) or `end` (full pieces plus a shorter last one) | `spread` |
-| `BCON_UNC` | float | Prior 1-sigma uncertainty of each offset, in ppm | `0.02` |
+| `BCON_UNC` | float | Prior 1-sigma uncertainty of each offset, in ppm. The default holds the offsets at 0, leaving the boundary as staged; set it to about `0.02` to solve for them. | `1e-9` |
 | `BCON_OFFSET_BOUND` | float | If set, the minimiser keeps each boundary offset between minus and plus this many ppm, as well as keeping the boundary concentration non-negative. Read by the inversion only, so it can be changed without remaking the prior. If unset, the offsets are otherwise unbounded. | unset |
 
 ### Initial condition offset

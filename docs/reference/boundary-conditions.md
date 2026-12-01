@@ -6,6 +6,8 @@ downwind, and an inversion that could only adjust emissions would push those
 errors into the emissions. So the inversion also solves for corrections to the
 boundary condition. These are nuisance variables: they are there to stop a
 wrong inflow from contaminating the emission estimates, not to be reported.
+By default their uncertainty is so small that they stay at 0 (see
+[Uncertainty](#uncertainty)).
 
 ## What is solved for
 
@@ -72,8 +74,11 @@ A run shorter than a step gets one step covering the whole run.
 ## Uncertainty
 
 `BCON_UNC` is the prior 1-sigma uncertainty of every offset, in ppm. The
-default is 0.02 ppm (20 ppb), of the order of the CAMS background error.
-Posterior offsets much larger than this suggest the uncertainty is too small.
+default, 1e-9 ppm, holds every offset at 0, so CMAQ reads the staged BCON and
+the inversion solves for emissions and the initial condition only. To solve for
+the boundary, set it to a value of the order of the CAMS background error,
+such as 0.02 ppm (20 ppb). Posterior offsets much larger than the uncertainty
+suggest it is too small.
 Prior errors are uncorrelated between regions and steps.
 
 ## Bounds
@@ -109,7 +114,7 @@ for example to inspect it or edit it before making the prior:
 
 ```shell
 python scripts/cmaq_preprocess/make_bcon_map.py --output bcon_map.nc \
-    --segment-km 1000 --step-days 5 --nbands 4 --remainder spread --unc 0.02
+    --segment-km 1000 --step-days 5 --nbands 4 --remainder spread --unc 1e-9
 ```
 
 The script prints the segment lengths along each edge and the step lengths.
@@ -170,8 +175,9 @@ prior offset is 0, and the inversion never modifies the staged file: it writes
 off, that file is the staged ICON unchanged.
 
 The prior 1-sigma uncertainty is `ICON_UNC`, by default 0.05 ppm (50 ppb).
-That is larger than `BCON_UNC`, since a single domain-wide value has to absorb
-whatever the bias correction leaves over the whole domain.
+That is larger than the 0.02 ppm suggested for `BCON_UNC`, since a single
+domain-wide value has to absorb whatever the bias correction leaves over the
+whole domain.
 
 The offset is bounded, like the boundary offsets, so that the ICON CMAQ reads
 stays non-negative: its lower bound is minus the smallest staged ICON value.

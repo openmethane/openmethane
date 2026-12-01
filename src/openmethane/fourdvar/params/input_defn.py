@@ -38,8 +38,9 @@ bcon_segment_km = env.float("BCON_SEGMENT_KM", 1000.0)
 bcon_step_days = env.float("BCON_STEP_DAYS", 5.0)
 bcon_nbands = env.int("BCON_NBANDS", 4)
 bcon_remainder = env.str("BCON_REMAINDER", "spread")
-# prior 1-sigma uncertainty of each boundary offset, in ppm
-bcon_unc = env.float("BCON_UNC", 0.02)
+# prior 1-sigma uncertainty of each boundary offset, in ppm. The default holds
+# the offsets at the staged BCON until a suitable uncertainty is established.
+bcon_unc = env.float("BCON_UNC", 1e-9)
 
 
 def _offset_bound(name: str) -> float | None:

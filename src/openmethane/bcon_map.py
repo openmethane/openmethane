@@ -431,7 +431,7 @@ def build_bcon_map(  # noqa: PLR0913
     nbands: int = 4,
     remainder: str = "spread",
     min_fraction: float = 0.0,
-    unc: float = 0.02,
+    unc: float = 1e-9,
     layer_bands: Sequence[int] | None = None,
     wrap: bool = False,
 ) -> xr.Dataset:
