@@ -7,10 +7,14 @@ from openmethane.util.compare import GLOBAL_ATTRIBUTES_IGNORED, compare_netcdf
 
 
 def test_make_prior(daily_run_data, tmp_path, compare_dataset, au_test_config):
-    # The daily run builds the boundary map from the day's BCON made from CAMS
-    staged = daily_run_data / "cmaq" / "2022-12-07" / "d01"
-    bcon_file = staged / "BCON.d01.au-test_v1.CH4only.nc"
-    au_test_config(ICON_FILE=staged / "ICON.d01.au-test_v1.CH4only.nc", BCON_FILE=bcon_file)
+    # The daily run builds the boundary map from the day's BCON made from
+    # CAMS, named by a dated template
+    dated = daily_run_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
+    au_test_config(
+        ICON_FILE=dated / "ICON.d01.au-test_v1.CH4only.nc",
+        BCON_FILE=dated / "BCON.d01.au-test_v1.CH4only.nc",
+    )
+    bcon_file = daily_run_data / "cmaq" / "2022-12-07" / "d01" / "BCON.d01.au-test_v1.CH4only.nc"
     records = daily_run_data / "templates" / "record"
     # A subfolder, since tmp_path holds pytest-regressions' data folder
     prior_file = tmp_path / "input" / "prior.nc"
@@ -23,7 +27,8 @@ def test_make_prior(daily_run_data, tmp_path, compare_dataset, au_test_config):
     )
 
     # Undecoded, so the step boundaries compare with the map's as seconds
-    ds = open_datatree(prior_file, decode_times=False)
+    with open_datatree(prior_file, decode_times=False) as tree:
+        ds = tree.load()
     assert ds.groups == ("/", "/emis", "/icon", "/bcon")
 
     # Emissions multipliers of 1 on the emissions record's grid, with an
@@ -38,19 +43,23 @@ def test_make_prior(daily_run_data, tmp_path, compare_dataset, au_test_config):
     assert ds["icon"].attrs["units"] == "ppm"
     assert ds["icon"]["CH4"].shape == ()
     assert ds["icon"]["CH4"] == 0
-    assert np.isclose(ds["icon"]["CH4_UNC"], 0.05)
+    assert ds["icon"]["CH4_UNC"] == np.float32(0.05)
 
-    # the 10-cell test domain is shorter than a 1000 km segment, so one segment
-    # per edge, by 4 equal-mass bands
-    assert ds["bcon"].sizes == {"TSTEP": 1, "BCON": 16, "LAY": 32, "PERIM": 44}
+    # BCON's layers and perimeter (its four edges and corners); the 10-cell
+    # test domain is shorter than a 1000 km segment, so one segment per edge,
+    # by 4 equal-mass bands
+    with netCDF4.Dataset(bcon_file) as bcon:
+        nlays, perim = int(bcon.NLAYS), 2 * (int(bcon.NROWS) + int(bcon.NCOLS)) + 4
+    assert ds["bcon"].sizes == {"TSTEP": 1, "BCON": 16, "LAY": nlays, "PERIM": perim}
     assert ds["bcon"].attrs["units"] == "ppm"
     np.testing.assert_array_equal(ds["bcon"]["CH4"], 0)
     # BCON_UNC's default holds the offsets at 0
-    assert np.allclose(ds["bcon"]["CH4_UNC"], 1e-9, rtol=1e-6, atol=0)
+    np.testing.assert_array_equal(ds["bcon"]["CH4_UNC"], np.float32(1e-9))
 
     # The boundary regions, steps and uncertainties are the map's, which was
     # built from the configured BCON and written beside the prior
-    bcon_map = open_dataset(map_file, decode_times=False)
+    with open_dataset(map_file, decode_times=False) as dataset:
+        bcon_map = dataset.load()
     assert bcon_map.attrs["bcon_file"] == str(bcon_file)
     np.testing.assert_array_equal(ds["bcon"]["BCON_REGION"], bcon_map["BCON_REGION"])
     np.testing.assert_array_equal(ds["bcon"]["STEP_START"], bcon_map["STEP_START"])
