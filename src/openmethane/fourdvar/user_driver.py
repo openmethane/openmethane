@@ -148,50 +148,62 @@ def get_bounds(
     p = physical_template
     emis_len = p.nstep_emis * p.nlays_emis * p.nrows * p.ncols
     emis_bound = (None, None) if allow_negative_emissions else (0, None)
-    bcon_limit = input_defn.bcon_offset_bound
-    icon_limit = input_defn.icon_offset_bound
     bounds = []
     is_bcon = []
     is_icon = []
     for spc in p.spcs:
         if input_defn.inc_icon is True:
-            lower = icon_offset.offset_lower_bound(spc)
-            upper = None
-            if icon_limit is not None:
-                if lower > icon_limit:
-                    raise ValueError(
-                        f"ICON_OFFSET_BOUND={icon_limit} ppm cannot keep the {spc} initial "
-                        f"condition non-negative: its staged ICON goes down to {-lower:.4g} ppm"
-                    )
-                lower = max(lower, -icon_limit)
-                upper = icon_limit / p.icon_unc[spc]
-            bounds.append((lower / p.icon_unc[spc], upper))
+            bounds.append(_icon_bound(p, spc))
             is_icon.append(True)
         bounds += emis_len * [emis_bound]
-        lower = bcon_offset.offset_lower_bound(
-            spc, p.bcon_region_map, p.bcon_step_start, p.bcon_step_end, p.bcon_region
-        )
-        unc = np.broadcast_to(p.bcon_unc[spc], lower.shape)
-        if bcon_limit is not None:
-            if np.any(lower > bcon_limit):
-                raise ValueError(
-                    f"BCON_OFFSET_BOUND={bcon_limit} ppm cannot keep the {spc} boundary "
-                    f"condition non-negative: its staged BCON goes down to "
-                    f"{-lower.max():.4g} ppm"
-                )
-            lower = np.maximum(lower, -bcon_limit)
-            upper = (bcon_limit / unc).flatten()
-        else:
-            upper = np.full(lower.size, np.inf)
-        scaled = (lower / unc).flatten()
         is_bcon += [False] * (len(bounds) - len(is_bcon))
-        bounds += [
-            (None if np.isinf(lo) else float(lo), None if np.isinf(hi) else float(hi))
-            for lo, hi in zip(scaled, upper)
-        ]
-        is_bcon += [True] * scaled.size
+        bcon_bounds = _bcon_bounds(p, spc)
+        bounds += bcon_bounds
+        is_bcon += [True] * len(bcon_bounds)
         is_icon += [False] * (len(bounds) - len(is_icon))
     return bounds, np.array(is_bcon), np.array(is_icon)
+
+
+def _icon_bound(p, spc) -> tuple[float, float | None]:
+    """Bound on the initial condition offset of spc, scaled by its uncertainty."""
+    limit = input_defn.icon_offset_bound
+    unc = p.icon_unc[spc]
+    nonneg = icon_offset.offset_lower_bound(spc)
+    if limit is None:
+        return nonneg / unc, None
+    if nonneg > limit:
+        raise ValueError(
+            f"ICON_OFFSET_BOUND={limit} ppm cannot keep the {spc} initial "
+            f"condition non-negative: its staged ICON goes down to {-nonneg:.4g} ppm"
+        )
+    return max(nonneg, -limit) / unc, limit / unc
+
+
+def _bcon_bounds(p, spc) -> list[tuple[float | None, float | None]]:
+    """Bounds on each boundary offset of spc, scaled by their uncertainty.
+
+    None marks no bound: an offset no cell uses has no non-negative bound,
+    and none has an upper bound unless BCON_OFFSET_BOUND is set.
+    """
+    limit = input_defn.bcon_offset_bound
+    nonneg = bcon_offset.offset_lower_bound(
+        spc, p.bcon_region_map, p.bcon_step_start, p.bcon_step_end, p.bcon_region
+    )
+    unc = np.broadcast_to(p.bcon_unc[spc], nonneg.shape)
+    if limit is None:
+        lower, upper = nonneg, np.full(nonneg.shape, np.inf)
+    else:
+        if np.any(nonneg > limit):
+            raise ValueError(
+                f"BCON_OFFSET_BOUND={limit} ppm cannot keep the {spc} boundary "
+                f"condition non-negative: its staged BCON goes down to "
+                f"{-nonneg.max():.4g} ppm"
+            )
+        lower, upper = np.maximum(nonneg, -limit), np.full(nonneg.shape, limit)
+    return [
+        (None if np.isinf(lo) else float(lo), None if np.isinf(hi) else float(hi))
+        for lo, hi in zip((lower / unc).flatten(), (upper / unc).flatten())
+    ]
 
 
 def count_on_bounds(x: np.ndarray, bounds: list[tuple], mask: np.ndarray) -> tuple[int, int, int]:
