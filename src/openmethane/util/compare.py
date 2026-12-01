@@ -1,9 +1,9 @@
-"""Compare two netCDF files.
+"""Compare two netCDF files, or two values read from a pickle.
 
-Reports every difference in format, dimensions, attributes, compression and
-values, by variable or attribute. Values are compared exactly, with NaN equal
-to NaN, since the programs whose output is compared are deterministic for the
-same inputs and process count.
+For netCDF files, reports every difference in format, dimensions,
+attributes, compression and values, by variable or attribute. Values are
+compared exactly, with NaN equal to NaN, since the programs whose output is
+compared are deterministic for the same inputs and process count.
 """
 
 import pathlib
@@ -40,6 +40,35 @@ def _equal(a, b) -> bool:
             return bool(numpy.array_equal(a, b, equal_nan=True))
         return bool(numpy.array_equal(a, b))
     return a == b
+
+
+def values_equal(a, b) -> bool:
+    """
+    Whether two values, as read from a pickle such as an observation file, are
+    equal in type and value, with NaN equal to NaN.
+
+    Compares dicts, lists and tuples item by item, and arrays by dtype, shape,
+    mask and data, including the data under the mask, so a masked value equals
+    only a masked value hiding the same data.
+    """
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(values_equal(a[key], b[key]) for key in a)
+    if isinstance(a, list | tuple):
+        return len(a) == len(b) and all(values_equal(x, y) for x, y in zip(a, b, strict=True))
+    if isinstance(a, numpy.ndarray):
+        return (
+            a.dtype == b.dtype
+            and a.shape == b.shape
+            and numpy.array_equal(numpy.ma.getmaskarray(a), numpy.ma.getmaskarray(b))
+            and numpy.array_equal(
+                numpy.ma.getdata(a), numpy.ma.getdata(b), equal_nan=a.dtype.kind == "f"
+            )
+        )
+    if isinstance(a, float | numpy.floating):
+        return bool(a == b) or bool(numpy.isnan(a) and numpy.isnan(b))
+    return bool(a == b)
 
 
 def compare_netcdf(
