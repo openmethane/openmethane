@@ -178,7 +178,8 @@ jobs:
             '
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
-  # on.pull_request.paths means skipped jobs still report to required checks.
+  # on.pull_request.paths means the workflow always runs, so checks-passed can
+  # tell an intended skip from a failure.
   changes:
     runs-on: ubuntu-latest
     permissions:
