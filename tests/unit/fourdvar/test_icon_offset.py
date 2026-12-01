@@ -232,3 +232,49 @@ def test_prepare_model_writes_icon_run_copy(ch4_only, run_files, monkeypatch, in
         np.testing.assert_allclose(run.variables["CH4"][:], expected, rtol=1e-6)
         # ICON keeps its own time axis
         np.testing.assert_array_equal(run.variables["TFLAG"][:], staged.variables["TFLAG"][:])
+
+
+@pytest.mark.parametrize("limit", (0.01, 5.0))
+def test_icon_offset_bound(physical_params, icon_file, bcon_file, monkeypatch, limit):
+    """ICON_OFFSET_BOUND keeps each species' offset within +/-limit ppm.
+
+    The lower bound is the tighter of -limit and minus the smallest staged ICON.
+    """
+    monkeypatch.setattr(input_defn, "icon_offset_bound", limit)
+    bounds, is_bcon, is_icon = user_driver.get_bounds(PhysicalData, True)
+
+    n_per_spc = 1 + NROWS * NCOLS + physical_params["bcon_region"]
+    with netCDF4.Dataset(icon_file) as nc:
+        for i, spc in enumerate(SPCS):
+            lower, upper = bounds[i * n_per_spc]
+            unc = physical_params["icon_unc"][spc]
+            nonneg = -nc.variables[spc][:].min()
+            assert upper == pytest.approx(limit / unc, rel=1e-6)
+            assert lower == pytest.approx(max(nonneg, -limit) / unc, rel=1e-6)
+    # the boundary offsets keep no upper bound
+    assert all(bounds[i][1] is None for i in np.flatnonzero(is_bcon))
+
+
+@pytest.mark.parametrize("name", ("BCON_OFFSET_BOUND", "ICON_OFFSET_BOUND"))
+def test_offset_bound_env(monkeypatch, name):
+    monkeypatch.delenv(name, raising=False)
+    assert input_defn._offset_bound(name) is None
+    monkeypatch.setenv(name, "")
+    assert input_defn._offset_bound(name) is None
+    monkeypatch.setenv(name, "0.05")
+    assert input_defn._offset_bound(name) == 0.05
+    for bad in ("0", "-0.1", "abc"):
+        monkeypatch.setenv(name, bad)
+        with pytest.raises(ValueError, match=name):
+            input_defn._offset_bound(name)
+
+
+def test_icon_offset_bound_below_staged(physical_params, icon_file, bcon_file, monkeypatch):
+    """A staged ICON below -limit leaves no offset that meets both bounds."""
+    with netCDF4.Dataset(icon_file, "a") as nc:
+        ch4 = nc.variables["CH4"][:]
+        ch4[0, 0, 0, 0] = -0.02
+        nc.variables["CH4"][:] = ch4
+    monkeypatch.setattr(input_defn, "icon_offset_bound", 0.01)
+    with pytest.raises(ValueError, match="ICON_OFFSET_BOUND"):
+        user_driver.get_bounds(PhysicalData, True)

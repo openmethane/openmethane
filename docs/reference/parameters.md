@@ -133,7 +133,7 @@ value.
 ### Boundary condition offsets
 
 The inversion also solves for offsets, in ppm, on the boundary condition. These
-settings are read by `make_prior.py` and `make_bcon_map.py`. See
+settings are read by `make_prior.py`, `make_bcon_map.py` and the inversion. See
 [Boundary conditions](boundary-conditions.md).
 
 | Variable | Type | Description | Default |
@@ -144,6 +144,7 @@ settings are read by `make_prior.py` and `make_bcon_map.py`. See
 | `BCON_NBANDS` | int | Number of vertical bands, each holding about the same air mass | `4` |
 | `BCON_REMAINDER` | str | How lengths that don't divide exactly are split: `spread` (nearest whole number of equal pieces) or `end` (full pieces plus a shorter last one) | `spread` |
 | `BCON_UNC` | float | Prior 1-sigma uncertainty of each offset, in ppm | `0.02` |
+| `BCON_OFFSET_BOUND` | float | If set, the minimiser keeps each boundary offset between minus and plus this many ppm, as well as keeping the boundary concentration non-negative. Read by the inversion only, so it can be changed without remaking the prior. If unset, the offsets are otherwise unbounded. | unset |
 
 ### Initial condition offset
 
@@ -156,6 +157,7 @@ initial condition (ICON) on the first day. These settings are read by
 | --- | --- | --- | --- |
 | `INC_ICON` | bool | Solve for the initial condition offset. With it off, CMAQ reads the staged ICON unchanged. A prior made with it on can be used with it off, but not the other way round. | `true` |
 | `ICON_UNC` | float | Prior 1-sigma uncertainty of the offset, in ppm | `0.05` |
+| `ICON_OFFSET_BOUND` | float | If set, the minimiser keeps the initial condition offset between minus and plus this many ppm, as well as keeping the initial condition non-negative. Read by the inversion only. If unset, the offset is otherwise unbounded. | unset |
 
 ## CMAQ preprocessing
 

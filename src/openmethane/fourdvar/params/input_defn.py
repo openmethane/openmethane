@@ -40,3 +40,24 @@ bcon_nbands = env.int("BCON_NBANDS", 4)
 bcon_remainder = env.str("BCON_REMAINDER", "spread")
 # prior 1-sigma uncertainty of each boundary offset, in ppm
 bcon_unc = env.float("BCON_UNC", 0.02)
+
+
+def _offset_bound(name: str) -> float | None:
+    """Read an optional bound (ppm) on the size of an offset; None if unset or empty."""
+    raw = env.str(name, "").strip()
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive number of ppm, got {raw!r}") from None
+    if not value > 0:
+        raise ValueError(f"{name} must be a positive number of ppm, got {value}")
+    return value
+
+
+# Optional bound (ppm) on the size of each offset, so the minimiser keeps it
+# within [-bound, +bound], on top of the bound that keeps concentrations
+# non-negative. Unset leaves the offset otherwise unbounded.
+bcon_offset_bound = _offset_bound("BCON_OFFSET_BOUND")
+icon_offset_bound = _offset_bound("ICON_OFFSET_BOUND")
