@@ -8,11 +8,15 @@ and is compared exactly with the bundle's recording of it, which
 tests/test-data/record_gradient.py made from the same residual.
 """
 
+import pathlib
+
 import netCDF4
 import numpy as np
 import xarray as xr
 
+import openmethane.fourdvar.util.date_handle as dt
 from openmethane.fourdvar.datadef import ObservationData
+from openmethane.fourdvar.params import cmaq_config, date_defn
 from openmethane.fourdvar.transfunc.calc_forcing import calc_forcing
 from openmethane.fourdvar.util import cmaq_io_files
 from openmethane.fourdvar.util.file_handle import load_list
@@ -29,7 +33,7 @@ def by_sounding(observations):
 
 
 def test_calc_forcing_spreads_the_weighted_residual_over_each_light_path(
-    au_test_config, daily_run_data, tmp_path, monkeypatch, compare_summary
+    au_test_config, daily_run_data, monkeypatch, compare_summary
 ):
     au_test_config()
     # the file paths of the run are built once and kept
@@ -40,10 +44,12 @@ def test_calc_forcing_spreads_the_weighted_residual_over_each_light_path(
     observations = load_list(recording / "input" / "test_obs.pic.gz")[1:]
     simulations = by_sounding(load_list(recording / "simulobs.pic.gz")[1:])
     simulated_values = [simulations[s]["value"] for s in by_sounding(observations)]
-    assert len(simulated_values) == len(observed.value) == 165
+    assert len(simulated_values) == len(observed.value) == 165, (
+        "soundings aren't unique by time and position, or some fell outside the run's dates"
+    )
     residual = ObservationData.get_residual(observed, ObservationData(simulated_values))
     weighted_residual = ObservationData.error_weight(residual)
-    force_file = tmp_path / "store" / "run-cmaq" / "force" / "ADJ_FORCE.20221207.nc"
+    force_file = pathlib.Path(dt.replace_date(cmaq_config.force_file, date_defn.start_date))
     # make_template.py, which runs first, leaves the forcing folder behind
     force_file.parent.mkdir(parents=True)
     assert not force_file.exists()
@@ -61,7 +67,7 @@ def test_calc_forcing_spreads_the_weighted_residual_over_each_light_path(
             expected[step, lay, row, col] += PPM_TO_PPB * weighted * weight
     with netCDF4.Dataset(force_file) as nc:
         written = nc["CH4"][:]
-    assert np.count_nonzero(expected) > 0
+    assert np.count_nonzero(expected) > 0, "the expected forcing is all zero, so proves nothing"
     np.testing.assert_array_equal(written, expected.astype(np.float32))
     compare_summary(
         {"forcing_summary": xr.Dataset({"CH4": (("step", "lay", "row", "col"), written)})}
