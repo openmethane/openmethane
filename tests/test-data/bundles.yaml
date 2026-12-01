@@ -23,23 +23,23 @@ wrf:
       which changed no other output
 
 daily_run:
-  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261129.2.tar.gz
-  sha256: 17289cace89305b5eeb222aacd0d174ea95c49e79f3b563f7f98281ed2934b6b
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261201.tar.gz
+  sha256: e3d7f539133ef7c28a0189cfc991e2c312213c8c1816023e508585e337afe534
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
       scripts/docker-e2e-daily.sh, then scripts/docker-e2e-monthly.sh, then
-      scripts/docker-e2e-daily.sh for 2022-12-08 for its emissions record, as
+      scripts/docker-e2e-daily.sh for 2022-12-08 for its emissions record,
+      then tests/test-data/record_gradient.py in the 2022-12-07 daily run, as
       in "Daily run test data" in docs/guides/testing.md; the EAC4 and
       forecasts CAMS cuts and the 2022-12-08 observations carried over from
       daily-test-data.20261128
-    commit: 87eaf23
+    commit: fb45cfe
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
       END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C
     wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
-    prior: openmethane-prior 1.7.4, with NOPTA inputs from the 2026-05-25 snapshot
-    note: >-
-      daily-test-data.20261129 with daily-run/run-cmaq replaced by
-      tests/test-data/record_gradient.py, run at 7635237 in the same daily run;
-      its forward output was identical to the daily run's
+    prior: >-
+      openmethane-prior 1.7.4, with its inputs, including NOPTA from the
+      2026-05-25 snapshot, carried over from the runs that made
+      daily-test-data.20261129

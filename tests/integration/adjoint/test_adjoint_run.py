@@ -21,6 +21,7 @@ OUTPUTS = {
     "cgrid": "last_grid_file",
     "lgrid": "conc_sense_file",
     "em_lgrid": "emis_sense_file",
+    "bc_lgrid": "bcon_sense_file",
 }
 """
 The forward and backward runs' netCDF output that the 4D-Var step reads, by a

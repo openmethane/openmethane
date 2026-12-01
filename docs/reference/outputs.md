@@ -65,6 +65,16 @@ Useful for inspecting what the inversion actually did, since it separates the
 correction from the prior's magnitude. `posterior-emissions.nc` is derived from
 this.
 
+The `bcon` group holds the posterior boundary condition offsets, in ppm, one per
+boundary region and control step (`TSTEP`, `BCON`), with their prior
+uncertainties (`CH4_UNC`). The group also stores the map from offsets to the
+BCON grid: `BCON_REGION`, and `STEP_START`/`STEP_END` in seconds from the start
+of the run. See [Boundary conditions](boundary-conditions.md).
+
+With `INC_ICON` on, the `icon` group holds the posterior initial condition
+offset, in ppm, as one scalar per species (`CH4`), with its prior uncertainty
+(`CH4_UNC`). See [The initial condition](boundary-conditions.md#the-initial-condition).
+
 If a run completed the inversion but failed during post-processing, the emissions
 file can be regenerated from this without re-running the model:
 
@@ -84,7 +94,8 @@ The gradient of the cost function at each `iter{NNNN}.ncf`, plus
 `gradient_iter0000.ncf` at the prior (the first guess). It is in the same layout
 as the iteration files, but holds the gradient with respect to the physical
 values (the pre-conditioning has been undone), so negative values mark cells
-where increasing emissions would lower the cost.
+where increasing emissions would lower the cost. The `bcon` and `icon` groups
+are in `CF/ppm`, the gradient with respect to each offset.
 
 > [!NOTE]
 > The file holds the latest gradient calculated. L-BFGS-B ends each line search
@@ -148,6 +159,7 @@ Not published, but useful when debugging a run.
 | `tropomi/<YYYY-MM-DD>/*.nc` | daily | The raw TROPOMI granules as downloaded, whole rather than cropped. Reused if the fetch is rerun. |
 | `simulobs.pic.gz` | daily | Simulated observations — what the satellite should have seen given the prior. Compared against the processed observations to produce alerts. |
 | `input/test_obs.pic.gz` | daily | The processed TROPOMI observations, in `fourdvar`'s format. Matched by `OBS_FILE_GLOB`. |
+| `input/bcon_map.nc` | preprocessing | The boundary map `make_prior.py` built for the prior, when `BCON_MAP_FILE` is unset. See [Boundary conditions](boundary-conditions.md#the-boundary-map-file). |
 | `wrf/<DOMAIN_NAME>/` | daily | Hourly WRF meteorology, the `met_em` files it was made from, and the WRF logs. See [WRF outputs](wrf-outputs.md). |
 | MCIP output in `MET_DIR` | daily | Meteorology on the CMAQ grid. Reused by the monthly workflow rather than regenerated. |
 | CMAQ templates in `CTM_DIR` | preprocessing | Concentration, forcing and sensitivity templates. |

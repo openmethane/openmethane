@@ -34,7 +34,7 @@ OUTPUTS = {
     "ICON_CH4only": ("INIT_CONC_1",),
     "BCON_CH4only": ("BNDY_CONC_1",),
     "ADJOINT_FWD": ("CTM_CONC_1", "A_CONC_1", "S_CGRID", "CTM_XFIRST_OUT", "LOGFILE"),
-    "ADJOINT_BWD": ("ADJ_LGRID", "ADJ_LGRID_EM", "CTM_XFIRST_OUT", "LOGFILE"),
+    "ADJOINT_BWD": ("ADJ_LGRID", "ADJ_LGRID_EM", "ADJ_LGRID_BC", "CTM_XFIRST_OUT", "LOGFILE"),
 }
 """The environment variables naming the files each program writes"""
 

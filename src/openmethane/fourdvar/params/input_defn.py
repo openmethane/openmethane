@@ -25,5 +25,40 @@ prior_file = os.path.join(store_path, "input/prior.nc")
 # full path to the obs file used by user_driver.get_observed
 obs_file = os.path.join(store_path, env.str("OBS_FILE_GLOB", "input/test_obs.pic.gz"))
 
-# include model initial conditions in solution
-inc_icon = False
+# Solve for an offset (ppm) on the initial condition, added to the staged ICON
+# of the first day. ICON_UNC is its prior 1-sigma uncertainty.
+inc_icon = env.bool("INC_ICON", True)
+icon_unc = env.float("ICON_UNC", 0.05)
+
+# Boundary condition offsets (see openmethane.bcon_map and
+# scripts/cmaq_preprocess/make_bcon_map.py). If BCON_MAP_FILE is unset,
+# make_prior.py builds the map from the settings below.
+bcon_map_file = env.str("BCON_MAP_FILE", "") or None
+bcon_segment_km = env.float("BCON_SEGMENT_KM", 1000.0)
+bcon_step_days = env.float("BCON_STEP_DAYS", 5.0)
+bcon_nbands = env.int("BCON_NBANDS", 4)
+bcon_remainder = env.str("BCON_REMAINDER", "spread")
+# prior 1-sigma uncertainty of each boundary offset, in ppm. The default holds
+# the offsets at the staged BCON until a suitable uncertainty is established.
+bcon_unc = env.float("BCON_UNC", 1e-9)
+
+
+def _offset_bound(name: str) -> float | None:
+    """Read an optional bound (ppm) on the size of an offset; None if unset or empty."""
+    raw = env.str(name, "").strip()
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive number of ppm, got {raw!r}") from None
+    if not value > 0:
+        raise ValueError(f"{name} must be a positive number of ppm, got {value}")
+    return value
+
+
+# Optional bound (ppm) on the size of each offset, so the minimiser keeps it
+# within [-bound, +bound], on top of the bound that keeps concentrations
+# non-negative. Unset leaves the offset otherwise unbounded.
+bcon_offset_bound = _offset_bound("BCON_OFFSET_BOUND")
+icon_offset_bound = _offset_bound("ICON_OFFSET_BOUND")

@@ -1,3 +1,12 @@
-inc_icon: false
+bcon_map_file: null
+bcon_nbands: 4
+bcon_offset_bound: null
+bcon_remainder: spread
+bcon_segment_km: 1000.0
+bcon_step_days: 5.0
+bcon_unc: 1.0e-09
+icon_offset_bound: null
+icon_unc: 0.05
+inc_icon: true
 obs_file: /app/data/input/test_obs.pic.gz
 prior_file: /app/data/input/prior.nc

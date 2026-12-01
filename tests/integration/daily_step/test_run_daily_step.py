@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 import numpy as np
+import xarray as xr
 
 from openmethane.fourdvar.util.file_handle import load_list
 
@@ -32,6 +33,8 @@ def test_simulates_the_days_observations(
     )
     work_dir = tmp_path / "work"
     work_dir.mkdir()
+    assert not (store / "run-cmaq" / "icon").exists()
+    assert not (store / "run-cmaq" / "bcon").exists()
 
     subprocess.run(
         [sys.executable, root_dir / "scripts" / "fourdvar" / "run_daily_step.py"],
@@ -39,13 +42,22 @@ def test_simulates_the_days_observations(
         check=True,
     )
 
-    # One forward run from the day's ICON, on emissions made from the prior
+    # One forward run, on emissions made from the prior, from a copy of the
+    # day's ICON and reading a copy of its BCON, which at the prior's offsets of
+    # 0 equal the staged files
     (fwd,) = stub_programs()
     assert fwd["program"] == "ADJOINT_FWD"
     assert fwd["env"]["CTM_STDATE"] == "2022341"
-    assert fwd["env"]["INIT_GASC_1"] == str(
-        daily_run_data / "cmaq" / "2022-12-07" / "d01" / "ICON.d01.au-test_v1.CH4only.nc"
-    )
+    run_icon = store / "run-cmaq" / "icon" / "ICON.nc"
+    run_bcon = store / "run-cmaq" / "bcon" / "BCON.20221207.nc"
+    assert fwd["env"]["INIT_GASC_1"] == str(run_icon)
+    assert fwd["env"]["BNDY_GASC_1"] == str(run_bcon)
+    staged = daily_run_data / "cmaq" / "2022-12-07" / "d01"
+    for run_file, staged_file in (
+        (run_icon, staged / "ICON.d01.au-test_v1.CH4only.nc"),
+        (run_bcon, staged / "BCON.d01.au-test_v1.CH4only.nc"),
+    ):
+        xr.testing.assert_equal(xr.load_dataset(run_file), xr.load_dataset(staged_file))
     assert fwd["env"]["EMIS_1"] == str(store / "run-cmaq" / "emissions" / "emis.2022-12-07.nc")
     assert (store / "run-cmaq" / "emissions" / "emis.2022-12-07.nc").is_file()
 
