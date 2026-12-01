@@ -23,8 +23,8 @@ import openmethane.fourdvar.util.file_handle as fh
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane.fourdvar.params import (
     cmaq_config,
-    template_defn,
     date_defn,
+    template_defn,
 )
 from openmethane.fourdvar.util import cmaq_handle
 from openmethane.util.logger import get_logger

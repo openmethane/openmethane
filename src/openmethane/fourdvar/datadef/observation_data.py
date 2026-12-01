@@ -104,7 +104,7 @@ def load_observations_from_file(
 
     found_filenames = sorted(glob.glob(str(filename)))
 
-    if not len(found_filenames):
+    if not found_filenames:
         raise FileNotFoundError(f"No valid observations files found matching {filename}")
 
     file_contents = fh.load_list(found_filenames[0])

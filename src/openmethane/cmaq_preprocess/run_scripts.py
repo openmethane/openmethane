@@ -149,7 +149,7 @@ def _run(
         verbose=True,
     )
 
-    if stdout.find(f"completed successfully") < 0:
+    if stdout.find("completed successfully") < 0:
         raise RuntimeError(f"failure in {run_script_path}")
 
     print("Compress the output file")

@@ -19,8 +19,8 @@ import datetime
 import matplotlib.pyplot as plt
 import numpy as np
 
-from openmethane.fourdvar import user_driver
 import openmethane.fourdvar.util.date_handle as dt
+from openmethane.fourdvar import user_driver
 from openmethane.fourdvar.params import date_defn
 
 obs = user_driver.get_observed()

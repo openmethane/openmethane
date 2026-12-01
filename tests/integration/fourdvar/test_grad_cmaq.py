@@ -215,7 +215,7 @@ def _run_grad_cmaq():
     physical.emis["CH4"][...] = 0.0
     modelInput = transform(physical, d.ModelInputData)
     model_input_vector = modelInput.get_vector()
-    modelOutput = transform(modelInput, d.ModelOutputData)  #
+    modelOutput = transform(modelInput, d.ModelOutputData)
     cost_template = make_cost_template(modelOutput, thick, layers=measure_layer, time=measure_time)
     model_output_vector = modelOutput.get_vector()
     model_output_vector.dump("/opt/project/data//unperturbed.pic")

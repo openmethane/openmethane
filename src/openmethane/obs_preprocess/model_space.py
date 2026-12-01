@@ -24,8 +24,8 @@ from netCDF4 import Dataset
 
 from openmethane.fourdvar.params import (
     cmaq_config,
-    template_defn,
     date_defn,
+    template_defn,
 )
 from openmethane.fourdvar.util import date_handle
 from openmethane.obs_preprocess.ray_trace import Grid

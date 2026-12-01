@@ -21,7 +21,7 @@ TAIL_LINES = 20
 class ProgramFailed(RuntimeError):
     """An external program exited with an error, or without its success line."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         program: str,
         exit_code: int,

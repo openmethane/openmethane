@@ -35,7 +35,6 @@ from openmethane.cmaq_preprocess.read_config_cmaq import Domain
 from openmethane.cmaq_preprocess.utils import (
     compress_nc_file,
     nested_dir,
-    replace_and_write,
     run_command,
 )
 

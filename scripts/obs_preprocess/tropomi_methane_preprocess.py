@@ -293,7 +293,7 @@ def process_file(
         }
 
         obs_collection.append((obs_variables, model_grid))
-    if len(obs_collection):
+    if obs_collection:
         obs_list = process_observations(obs_collection, max_process_time=max_process_time)
     else:
         print("no valid observations remain")

@@ -24,7 +24,7 @@ def get_command():
 
 
 def get_timestamped_command():
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_utc = datetime.datetime.now(datetime.UTC)
     return f"{now_utc.isoformat(sep=' ', timespec='seconds')}: {get_command()}"
 
 
