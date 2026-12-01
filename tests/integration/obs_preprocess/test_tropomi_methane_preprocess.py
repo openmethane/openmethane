@@ -1,3 +1,5 @@
+import datetime
+
 import netCDF4
 import numpy as np
 import xarray as xr
@@ -29,6 +31,20 @@ MCIP_ATTRIBUTES = [
     "NVARS",
     "VAR-LIST",
 ]
+
+# Copied into each observation from its sounding in the granule
+GRANULE_FIELDS = {
+    "time": "PRODUCT/time_utc",
+    "latitude_center": "PRODUCT/latitude",
+    "longitude_center": "PRODUCT/longitude",
+    "latitude_corners": "PRODUCT/SUPPORT_DATA/GEOLOCATIONS/latitude_bounds",
+    "longitude_corners": "PRODUCT/SUPPORT_DATA/GEOLOCATIONS/longitude_bounds",
+    "ch4_column_precision": "PRODUCT/methane_mixing_ratio_precision",
+    "obs_kernel": "PRODUCT/SUPPORT_DATA/DETAILED_RESULTS/column_averaging_kernel",
+    "qa_value": "PRODUCT/qa_value",
+    "surface_albedo_SWIR": "PRODUCT/SUPPORT_DATA/DETAILED_RESULTS/surface_albedo_SWIR",
+    "aerosol_aod_SWIR": "PRODUCT/SUPPORT_DATA/DETAILED_RESULTS/aerosol_optical_thickness_SWIR",
+}
 
 
 def clean(value):
@@ -111,17 +127,53 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
     }
     data_regression.check(clean(written), basename="tropomi_methane_domain")
 
+    # The fields copied from the granule, each checked against its sounding there.
+    # Soundings are found by position, since an observation's index isn't kept
+    granule_file = next((daily_run_data / "tropomi" / "2022-12-07").glob("*.nc"))
+    with netCDF4.Dataset(granule_file) as granule:
+        pixels = {
+            field: np.ma.getdata(granule[path][0]).reshape(-1, *granule[path].shape[3:])
+            for field, path in GRANULE_FIELDS.items()
+        }
+    pixels["time"] = np.repeat(
+        pixels["time"], pixels["latitude_center"].size // pixels["time"].size
+    )
+    pixel_at = {
+        (lat, lon): index
+        for index, (lat, lon) in enumerate(
+            zip(pixels["latitude_center"], pixels["longitude_center"], strict=True)
+        )
+    }
+    copied = {}
+    for index, obs in enumerate(observations):
+        pixel = pixel_at[(obs["latitude_center"], obs["longitude_center"])]
+        expected = {field: pixels[field][pixel] for field in GRANULE_FIELDS}
+        expected["time"] = datetime.datetime.strptime(expected["time"][:19], "%Y-%m-%dT%H:%M:%S")
+        differ = [
+            field
+            for field in GRANULE_FIELDS
+            if not np.array_equal(np.ma.getdata(obs[field]), expected[field])
+        ]
+        if differ:
+            copied[index] = differ
+    assert copied == {}, "observations differ from their soundings in the granule, by index"
+
     # The retrieval precision is stored alongside the uncertainty the inversion
     # weights by, which is a constant standing in for the whole error budget.
-    for obs in observations:
-        assert 0.0 < obs["ch4_column_precision"] < 100.0
-        assert obs["ch4_column_precision"] != obs["uncertainty"]
+    assert [
+        index
+        for index, obs in enumerate(observations)
+        if not 0.0 < obs["ch4_column_precision"] < 100.0
+        or obs["ch4_column_precision"] == obs["uncertainty"]
+    ] == []
 
-    # Summaries of the values, so a new bundle's diff shows which moved
-    numeric = [
+    # Summaries of what the stage computes, so a new bundle's diff shows which moved
+    computed = [
         name
         for name, value in observations[0].items()
-        if np.ndim(value) <= 1 and np.asarray(value).dtype.kind in "iuf"
+        if name not in GRANULE_FIELDS
+        and np.ndim(value) <= 1
+        and np.asarray(value).dtype.kind in "iuf"
     ]
     summary = xr.Dataset(
         {
@@ -129,7 +181,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
                 ("obs", f"{name}_level")[: np.ndim(observations[0][name]) + 1],
                 np.stack([np.asarray(obs[name]) for obs in observations]),
             )
-            for name in numeric
+            for name in computed
         }
         | {
             "weight_grid": (
@@ -141,24 +193,40 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
     compare_summary({"tropomi_methane_obs": summary})
 
     # The daily run's observations, which the daily step and the forcing recordings
-    # were made from, processed from the full granules rather than the bundle's cut
-    recorded_domain, recorded_observations = recorded[0], recorded[1:]
+    # were made from, processed from the full granules rather than the bundle's cut.
+    # Paired by time and position, so a missing observation is named
+    recorded_domain = recorded[0]
     del domain["openmethane_version"], recorded_domain["openmethane_version"]
-    assert same(domain, recorded_domain), "the domain differs from the daily run's"
-    assert len(observations) == len(recorded_observations)
-    differences = {
-        index: sorted(
-            name
-            for name in obs.keys() | expected.keys()
-            if not same(obs.get(name), expected.get(name))
-        )
-        for index, (obs, expected) in enumerate(
-            zip(observations, recorded_observations, strict=True)
-        )
-    }
-    assert {index: names for index, names in differences.items() if names} == {}, (
-        "observations differ from the daily run's, by index: fields that differ"
-    )
+    assert [
+        name
+        for name in domain.keys() | recorded_domain.keys()
+        if not same(domain.get(name), recorded_domain.get(name))
+    ] == [], "the domain differs from the daily run's"
+
+    def by_sounding(records):
+        return {
+            (obs["time"], obs["latitude_center"], obs["longitude_center"]): obs for obs in records
+        }
+
+    made, expected = by_sounding(observations), by_sounding(recorded[1:])
+    assert len(made) == len(observations)
+    assert {
+        "missing": sorted(expected.keys() - made.keys()),
+        "extra": sorted(made.keys() - expected.keys()),
+        "differ": {
+            sounding: sorted(
+                name
+                for name in obs.keys() | expected[sounding].keys()
+                if not same(obs.get(name), expected[sounding].get(name))
+            )
+            for sounding, obs in made.items()
+            if sounding in expected
+        },
+    } == {
+        "missing": [],
+        "extra": [],
+        "differ": {sounding: [] for sounding in made.keys() & expected.keys()},
+    }, "observations differ from the daily run's, by sounding"
 
 
 def test_preprocess_no_input_files(tmp_path, daily_run_data, au_test_config):
