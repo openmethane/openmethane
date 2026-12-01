@@ -42,7 +42,7 @@ class Domain:
         return f"d{self.index:02}"
 
 
-def default_cams_file(  # noqa: PLR0913
+def default_cams_file(  # noqa: PLR0913, PLR0917
     store_path: pathlib.Path,
     product: str,
     inversion_version: str,

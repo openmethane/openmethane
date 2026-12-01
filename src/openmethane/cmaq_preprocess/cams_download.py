@@ -9,6 +9,7 @@ import time
 import typing
 import zipfile
 
+import cdsapi
 import requests
 import xarray as xr
 from attrs import frozen
@@ -35,19 +36,24 @@ def _download_range(url: str, file_descriptor: int, start: int, end: int):
             )
             response.raise_for_status()
             if response.status_code != 206:
-                raise RuntimeError(f"{url} ignored the Range header (HTTP {response.status_code})")
+                raise RuntimeError(  # noqa: TRY301
+                    f"{url} ignored the Range header (HTTP {response.status_code})"
+                )
             offset = start
             for block in response.iter_content(chunk_size=1024 * 1024):
                 os.pwrite(file_descriptor, block, offset)
                 offset += len(block)
             if offset != end + 1:
-                raise RuntimeError(f"short read for bytes {start}-{end}: got {offset - start}")
-            return
+                raise RuntimeError(  # noqa: TRY301
+                    f"short read for bytes {start}-{end}: got {offset - start}"
+                )
         except (requests.RequestException, RuntimeError) as err:
             if attempt == RANGE_RETRIES - 1:
                 raise
             logger.warning(f"retrying bytes {start}-{end} after: {err}")
             time.sleep(RANGE_BACKOFF_SECONDS * 2**attempt)
+        else:
+            return
 
 
 def download_in_ranges(
@@ -107,8 +113,6 @@ def retrieve_inversion_month(
 
     The ADS delivers a global monthly file as a zip, and cannot subset by area.
     """
-    import cdsapi
-
     client = client or cdsapi.Client()
     request = {
         "variable": "methane",
@@ -263,7 +267,7 @@ FORECASTS = PressureLevelProduct(
 PRESSURE_LEVEL_PRODUCTS = {"eac4": EAC4, "forecasts": FORECASTS}
 
 
-def download_pressure_levels(
+def download_pressure_levels(  # noqa: PLR0913, PLR0917
     product: str,
     start: datetime.date,
     end: datetime.date,
@@ -277,8 +281,6 @@ def download_pressure_levels(
     calendar month, because a month of the forecasts' 0.1° grid over Australia is
     still a few GB, and each is fetched with parallel range requests.
     """
-    import cdsapi
-
     client = client or cdsapi.Client()
     spec = PRESSURE_LEVEL_PRODUCTS[product]
     south, north, west, east = padded_domain_bounds(domain_file)

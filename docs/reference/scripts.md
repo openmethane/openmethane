@@ -149,5 +149,4 @@ than the rest of the codebase.
 | `prepare-templates` | Run the three template generation scripts. |
 | `fetch-domains` | Download the WRF geometry and Open Methane domain files for `aust10km` and `au-test` from the public data store into `data/`. |
 | `changelog-draft` | Preview the next release's changelog. |
-| `format` | Format with ruff. |
 | `clean` | Delete generated files under `data/`, preserving `data/tropomi`. |

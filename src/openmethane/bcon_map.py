@@ -170,7 +170,7 @@ def _split_cells(cells: np.ndarray, target: int, remainder: str, min_fraction: f
     return np.split(cells, np.cumsum(lengths)[:-1])
 
 
-def build_region_map(  # noqa: PLR0913
+def build_region_map(  # noqa: PLR0913, PLR0917
     ncols: int,
     nrows: int,
     nlays: int,
@@ -317,7 +317,7 @@ def accumulate_minimum(
     current[:] = padded[:, :-1]
 
 
-def validate_map(  # noqa: PLR0913
+def validate_map(  # noqa: PLR0913, PLR0917
     region_map: np.ndarray,
     step_start: np.ndarray,
     step_end: np.ndarray,
@@ -426,7 +426,7 @@ def _region_lonlat(attrs: dict, region_map: np.ndarray, ncols: int, nrows: int, 
     return lon, lat
 
 
-def build_bcon_map(  # noqa: PLR0913
+def build_bcon_map(  # noqa: PLR0913, PLR0917
     bcon_file: str | pathlib.Path,
     start_date: datetime.date,
     end_date: datetime.date,
@@ -511,7 +511,7 @@ def build_bcon_map(  # noqa: PLR0913
     )
 
 
-def make_map_dataset(  # noqa: PLR0913
+def make_map_dataset(  # noqa: PLR0913, PLR0917
     region_map: np.ndarray,
     step_start: np.ndarray,
     step_end: np.ndarray,

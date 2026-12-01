@@ -105,7 +105,7 @@ def test_a_day_with_raw_output_left_runs_again(stub_config, tmp_path):
 def test_a_failure_publishes_logs_and_met_em_but_no_output(stub_config, monkeypatch):
     monkeypatch.setenv("STUB_FAIL", "wrf.exe")
 
-    with pytest.raises(ProgramFailed, match="wrf.exe exited with code 1"):
+    with pytest.raises(ProgramFailed, match=r"wrf\.exe exited with code 1"):
         pipeline.run(stub_config)
 
     folder = day_folder(stub_config.output_path, DAY)

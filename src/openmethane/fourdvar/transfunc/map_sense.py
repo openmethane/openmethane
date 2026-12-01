@@ -40,7 +40,6 @@ def get_unit_convert_emis():
     notes: SensitivityData.emis units = CF/(ppm/s)
            PhysicalAdjointData.emis units = CF/(mol/s)
     """
-    global unit_key
 
     # physical constants:
     # molar weight of dry air (precision matches cmaq)
@@ -90,8 +89,7 @@ def map_sense(sensitivity):
     input: SensitivityData
     output: PhysicalAdjointData.
     """
-    global unit_key
-    global unit_convert_emis
+    global unit_convert_emis  # noqa: PLW0603
     if unit_convert_emis is None:
         unit_convert_emis = get_unit_convert_emis()
 
@@ -148,7 +146,7 @@ def map_sense(sensitivity):
         emis_vars = ncf.get_variable(emis_fname, emis_dict.keys())
 
         pstep = i // PhysicalAdjointData.tday_emis
-        emis_unit = unit_convert_emis[dt.replace_date(unit_key, date)]
+        emis_unit = unit_convert_emis[dt.replace_date(unit_key, date)]  # noqa: F841
         for spc in PhysicalAdjointData.spcs:
             sense_arr_emis = sense_data_dict[spc]
             emis_dict[spc][pstep, :, :, :] += (sense_arr_emis * emis_vars[spc]).sum(

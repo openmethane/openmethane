@@ -45,9 +45,27 @@ regression fixtures.
 
 ## Linting and formatting
 
+Ruff is pinned in the `dev` dependency group. CI fails a pull request if
+`ruff check` reports anything or `ruff format` would change anything, across
+the whole repository. To fix what can be fixed automatically and format:
+
 ```shell
-uv run ruff check .
-uv run ruff format .    # or: make format
+uv run ruff check --fix .
+uv run ruff format .
+```
+
+Use `uv run ruff` rather than `uv format` or an editor's bundled ruff, which
+may be a different version with different rules.
+
+Findings that `--fix` can't resolve need fixing by hand, or a `# noqa: <code>`
+comment where the code is deliberate. Existing long functions and argument
+lists carry such comments so the rules apply to new code. Tests are exempt
+from the argument-count rules, since pytest passes fixtures as arguments.
+
+To keep repository-wide formatting commits out of `git blame`:
+
+```shell
+git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
 ## Running the workflows locally

@@ -68,9 +68,9 @@ def replace_date(src: str, date: datetime.date | datetime.datetime | tuple[int, 
         date = datetime.date(date[0], date[1], date[2])
 
     # replace all date tags
-    for tag in tag_map.keys():
+    for tag, format_date in tag_map.items():
         if tag in src:
-            src = src.replace(tag, tag_map[tag](date))
+            src = src.replace(tag, format_date(date))
         mtag = tag[:-1] + "#"
         while mtag in src:
             tstart = src.index(mtag) + len(mtag)
@@ -78,7 +78,7 @@ def replace_date(src: str, date: datetime.date | datetime.datetime | tuple[int, 
             ndays = int(src[tstart:tend])
             mdate = add_days(date, ndays)
             src = src[: tstart - 1] + src[tend:]
-            src = src.replace(tag, tag_map[tag](mdate))
+            src = src.replace(tag, format_date(mdate))
     return src
 
 

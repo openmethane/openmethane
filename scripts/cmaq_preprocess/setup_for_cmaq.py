@@ -15,7 +15,6 @@ import datetime
 
 import click
 
-from openmethane.cmaq_preprocess import utils
 from openmethane.cmaq_preprocess.cams import interpolate_from_cams_to_cmaq_grid
 from openmethane.cmaq_preprocess.mcip import run_mcip
 from openmethane.cmaq_preprocess.mcip_preparation import (

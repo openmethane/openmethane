@@ -261,7 +261,7 @@ def print_boundary_variable(cmspec, out_boundary, factor):
     print(f"{cmspec:20} {out_boundary[:, 0, :].mean() * factor:.3e}")
 
 
-def interpolate_from_cams_to_cmaq_grid(
+def interpolate_from_cams_to_cmaq_grid(  # noqa: PLR0912, PLR0913, PLR0915, PLR0917
     dates: list[datetime.date],
     domain: Domain,
     mech: str,

@@ -155,7 +155,7 @@ def test_fourdvar_grad_cmaq(au_test_config, root_dir):
     _run_grad_cmaq()
 
 
-def _run_grad_cmaq():
+def _run_grad_cmaq():  # noqa: PLR0915
     measure_layer = np.s_[:]
     # measure_layer = 0
     pert_layer = 0
@@ -215,7 +215,7 @@ def _run_grad_cmaq():
     physical.emis["CH4"][...] = 0.0
     modelInput = transform(physical, d.ModelInputData)
     model_input_vector = modelInput.get_vector()
-    modelOutput = transform(modelInput, d.ModelOutputData)  #
+    modelOutput = transform(modelInput, d.ModelOutputData)
     cost_template = make_cost_template(modelOutput, thick, layers=measure_layer, time=measure_time)
     model_output_vector = modelOutput.get_vector()
     model_output_vector.dump("/opt/project/data//unperturbed.pic")
@@ -267,15 +267,20 @@ def _run_grad_cmaq():
     grad_diff = dx @ sensitivity_vector_mole
     percentage_error = 100.0 * (grad_diff - finite_diff) / finite_diff
     print(
-        f"pert_time {pert_time} measure_time {measure_time} init_cost {init_cost} pert_cost {pert_cost} finite_diff {finite_diff} grad_diff {grad_diff} percentage_error {percentage_error:6.2f}"
+        f"pert_time {pert_time} measure_time {measure_time} init_cost {init_cost}"
+        f" pert_cost {pert_cost} finite_diff {finite_diff} grad_diff {grad_diff}"
+        f" percentage_error {percentage_error:6.2f}"
     )
     ratio = grad_diff / finite_diff if finite_diff != 0.0 else float("nan")
+    pert_all = os.environ.get("TEST_GRAD_PERT_ALL", "0") == "1"
+    measure_all = os.environ.get("TEST_GRAD_COST_ALL", "0") == "1"
+    pert_cell = "ALL" if pert_all else _cell("TEST_GRAD_PERT_CELL", (9, 3))
+    measure_cell = "ALL" if measure_all else _cell("TEST_GRAD_MEASURE_CELL", (4, 4))
     print(
         "RESULT"
         f" eps={epsilon:g}"
         f" fd={'central' if central else 'onesided'}"
-        f" pert_cell={'ALL' if os.environ.get('TEST_GRAD_PERT_ALL', '0') == '1' else _cell('TEST_GRAD_PERT_CELL', (9, 3))}"
-        f" measure_cell={'ALL' if os.environ.get('TEST_GRAD_COST_ALL', '0') == '1' else _cell('TEST_GRAD_MEASURE_CELL', (4, 4))}"
+        f" pert_cell={pert_cell} measure_cell={measure_cell}"
         f" pert_time={pert_time} measure_time={measure_time}"
         f" finite_diff={finite_diff:.8g} grad_diff={grad_diff:.8g}"
         f" ratio={ratio:.6f}"

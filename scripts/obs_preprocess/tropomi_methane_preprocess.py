@@ -37,9 +37,9 @@ from openmethane.util.logger import get_logger
 logger = get_logger(__name__)
 
 
-N_CPUS = int(os.environ.get("NCPUS", 1))
-DEFAULT_WS1 = int(os.environ.get("DEFAULT_WS1", 7))  # default recommended by SRON
-DEFAULT_WS2 = int(os.environ.get("DEFAULT_WS2", 100))  # default recommended by SRON
+N_CPUS = int(os.environ.get("NCPUS", "1"))
+DEFAULT_WS1 = int(os.environ.get("DEFAULT_WS1", "7"))  # default recommended by SRON
+DEFAULT_WS2 = int(os.environ.get("DEFAULT_WS2", "100"))  # default recommended by SRON
 
 
 def _nanmedian(data: np.ndarray, axis: int) -> np.ndarray:
@@ -134,7 +134,7 @@ def process_obs(obs: dict[str, float], model_grid: ModelSpace) -> ObsSRON:
     return obs
 
 
-def process_file(
+def process_file(  # noqa: PLR0913, PLR0915, PLR0917
     model_grid: ModelSpace,
     ds: Dataset,
     qa_cutoff: float,
@@ -293,7 +293,7 @@ def process_file(
         }
 
         obs_collection.append((obs_variables, model_grid))
-    if len(obs_collection):
+    if obs_collection:
         obs_list = process_observations(obs_collection, max_process_time=max_process_time)
     else:
         print("no valid observations remain")
@@ -387,7 +387,7 @@ def process_observations(
     help="Maximum time to process each observation in seconds. Default is 5 seconds",
     default=5,
 )
-def run_tropomi_preprocess(
+def run_tropomi_preprocess(  # noqa: PLR0913, PLR0917
     source, output_file, qa_cutoff, swir_albedo_cutoff, swir_aod_cutoff, max_process_time
 ):
     """

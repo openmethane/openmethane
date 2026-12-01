@@ -34,8 +34,7 @@ def check_grid(path, region_map) -> None:
     expected = (nlays, bcon_map.perimeter_size(ncols, nrows))
     if region_map.shape != expected:
         raise ValueError(
-            f"boundary map has shape (LAY, PERIM) = {region_map.shape}, but {path} "
-            f"needs {expected}"
+            f"boundary map has shape (LAY, PERIM) = {region_map.shape}, but {path} needs {expected}"
         )
 
 

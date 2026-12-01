@@ -104,7 +104,7 @@ def load_observations_from_file(
 
     found_filenames = sorted(glob.glob(str(filename)))
 
-    if not len(found_filenames):
+    if not found_filenames:
         raise FileNotFoundError(f"No valid observations files found matching {filename}")
 
     file_contents = fh.load_list(found_filenames[0])
@@ -241,7 +241,7 @@ class ObservationData(FourDVarData):
         return cls(res)
 
     @classmethod
-    def from_file(cls, filename: str | pathlib.Path):
+    def from_file(cls, filename: str | pathlib.Path):  # noqa: PLR0912, PLR0915
         """Create an ObservationData from a filename or globbed file path.
         input: user-defined
         output: ObservationData.

@@ -186,7 +186,7 @@ def test_021_validator_end_date_after_start_date_errors(
     cmaq_config_dict["start_date"] = start_date
     cmaq_config_dict["end_date"] = end_date
 
-    with pytest.raises(ValueError, match="End date must be after start date."):
+    with pytest.raises(ValueError, match=r"End date must be after start date\."):
         create_cmaq_config_object(cmaq_config_dict)
 
 

@@ -169,5 +169,6 @@ The `.pic.gz` files are gzipped Python pickles, readable via the corresponding
 
 ```python
 import openmethane.fourdvar.datadef as d
+
 obs = d.ObservationData.from_file("input/test_obs.pic.gz")
 ```

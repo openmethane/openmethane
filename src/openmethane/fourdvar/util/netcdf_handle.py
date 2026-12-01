@@ -138,13 +138,13 @@ def copy_compress(source, dest) -> None:
 
     notes: if dst already exists it is overwritten.
     """
-    global try_ncks
+    global try_ncks  # noqa: PLW0603
     copy_msg = f"copy {source} to {dest}."
     if try_ncks is True:
         copy_cmd = ["ncks", "-4", "-L4", "-O", source, dest]
         try:
             with open(os.devnull, "w") as DEVNULL:
-                statcode = subprocess.check_call(copy_cmd, stdout=DEVNULL, stderr=DEVNULL)
+                statcode = subprocess.check_call(copy_cmd, stdout=DEVNULL, stderr=DEVNULL)  # noqa: S603
         except (
             OSError,
             subprocess.CalledProcessError,
@@ -218,7 +218,7 @@ def match_attr(src1, src2, attrlist=None):
     return True
 
 
-def create(
+def create(  # noqa: PLR0913, PLR0917
     path: str | None = None,
     parent=None,
     name: str | None = None,

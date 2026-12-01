@@ -20,7 +20,6 @@ import openmethane.fourdvar.datadef as d
 import openmethane.fourdvar.user_driver as user
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import archive_defn
-
 from openmethane.fourdvar.util import archive_handle
 
 # If true restart_script uses last iteration in archive

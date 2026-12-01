@@ -66,8 +66,8 @@ print(json.dumps({"env": RecordingEnviron.reads, "files": opened}))
 
 @pytest.mark.parametrize("module", MODULES)
 def test_importing_the_module_reads_no_environment_or_files(module):
-    result = subprocess.run(
-        [sys.executable, "-B", "-c", CHECK_IMPORT, module],  # noqa: S603
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-B", "-c", CHECK_IMPORT, module],
         capture_output=True,
         text=True,
         check=True,
@@ -86,8 +86,8 @@ def test_the_check_reports_a_module_that_reads_environment_and_files(tmp_path):
         "pathlib.Path(__file__).with_name('settings.txt').read_text()\n"
     )
 
-    result = subprocess.run(
-        [sys.executable, "-B", "-c", CHECK_IMPORT, "reads_on_import"],  # noqa: S603
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-B", "-c", CHECK_IMPORT, "reads_on_import"],
         capture_output=True,
         text=True,
         check=True,

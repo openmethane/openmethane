@@ -246,7 +246,7 @@ class PhysicalAbstractData(FourDVarData):
         root.close()
 
     @classmethod
-    def from_file(cls, filename):
+    def from_file(cls, filename):  # noqa: PLR0912, PLR0915
         """Create a PhysicalData instance from a file.
         input: user-defined
         output: PhysicalData.

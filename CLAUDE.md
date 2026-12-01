@@ -28,8 +28,8 @@ docker run --rm -v "$PWD":/app -v /app/.venv openmethane \
   pytest -v tests/unit/wrf/test_config.py::test_reads_the_production_job_environment
 
 # Lint and format
-uv run ruff check .
-uv run ruff format .     # (or: make format)
+uv run ruff check --fix .
+uv run ruff format .
 
 # Regenerate regression test fixtures
 make test-regen

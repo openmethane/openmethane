@@ -12,7 +12,7 @@ from openmethane.cmaq_preprocess.utils import (
 )
 
 
-def prepare_template_bcon_files(
+def prepare_template_bcon_files(  # noqa: PLR0913, PLR0917
     date: datetime.date,
     domain: Domain,
     ctm_dir: pathlib.Path,
@@ -69,7 +69,7 @@ def prepare_template_bcon_files(
     )
 
 
-def prepare_template_icon_files(
+def prepare_template_icon_files(  # noqa: PLR0913, PLR0917
     date: datetime.date,
     domain: Domain,
     ctm_dir: pathlib.Path,
@@ -142,14 +142,14 @@ def _run(
     """
     out_data_path.parent.mkdir(parents=True, exist_ok=True)
 
-    stdout, stderr = run_command(
+    stdout, _stderr = run_command(
         run_script_path,
         env_overrides=environment,
         log_prefix=str(out_data_path.parent / log_prefix),
         verbose=True,
     )
 
-    if stdout.find(f"completed successfully") < 0:
+    if stdout.find("completed successfully") < 0:
         raise RuntimeError(f"failure in {run_script_path}")
 
     print("Compress the output file")

@@ -68,7 +68,7 @@ with nc.Dataset(met_cro_file, mode="r") as met_croNC:
     attrDict = {}
     for a in attrnames:
         val = met_croNC.getncattr(a)
-        if type(val) == unicodeType:
+        if type(val) is unicodeType:
             val = str(val)
             ##
         if a == "SDATE":
@@ -108,8 +108,8 @@ lens["TSTEP"] = 1
 
 with nc.Dataset(iconFile, "w") as output:
     outdims = dict()
-    for k in lens.keys():
-        outdims[k] = output.createDimension(k, lens[k])
+    for k, length in lens.items():
+        outdims[k] = output.createDimension(k, length)
     outvars = dict()
     outvars["TFLAG"] = output.createVariable(
         "TFLAG",
@@ -148,8 +148,8 @@ with nc.Dataset(iconFile, "w") as output:
 with nc.Dataset(bconFile, "w") as output:
     outdims = dict()
     lens["PERIM"] = 2 * (lens["ROW"] + 2) + 2 * lens["COL"]
-    for k in lens.keys():
-        outdims[k] = output.createDimension(k, lens[k])
+    for k, length in lens.items():
+        outdims[k] = output.createDimension(k, length)
     outvars = dict()
     outvars["TFLAG"] = output.createVariable(
         "TFLAG",

@@ -83,7 +83,7 @@ def load_bcon_map(save_path: str):
     return region_map, step_start, step_end, unc
 
 
-def make_prior(save_path: str, emis_template: str) -> None:
+def make_prior(save_path: str, emis_template: str) -> None:  # noqa: PLR0912, PLR0915
     """
     Create a dataset containing the initial assumption about emissions
 

@@ -80,7 +80,7 @@ def test_loads_the_geometry_of_the_domains_we_run(name, e_we, e_sn, ref_x, geog_
 
 
 def test_an_unknown_domain_names_the_known_ones():
-    with pytest.raises(GeometryError, match="No WRF geometry for domain 'nowhere'.*aust10km v1"):
+    with pytest.raises(GeometryError, match=r"No WRF geometry for domain 'nowhere'.*aust10km v1"):
         load_geometry("nowhere", "v1")
 
 

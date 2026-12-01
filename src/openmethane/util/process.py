@@ -21,7 +21,7 @@ TAIL_LINES = 20
 class ProgramFailed(RuntimeError):
     """An external program exited with an error, or without its success line."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         program: str,
         exit_code: int,
@@ -108,9 +108,9 @@ def run_program(
 
     logger.info(f"running {program} in {cwd}, logging to {log_path}")
     with log_path.open("wb") as log_file:
-        result = subprocess.run(
-            # Running the caller's program is the point of this function.
-            args,  # noqa: S603
+        # Running the caller's program is the point of this function.
+        result = subprocess.run(  # noqa: S603
+            args,
             cwd=cwd,
             env={**os.environ, **env} if env is not None else None,
             stdin=subprocess.DEVNULL,

@@ -13,8 +13,8 @@ def test_fixture_markers_reach_the_tests_using_them(root_dir):
     FIXTURE_MARKERS names fixtures defined elsewhere, so renaming one would
     quietly drop its markers: `-m "not network"` would then download FNL.
     """
-    collected = subprocess.run(
-        [sys.executable, "-m", "pytest", *COLLECT_ONLY, "-m", "network", WRF_TESTS],  # noqa: S603
+    collected = subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "pytest", *COLLECT_ONLY, "-m", "network", WRF_TESTS],
         cwd=root_dir,
         capture_output=True,
         text=True,

@@ -24,8 +24,8 @@ from netCDF4 import Dataset
 
 from openmethane.fourdvar.params import (
     cmaq_config,
-    template_defn,
     date_defn,
+    template_defn,
 )
 from openmethane.fourdvar.util import date_handle
 from openmethane.obs_preprocess.ray_trace import Grid
@@ -153,7 +153,7 @@ class ModelSpace:
         self.lat_bounds = (latCorners.min(), latCorners.max())
         self.lon_bounds = (lonCorners.min(), lonCorners.max())
 
-    def valid_coord(self, coord):
+    def valid_coord(self, coord):  # noqa: PLR0911
         """Return True if a coord is within the grid."""
         date, step, lay, row, col, spc = coord
         if not (self.sdate <= date <= self.edate):

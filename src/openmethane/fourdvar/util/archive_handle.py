@@ -43,8 +43,8 @@ def setup():
     (<experiment>-<YYYYMMDD>-<HHMMSS>, in UTC) and points the relative symlink
     <experiment>-latest at it. Existing archives are never moved or modified.
     """
-    global finished_setup
-    global archive_path
+    global finished_setup  # noqa: PLW0603
+    global archive_path  # noqa: PLW0603
     if finished_setup is True:
         logger.warning("archive setup called again. Ignoring")
         return None
@@ -72,8 +72,6 @@ def setup():
 
 
 def get_archive_path():
-    global archive_path
-    global finished_setup
     if finished_setup is False:
         setup()
     return archive_path

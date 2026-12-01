@@ -80,7 +80,7 @@ def compress_nc_file(filename: str | pathlib.Path, ppc: int | None = None) -> No
             raise RuntimeError("Argument ppc should be between 1 and 6...")
         else:
             ppcText = f"--ppc default={ppc}"
-            command_list = [command_list[0]] + ppcText.split(" ") + command_list[1:]
+            command_list = [command_list[0], *ppcText.split(" "), *command_list[1:]]
 
     stdout, stderr = run_command(command_list)
     if len(stderr) > 0 or len(stdout) > 0:
@@ -138,7 +138,7 @@ def replace_and_write(lines, outfile, substitutions, strict=True, makeExecutable
                 ## Lines[iline] = re.sub(token, replc, Lines[iline])
                 Lines[iline] = Lines[iline].replace(token, replc)
         elif strict:
-            raise ValueError("Token '%s' matches %i times..." % (token, nmatches))
+            raise ValueError(f"Token '{token}' matches {nmatches} times...")
     if os.path.exists(outfile):
         os.remove(outfile)
     f = open(outfile, "w")
@@ -151,7 +151,7 @@ def replace_and_write(lines, outfile, substitutions, strict=True, makeExecutable
 
 def run_command(
     command: pathlib.Path | str | list[pathlib.Path | str],
-    env_overrides: dict[str, str] = None,
+    env_overrides: dict[str, str] | None = None,
     log_prefix: str | None = None,
     verbose: bool = False,
 ) -> tuple[str, str]:
@@ -173,10 +173,11 @@ def run_command(
     if verbose:
         print(f"Running command: {command}")
 
-    p = subprocess.run(
+    p = subprocess.run(  # noqa: S603
         command,
         env=command_env,
         capture_output=True,
+        check=False,
     )
 
     stdout = p.stdout.decode()

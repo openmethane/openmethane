@@ -70,7 +70,7 @@ def get_background():
     input: None
     output: PhysicalData (prior estimate).
     """
-    global background
+    global background  # noqa: PLW0603
 
     if background is None:
         background = d.PhysicalData.from_file(input_defn.prior_file)
@@ -82,7 +82,7 @@ def get_observed():
     input: None
     output: ObservationData.
     """
-    global observed
+    global observed  # noqa: PLW0603
 
     if observed is None:
         observed = d.ObservationData.from_file(input_defn.obs_file)
@@ -95,7 +95,7 @@ def callback_func(current_vector):
     input: np.array
     output: None.
     """
-    global iter_num
+    global iter_num  # noqa: PLW0603
     iter_num += 1
     current_unknown = d.UnknownData(current_vector)
     current_physical = transform(current_unknown, d.PhysicalData)
