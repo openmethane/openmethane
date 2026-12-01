@@ -4,7 +4,7 @@ bcon_offset_bound: null
 bcon_remainder: spread
 bcon_segment_km: 1000.0
 bcon_step_days: 5.0
-bcon_unc: 0.02
+bcon_unc: 1.0e-09
 icon_offset_bound: null
 icon_unc: 0.05
 inc_icon: true

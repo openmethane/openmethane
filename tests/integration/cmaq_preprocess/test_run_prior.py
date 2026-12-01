@@ -26,6 +26,7 @@ def test_make_prior(daily_run_data, tmpdir, compare_dataset, emission_template):
     assert ds["bcon"].sizes == {"TSTEP": 1, "BCON": 16, "LAY": 32, "PERIM": 44}
     assert ds["bcon"].attrs["units"] == "ppm"
     assert (ds["bcon"]["CH4"] == 0).all()
-    assert np.allclose(ds["bcon"]["CH4_UNC"], 0.02)
+    # BCON_UNC's default holds the offsets at 0
+    assert np.allclose(ds["bcon"]["CH4_UNC"], 1e-9, rtol=1e-6, atol=0)
 
     compare_dataset(ds)

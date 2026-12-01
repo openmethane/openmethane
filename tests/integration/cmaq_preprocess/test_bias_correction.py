@@ -49,7 +49,8 @@ def test_shifts_icon_and_bcon_by_the_forward_runs_bias(
     (fwd,) = stub_programs()
     assert fwd["program"] == "ADJOINT_FWD"
     assert fwd["env"]["CREATE_CHK"] == "F"
-    assert fwd["env"]["INIT_GASC_1"] == str(icon)
+    assert fwd["env"]["INIT_GASC_1"] == str(store / "run-cmaq" / "icon" / "ICON.nc")
+    assert fwd["env"]["BNDY_GASC_1"] == str(store / "run-cmaq" / "bcon" / "BCON.20221207.nc")
 
     # Every value moves by the same amount, to float32 rounding of the
     # concentrations, about 1e-7 ppm

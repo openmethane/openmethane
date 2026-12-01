@@ -1,12 +1,12 @@
 CH4:
-  max: 1.91018
-  mean: 1.86716
-  min: 1.61755
+  max: 1.96618
+  mean: 1.8658
+  min: 1.61386
   nonfinite: 0
-  std: 0.0565528
+  std: 0.0566742
 TFLAG:
-  max: 0.0
-  mean: 0.0
+  max: 2022340.0
+  mean: 1047170.0
   min: 0.0
   nonfinite: 0
-  std: 0.0
+  std: 976425.0
