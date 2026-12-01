@@ -90,8 +90,8 @@ def test_makes_templates_from_one_forward_and_backward_run(
         assert force["CH4"].shape == (25, 32, 10, 10)
         assert (force["CH4"] == 0).all()
 
-    # The templates the daily run made, but for the times IOAPI records and
-    # the copy's HISTORY
+    # The templates the daily run made, but for the attributes that record
+    # when and how each file was written
     names = [
         "conc_template.nc",
         "force_template.nc",

@@ -34,11 +34,15 @@ from openmethane.fourdvar.params.input_defn import obs_file, prior_file
 def save_zero_forcing_run():
     """Copy the backward output make_template.py left, after checking its forcing was zero"""
     day = date_defn.start_date
+    destination = os.path.join(cmaq_config.cmaq_base, "zero-forcing")
+    if os.path.exists(destination):
+        sys.exit(
+            f"{destination} exists, so this run is recorded already. Make the daily run again."
+        )
     force = dt.replace_date(cmaq_config.force_file, day)
     with netCDF4.Dataset(force) as dataset:
         if dataset["CH4"][:].any():
             sys.exit(f"{force} isn't all zero. Run record_gradient.py after make_template.py.")
-    destination = os.path.join(cmaq_config.cmaq_base, "zero-forcing")
     os.makedirs(destination)
     for template in cmaq_config.wipeout_bwd_list:
         path = dt.replace_date(template, day)
