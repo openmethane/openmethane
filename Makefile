@@ -12,10 +12,6 @@ TEST_DIRS := tests
 install:  ## create virtual env and fetch project dependencies
 	uv sync
 
-.PHONY: format
-format:  ## format project source files according to ruff config
-	uv format
-
 .PHONY: clean
 clean:  ## remove generated temporary files
 	find data ! -path "data/tropomi*" -delete

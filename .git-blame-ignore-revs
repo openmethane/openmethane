@@ -1,3 +1,9 @@
 
 # ruff format . && ruff check --fix .
 86ce484334b32d56a63fea5bb8df745bdda94a8e
+# ruff 0.17: ruff format .
+125beb4bd34ca4e76e680cb5bd27149f306feda7
+# ruff 0.17: ruff check --fix .
+471e696d8afe620b489e285f5e1eef99cddf9ffa
+# ruff 0.17: ruff check --add-noqa for the existing structural findings
+8ee897299ea1d42d3bf5a0537d0c00d4659bb80b
