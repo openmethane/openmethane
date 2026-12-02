@@ -151,7 +151,8 @@ the observations' weights are indexed"""
 
 def _same_attribute(a, b) -> bool:
     a, b = np.asarray(a), np.asarray(b)
-    # IOAPI stores real attributes as float32, but a copy may hold them as float64
+    # MCIP's real attributes are float32 values widened to float64, CMAQ's are
+    # full float64, so the same grid differs in the last bits
     if np.issubdtype(a.dtype, np.floating) or np.issubdtype(b.dtype, np.floating):
         a, b = a.astype(np.float32), b.astype(np.float32)
     return a.shape == b.shape and bool(np.all(a == b))
