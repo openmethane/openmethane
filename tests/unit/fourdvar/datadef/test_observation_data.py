@@ -206,6 +206,24 @@ def test_observation_data_rejects_observations_from_another_grid(
         ObservationData.from_file(shifted)
 
 
+def test_load_observations_from_file_rejects_files_on_different_grids(tmp_path, daily_run_data):
+    domain, *observations = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    fh.save_list([dict(domain), *observations], tmp_path / "test_obs_2022-12-07.pic.gz")
+    # a later day processed on the same grid, one cell further east
+    shifted = dict(domain, XORIG=domain["XORIG"] + domain["XCELL"])
+    assert shifted["XORIG"] != domain["XORIG"]
+    fh.save_list([shifted], tmp_path / "test_obs_2022-12-08.pic.gz")
+
+    with pytest.raises(
+        ValueError, match=r"test_obs_2022-12-08\.pic\.gz has .*another grid.*'XORIG'"
+    ):
+        load_observations_from_file(
+            tmp_path / "test_obs_*.pic.gz",
+            start_date=datetime.date(2022, 12, 7),
+            end_date=datetime.date(2022, 12, 8),
+        )
+
+
 def test_observation_data_missing(daily_run_data, au_test_config):
     inp_file = daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz.missing"
     with pytest.raises(

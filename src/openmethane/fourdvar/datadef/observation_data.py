@@ -70,61 +70,6 @@ class ObservationCollection:
     observations: list[dict[str, Any]]
 
 
-def load_observations_from_file(
-    filename: str | pathlib.Path,
-    start_date: datetime.date,
-    end_date: datetime.date,
-) -> ObservationCollection:
-    """
-    Loads processed observation data from disk
-
-    Observations that occurred outside the start_date and end_date are dropped.
-
-    Parameters
-    ----------
-    filename
-        A filename to load the data from.
-
-        This can be a glob if more than one file is needed.
-    start_date
-        Date to start loading observations from (inclusive)
-    end_date
-        Date to stop loading observations from (inclusive)
-
-    Raises
-    ------
-    FileNotFoundError
-        No valid observations found
-
-    Returns
-    -------
-        A tuple where the first item is a description of the domain
-        and the second is a list of observations where each observation is a dictionary.
-    """
-
-    found_filenames = sorted(glob.glob(str(filename)))
-
-    if not found_filenames:
-        raise FileNotFoundError(f"No valid observations files found matching {filename}")
-
-    file_contents = fh.load_list(found_filenames[0])
-    domain = file_contents[0]
-
-    obs_list = [*file_contents[1:]]
-
-    for fname in found_filenames[1:]:
-        file_contents = fh.load_list(fname)
-        obs_list.extend(file_contents[1:])
-
-    # Drop observations outside the date range
-    obs_list = [o for o in obs_list if start_date <= o["time"].date() <= end_date]
-
-    domain["SDATE"] = np.int32(dt.replace_date("<YYYYMMDD>", start_date))
-    domain["EDATE"] = np.int32(dt.replace_date("<YYYYMMDD>", end_date))
-
-    return ObservationCollection(domain=domain, observations=obs_list)
-
-
 GRID_ATTRIBUTES = (
     "GDTYP",
     "P_ALP",
@@ -156,6 +101,79 @@ def _same_attribute(a, b) -> bool:
     if np.issubdtype(a.dtype, np.floating) or np.issubdtype(b.dtype, np.floating):
         a, b = a.astype(np.float32), b.astype(np.float32)
     return a.shape == b.shape and bool(np.all(a == b))
+
+
+def grid_differences(a: dict[str, Any], b: dict[str, Any]) -> dict[str, tuple]:
+    """The grid attributes that differ between two sets of attributes, with both values"""
+    return {
+        name: (a.get(name), b.get(name))
+        for name in GRID_ATTRIBUTES
+        if not _same_attribute(a.get(name), b.get(name))
+    }
+
+
+def load_observations_from_file(
+    filename: str | pathlib.Path,
+    start_date: datetime.date,
+    end_date: datetime.date,
+) -> ObservationCollection:
+    """
+    Loads processed observation data from disk
+
+    Observations that occurred outside the start_date and end_date are dropped.
+
+    Parameters
+    ----------
+    filename
+        A filename to load the data from.
+
+        This can be a glob if more than one file is needed.
+    start_date
+        Date to start loading observations from (inclusive)
+    end_date
+        Date to stop loading observations from (inclusive)
+
+    Raises
+    ------
+    FileNotFoundError
+        No valid observations found
+    ValueError
+        The files' observations are on different grids
+
+    Returns
+    -------
+        A tuple where the first item is a description of the domain
+        and the second is a list of observations where each observation is a dictionary.
+    """
+
+    found_filenames = sorted(glob.glob(str(filename)))
+
+    if not found_filenames:
+        raise FileNotFoundError(f"No valid observations files found matching {filename}")
+
+    file_contents = fh.load_list(found_filenames[0])
+    domain = file_contents[0]
+
+    obs_list = [*file_contents[1:]]
+
+    # Only the first file's domain is kept, so the others must share its grid
+    for fname in found_filenames[1:]:
+        file_contents = fh.load_list(fname)
+        differences = grid_differences(file_contents[0], domain)
+        if differences:
+            raise ValueError(
+                f"{fname} has observations on another grid than {found_filenames[0]}. "
+                f"Differences ({fname}, {found_filenames[0]}): {differences}"
+            )
+        obs_list.extend(file_contents[1:])
+
+    # Drop observations outside the date range
+    obs_list = [o for o in obs_list if start_date <= o["time"].date() <= end_date]
+
+    domain["SDATE"] = np.int32(dt.replace_date("<YYYYMMDD>", start_date))
+    domain["EDATE"] = np.int32(dt.replace_date("<YYYYMMDD>", end_date))
+
+    return ObservationCollection(domain=domain, observations=obs_list)
 
 
 class ObservationData(FourDVarData):
@@ -250,12 +268,7 @@ class ObservationData(FourDVarData):
         observations' weights index cells of the grid they were processed on,
         so on any other grid they would weight the wrong cells.
         """
-        model = ncf.get_all_attr(str(other_grid))
-        differences = {
-            name: (cls.grid_attr.get(name), model.get(name))
-            for name in GRID_ATTRIBUTES
-            if not _same_attribute(cls.grid_attr.get(name), model.get(name))
-        }
+        differences = grid_differences(cls.grid_attr, ncf.get_all_attr(str(other_grid)))
         if differences:
             raise ValueError(
                 f"The observations' grid isn't the model's in {other_grid}. "
