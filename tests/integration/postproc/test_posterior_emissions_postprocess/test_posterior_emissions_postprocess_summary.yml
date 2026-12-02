@@ -1,9 +1,9 @@
 ch4:
-  max: 7.74288e-09
-  mean: 3.80618e-10
-  min: 4.23897e-12
+  max: 8.21987e-09
+  mean: 3.90029e-10
+  min: 4.2392e-12
   nonfinite: 0
-  std: 1.18361e-09
+  std: 1.23927e-09
 prior_ch4:
   max: 8.11283e-09
   mean: 4.50296e-10

@@ -39,7 +39,7 @@ The suite has three kinds of test:
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
 bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
-workflows, whose WRF step must reproduce the `wrf` bundle exactly. So each
+workflows (with a second day, 2022-12-08, for the monthly run), whose WRF step must reproduce the `wrf` bundle exactly. So each
 stage's tests read what the stage before it writes. When a program, or the
 code that prepares its inputs, changes what a step writes, the bundles are made again
 (see [WRF test data](#wrf-test-data) and
@@ -158,7 +158,7 @@ changes.
 | Bundle | Fixture | Contents |
 | --- | --- | --- |
 | `wrf` | `wrf_data` | The WRF step's published output for au-test on 2022-12-07; see [WRF test data](#wrf-test-data) |
-| `daily_run` | `daily_run_data` | Inputs and outputs of the other steps of the daily and monthly workflows for the same day, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them; see [Daily run test data](#daily-run-test-data) |
+| `daily_run` | `daily_run_data` | Inputs and outputs of the other steps of the daily workflow for the same day and the next, and of the monthly workflow over both, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them; see [Daily run test data](#daily-run-test-data) |
 
 `au_test_config` points the configuration at the bundles: WRF output in
 `wrf`, everything else in `daily_run`.
@@ -254,10 +254,9 @@ namelists, against fixtures in `tests/unit/wrf/test_namelists/`, which
 
 ## Daily run test data
 
-The `daily_run` bundle is made from runs of the daily and monthly workflows
-for au-test on 2022-12-07, and a daily run for 2022-12-08 for its emissions
-record, which the multi-day post-processing test reads. It takes about 45
-minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
+The `daily_run` bundle is made from runs of the daily workflow for au-test on
+2022-12-07 and 2022-12-08, and of the monthly workflow over both days. It
+takes about 45 minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
 and `CDSAPI_KEY`) in `.env`, and about 8 GB of disk for the runs, plus 5 GB of
 FNL analyses unless they are linked from the WRF test's cache, `data/fnl`.
 
@@ -271,9 +270,11 @@ export DATA_ROOT=$PWD/data/e2e START_DATE=2022-12-07 END_DATE=2022-12-07 \
   OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.7.4
 mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
 bash scripts/docker-e2e-daily.sh
-bash scripts/docker-e2e-monthly.sh
 START_DATE=2022-12-08 END_DATE=2022-12-08 bash scripts/docker-e2e-daily.sh
+END_DATE=2022-12-08 bash scripts/docker-e2e-monthly.sh
 ```
+
+The monthly run reads both daily runs, so it runs last.
 
 Use the prior release you want the bundle made with. The prior downloads some
 inputs from government services; if one is down, its step fails, and a copy

@@ -38,22 +38,21 @@ def test_load_observations_from_file(daily_run_data, fname):
 
     assert isinstance(obs_0, dict)
     assert obs_0["qa_value"] == 1.0
-    # test_obs_2022-12-08.pic.gz predates the column averaging kernel operator
-    # and is kept in the old format; there is no TROPOMI test data for that day
-    # to regenerate it from. It doubles as coverage of the legacy read path.
     expected_keys = [
         "aerosol_aod_SWIR",
-        "alpha_scale",
+        "ch4_column_precision",
         "latitude_center",
         "latitude_corners",
         "lite_coord",
         "longitude_center",
         "longitude_corners",
-        "model_pweight",
+        "model_coverage",
         "model_vis",
         "obs_kernel",
+        "offset_term",
+        "prior_profile",
         "qa_value",
-        "ref_profile",
+        "sat_pressure_weight",
         "surface_albedo_SWIR",
         "time",
         "type",
@@ -140,9 +139,13 @@ def test_observation_data_retains_retrieval_precision(daily_run_data, au_test_co
 
 def test_observation_data_legacy_file_warns(daily_run_data, au_test_config, caplog):
     """A file written before the kernel was applied must be flagged loudly."""
+    # The legacy file predates the column averaging kernel operator. It can't
+    # be regenerated, so it is carried over from bundle to bundle
 
     with caplog.at_level(logging.WARNING):
-        obs = ObservationData.from_file(daily_run_data / "obs" / "test_obs_2022-12-08.pic.gz")
+        obs = ObservationData.from_file(
+            daily_run_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz"
+        )
 
     assert f"this is version {OBS_OPERATOR_VERSION}" in caplog.text
     assert "column averaging kernel" in caplog.text
@@ -152,7 +155,7 @@ def test_observation_data_legacy_file_warns(daily_run_data, au_test_config, capl
     assert all(offset == 0.0 for offset in obs.offset_term)
 
     legacy = load_observations_from_file(
-        daily_run_data / "obs" / "test_obs_2022-12-08.pic.gz",
+        daily_run_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz",
         start_date=datetime.date(2022, 12, 8),
         end_date=datetime.date(2022, 12, 8),
     )

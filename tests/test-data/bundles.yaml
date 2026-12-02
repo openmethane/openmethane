@@ -23,23 +23,27 @@ wrf:
       which changed no other output
 
 daily_run:
-  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261202.tar.gz
-  sha256: 573aee2f86e14f3d5c38c1918d567e2805dac036a33d2142f34c4aca70573a07
+  url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261203.tar.gz
+  sha256: 9c5c0cf7f9f0d4ddf2d1df6875381c19d6e4d4183e49b36a8dd0135a7d51f64a
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
-      scripts/docker-e2e-daily.sh, then tests/test-data/record_gradient.py in
-      that run, as in "Daily run test data" in docs/guides/testing.md. The
-      monthly run and the 2022-12-08 daily run are those that made
-      daily-test-data.20261201.2 at 239d496 (the code the workflows run
-      hasn't changed since); the EAC4 and forecasts CAMS cuts and the
-      2022-12-08 observations carried over from daily-test-data.20261128
-    commit: 417cad4
+      scripts/docker-e2e-daily.sh for 2022-12-07, then
+      tests/test-data/record_gradient.py in that run, and
+      scripts/docker-e2e-monthly.sh over 2022-12-07 to 2022-12-08, as in
+      "Daily run test data" in docs/guides/testing.md. The daily runs are
+      those that made daily-test-data.20261202: 2022-12-07 at 417cad4,
+      2022-12-08 at 239d496 (the code the daily workflow runs hasn't changed
+      since). The monthly run is new, at 6114bd3. The EAC4 and forecasts
+      CAMS cuts and the legacy 2022-12-08 observations carried over from
+      daily-test-data.20261128
+    commit: 6114bd3
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
-      END_DATE=2022-12-07 NCPUS=1 TZ=UTC LC_ALL=C
+      END_DATE=2022-12-07 (2022-12-08 for the monthly run) NCPUS=1 TZ=UTC
+      LC_ALL=C
     wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
     prior: >-
       openmethane-prior 1.7.4; NOPTA was down (502), so its wells and titles
       came from the 2026-05-25 snapshot the runs for daily-test-data.20261201
-      used
+      used, in every run

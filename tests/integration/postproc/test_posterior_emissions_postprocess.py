@@ -81,6 +81,9 @@ def _cell_area(emis_record: pathlib.Path) -> float:
 def test_posterior_emissions_postprocess(
     au_test_config, daily_run_data, compare_dataset, compare_summary, request
 ):
+    # The monthly run's period. Its multipliers have one step for the whole
+    # period, so they apply to a single day's record as they do to the mean
+    au_test_config(END_DATE="2022-12-08")
     posterior_multipliers = d.PhysicalData.from_file(
         daily_run_data / "fourdvar" / "posterior-multipliers.nc"
     )
@@ -144,6 +147,8 @@ def test_posterior_emissions_postprocess(
 def test_posterior_emissions_postprocess_multi_day(
     au_test_config, daily_run_data, compare_summary, request
 ):
+    # The monthly run's period
+    au_test_config(END_DATE="2022-12-08")
     posterior_multipliers = d.PhysicalData.from_file(
         daily_run_data / "fourdvar" / "posterior-multipliers.nc"
     )

@@ -40,8 +40,9 @@ URL = "https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.{stamp}.
 
 DOMAIN = "au-test"
 DAY = "2022-12-07"
-# Only this day's emissions record is kept, for the multi-day post-processing test
-RECORD_DAY = "2022-12-08"
+# The monthly run covers both days; of this day's daily run, only the inputs
+# the monthly run reads are kept
+SECOND_DAY = "2022-12-08"
 
 # Each TropOMI granule is cut to the scanlines crossing this box
 LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = 104, 162, -47, -6
@@ -125,8 +126,8 @@ def fetch_bundle(bundles: dict, name: str, cache: Path) -> Path:
 def collect(runs: Path, current: Path, bundle: Path):
     """Copy the runs' outputs, and the files the workflows don't make, into `bundle`."""
     daily = runs / "daily" / DOMAIN / "v1" / DAY
+    second_daily = runs / "daily" / DOMAIN / "v1" / SECOND_DAY
     monthly = runs / "monthly" / DOMAIN / "v1" / DAY
-    record_daily = runs / "daily" / DOMAIN / "v1" / RECORD_DAY
 
     copy(
         only(daily / "cams", "cams_inversion_v25r1_*.nc"),
@@ -138,29 +139,42 @@ def collect(runs: Path, current: Path, bundle: Path):
 
     for path in daily.glob("cmaq/template_*.nc"):
         copy(path, bundle / "cmaq" / path.name)
-    copy(daily / "cmaq" / DAY, bundle / "cmaq" / DAY)
+    for run, day in [(daily, DAY), (second_daily, SECOND_DAY)]:
+        copy(run / "cmaq" / day, bundle / "cmaq" / day)
+        copy(run / "mcip" / day, bundle / "mcip" / day)
+        copy(run / "input" / "test_obs.pic.gz", bundle / "obs" / f"test_obs_{day}.pic.gz")
 
     for name in ["input", "run-cmaq", "simulobs.pic.gz"]:
         copy(daily / name, bundle / "daily-run" / name)
+
+    # The monthly inversion's inputs: the prior and boundary map for the
+    # period, and ICON and BCON after bias correction, which corrects the
+    # monthly run's copies of the daily runs' files
+    copy(monthly / "input", bundle / "monthly-run" / "input")
+    for day in [DAY, SECOND_DAY]:
+        year, month, dom = day.split("-")
+        copy(
+            monthly / DOMAIN / "daily" / year / month / dom / "cmaq" / day,
+            bundle / "monthly-run" / "cmaq" / day,
+        )
+    posterior = monthly / "archive" / "openmethane-latest" / "posterior-multipliers.nc"
+    copy(posterior, bundle / "fourdvar" / posterior.name)
 
     domain = bundle / "domains" / DOMAIN / "v1"
     copy(daily / f"domain.{DOMAIN}.nc", domain / f"domain.{DOMAIN}.nc")
     copy(daily / "wrf" / DOMAIN / "geo_em.d01.nc", domain / "geo_em.d01.nc")
 
-    posterior = monthly / "archive" / "openmethane-latest" / "posterior-multipliers.nc"
-    copy(posterior, bundle / "fourdvar" / posterior.name)
-
-    copy(daily / "mcip", bundle / "mcip")
+    # The monthly run's templates are the daily runs', so one copy serves both
     copy(daily / "templates", bundle / "templates")
-    record = f"emis_record_{RECORD_DAY}.nc"
-    copy(record_daily / "templates" / "record" / record, bundle / "templates" / "record" / record)
+    record = f"emis_record_{SECOND_DAY}.nc"
+    copy(second_daily / "templates" / "record" / record, bundle / "templates" / "record" / record)
 
-    copy(daily / "input" / "test_obs.pic.gz", bundle / "obs" / f"test_obs_{DAY}.pic.gz")
     # Observations in an older format, for the legacy-format test
-    copy(
-        current / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
-        bundle / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
-    )
+    legacy = Path("obs", "legacy", f"test_obs_{SECOND_DAY}.pic.gz")
+    if not (current / legacy).exists():
+        # Bundles before daily-test-data.20261203 kept it in obs/
+        legacy = Path("obs", legacy.name)
+    copy(current / legacy, bundle / "obs" / "legacy" / legacy.name)
 
     copy(
         daily / "prior" / "outputs" / "prior-emissions.nc", bundle / "prior" / "prior-emissions.nc"
