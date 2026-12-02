@@ -19,10 +19,10 @@ NPERIM = bcon_map.perimeter_size(NCOLS, NROWS)
 
 
 @pytest.fixture
-def bcon_file(au_test_config, daily_run_data, tmp_path, monkeypatch):
+def bcon_file(au_test_config, openmethane_data, tmp_path, monkeypatch):
     """A copy of the test BCON with known values, used as the staged BCON."""
     path = tmp_path / "BCON.nc"
-    shutil.copy(daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
+    shutil.copy(openmethane_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc", path)
     monkeypatch.setattr(cmaq_config, "bcon_file", str(path))
     return path
 

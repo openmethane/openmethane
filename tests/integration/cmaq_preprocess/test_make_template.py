@@ -22,7 +22,7 @@ from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 
 def test_makes_templates_from_one_forward_and_backward_run(
-    au_test_config, stub_programs, tmp_path, root_dir, daily_run_data
+    au_test_config, stub_programs, tmp_path, root_dir, openmethane_data
 ):
     store = tmp_path / "store"
     output = store / "run-cmaq" / "output"
@@ -31,7 +31,7 @@ def test_makes_templates_from_one_forward_and_backward_run(
     templates = tmp_path / "templates"
     (templates / "record").mkdir(parents=True)
     shutil.copy(
-        daily_run_data / "templates" / "record" / "emis_record_2022-12-07.nc",
+        openmethane_data / "templates" / "record" / "emis_record_2022-12-07.nc",
         templates / "record",
     )
     au_test_config(TEMPLATE_DIR=templates)
@@ -55,7 +55,7 @@ def test_makes_templates_from_one_forward_and_backward_run(
     # BCON, with the day's emissions copied from the template, and writes the
     # checkpoints the backward run replays. Each stub writes its output where
     # its environment says, so CONC was written here.
-    mcip_day = daily_run_data / "mcip" / "2022-12-07" / "d01"
+    mcip_day = openmethane_data / "mcip" / "2022-12-07" / "d01"
     run_icon = store / "run-cmaq" / "icon" / "ICON.nc"
     run_bcon = store / "run-cmaq" / "bcon" / "BCON.20221207.nc"
     assert fwd["env"]["CTM_STDATE"] == "2022341"
@@ -79,7 +79,7 @@ def test_makes_templates_from_one_forward_and_backward_run(
 
     # The templates hold the runs' output, compressed, and forcing of zero.
     # The backward run's output is that of the daily run's zero-forcing run.
-    recorded = daily_run_data / "daily-run" / "run-cmaq"
+    recorded = openmethane_data / "daily-run" / "run-cmaq"
     for template, run_output in (
         ("conc_template.nc", recorded / "output" / "CONC.20221207.nc"),
         ("sense_conc_template.nc", recorded / "zero-forcing" / "LGRID.bwd_CH4only.20221207.nc"),
@@ -102,7 +102,7 @@ def test_makes_templates_from_one_forward_and_backward_run(
     ]
     assert {
         name: compare_netcdf(
-            templates / name, daily_run_data / "templates" / name, IOAPI_ATTRIBUTES_IGNORED
+            templates / name, openmethane_data / "templates" / name, IOAPI_ATTRIBUTES_IGNORED
         )
         for name in names
     } == {name: [] for name in names}, "templates differ from the daily run's"

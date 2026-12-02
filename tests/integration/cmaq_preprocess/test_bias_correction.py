@@ -1,6 +1,6 @@
 """
 Stage test of the monthly run's bias correction, `bias_correct_cams.py`, with
-stub programs in place of the adjoint, on the `daily_run` bundle's prior,
+stub programs in place of the adjoint, on the `openmethane` bundle's prior,
 observations and ICON and BCON.
 
 The corrected ICON and BCON are the monthly inversion's input, which no
@@ -29,20 +29,20 @@ PPM_TO_PPB = 1e3
 
 
 def test_shifts_icon_and_bcon_by_the_forward_runs_bias(
-    au_test_config, stub_programs, tmp_path, root_dir, daily_run_data
+    au_test_config, stub_programs, tmp_path, root_dir, openmethane_data
 ):
     store = tmp_path / "store"
     (store / "input").mkdir(parents=True)
-    shutil.copy(daily_run_data / "daily-run" / "input" / "prior.nc", store / "input")
+    shutil.copy(openmethane_data / "daily-run" / "input" / "prior.nc", store / "input")
     # make_template.py, which runs first, leaves this folder behind
     (store / "run-cmaq" / "emissions").mkdir(parents=True)
     # Copied, because bias correction edits them in place
-    inputs = daily_run_data / "cmaq" / "2022-12-07" / "d01"
+    inputs = openmethane_data / "cmaq" / "2022-12-07" / "d01"
     day = tmp_path / "cmaq" / "2022-12-07" / "d01"
     shutil.copytree(inputs, day)
     icon = day / "ICON.d01.au-test_v1.CH4only.nc"
     bcon = day / "BCON.d01.au-test_v1.CH4only.nc"
-    obs_file = daily_run_data / "daily-run" / "input" / "test_obs.pic.gz"
+    obs_file = openmethane_data / "daily-run" / "input" / "test_obs.pic.gz"
     au_test_config(
         CTM_DIR=tmp_path / "cmaq",
         ICON_FILE=tmp_path / "cmaq" / "<YYYY-MM-DD>" / "d01" / icon.name,
@@ -53,7 +53,7 @@ def test_shifts_icon_and_bcon_by_the_forward_runs_bias(
     # minus the mean simulated one, as a concentration: the operator's weights
     # don't sum to exactly 1, so a shift of 1 ppm moves a column by their sum
     observed = load_list(obs_file)[1:]
-    simulated = load_list(daily_run_data / "daily-run" / "simulobs.pic.gz")[1:]
+    simulated = load_list(openmethane_data / "daily-run" / "simulobs.pic.gz")[1:]
     weight_sum = float(np.mean([sum(obs["weight_grid"].values()) for obs in observed]))
     bias = (
         float(np.mean(np.array([obs["value"] for obs in observed])))

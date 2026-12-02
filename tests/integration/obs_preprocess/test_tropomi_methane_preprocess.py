@@ -79,15 +79,15 @@ def clean(value):
     return value
 
 
-def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, compare_summary):
-    recorded = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+def test_preprocess(tmp_path, openmethane_data, au_test_config, data_regression, compare_summary):
+    recorded = load_list(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
     output_file = tmp_path / "out" / "obs.pic.gz"
 
     result = CliRunner().invoke(
         tropomi_methane_preprocess.run_tropomi_preprocess,
         [
             "--source",
-            str(daily_run_data / "tropomi" / "2022-12-07" / "*.nc"),
+            str(openmethane_data / "tropomi" / "2022-12-07" / "*.nc"),
             "--output-file",
             str(output_file),
         ],
@@ -101,7 +101,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
 
     # The domain copies the grid from MCIP's output
     with netCDF4.Dataset(
-        daily_run_data / "mcip" / "2022-12-07" / "d01" / "METCRO3D_au-test_v1"
+        openmethane_data / "mcip" / "2022-12-07" / "d01" / "METCRO3D_au-test_v1"
     ) as mcip:
         assert {name: np.asarray(domain[name]).tolist() for name in MCIP_ATTRIBUTES} == {
             name: np.asarray(mcip.getncattr(name)).tolist() for name in MCIP_ATTRIBUTES
@@ -116,7 +116,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
 
     # The fields copied from the granule, each checked against its sounding there.
     # Soundings are found by position, since an observation's index isn't kept
-    granule_file = next((daily_run_data / "tropomi" / "2022-12-07").glob("*.nc"))
+    granule_file = next((openmethane_data / "tropomi" / "2022-12-07").glob("*.nc"))
     with netCDF4.Dataset(granule_file) as granule:
         pixels = {
             field: np.ma.getdata(granule[path][0]).reshape(-1, *granule[path].shape[3:])
@@ -232,7 +232,7 @@ def test_preprocess(tmp_path, daily_run_data, au_test_config, data_regression, c
     )
 
 
-def test_preprocess_no_input_files(tmp_path, daily_run_data, au_test_config):
+def test_preprocess_no_input_files(tmp_path, openmethane_data, au_test_config):
     """A day with no TROPOMI granules must still produce a domain-metadata file.
 
     Downstream steps (ObservationData.from_file, the obs operator) read this

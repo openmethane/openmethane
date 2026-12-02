@@ -1,8 +1,8 @@
 """Run the adjoint forward and backward on the daily run's inputs, and check what it writes.
 
 A contract test: the structure checks say why reading the output would break,
-and the comparison with the `daily_run` recordings says whether they need
-regenerating (see "Daily run test data" in docs/guides/testing.md).
+and the comparison with the `openmethane` bundle's recordings says whether they need
+regenerating (see "Open Methane test data" in docs/guides/testing.md).
 """
 
 import os
@@ -31,14 +31,14 @@ short name, as the `cmaq_config` setting that names it
 
 @pytest.mark.adjoint
 def test_adjoint_run_matches_the_daily_run(
-    daily_run_adjoint_config, daily_run_data, compare_dataset, compare_summary, request
+    daily_run_adjoint_config, openmethane_data, compare_dataset, compare_summary, request
 ):
     day = date_defn.start_date
     test_outputs = {
         name: pathlib.Path(dt.replace_date(getattr(cmaq_config, setting), day))
         for name, setting in OUTPUTS.items()
     }
-    recorded_dir = daily_run_data / "daily-run" / "run-cmaq" / "output"
+    recorded_dir = openmethane_data / "daily-run" / "run-cmaq" / "output"
 
     cmaq_handle.run_fwd_single(day, is_first=True)
     # the forward run has to have written them for the CREATE_CHK test to mean anything
@@ -57,6 +57,9 @@ def test_adjoint_run_matches_the_daily_run(
         name: compare_netcdf(test_output, recorded_dir / test_output.name, IOAPI_ATTRIBUTES_IGNORED)
         for name, test_output in test_outputs.items()
     }
-    assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
-        f"{name}: {difference}" for name, found in differences.items() for difference in found
+    assert not any(differences.values()), (
+        "differs from the openmethane bundle's recordings:\n"
+        + "\n".join(
+            f"{name}: {difference}" for name, found in differences.items() for difference in found
+        )
     )

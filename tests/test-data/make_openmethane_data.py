@@ -1,17 +1,17 @@
 """
-Make the `daily_run` test data bundle from daily and monthly workflow runs.
+Make the `openmethane` test data bundle from daily and monthly workflow runs.
 
-Run it after the workflow runs and `record_gradient.py` in "Daily run test
+Run it after the workflow runs and `record_gradient.py` in "Open Methane test
 data" in docs/guides/testing.md. It checks that the daily run's WRF output is
 the `wrf` bundle's, that its adjoint forcing isn't all zero and that the
 sensitivities of the zero-forcing backward run are, collects the
 runs' outputs, carries over from the current bundle the files the workflows
 don't make, and cuts the TropOMI granules to Australia. It
-packs the result as daily-test-data.<YYYYMMDD>.tar.gz beside the runs, points
-`daily_run` in bundles.yaml at it, and unpacks it into the test cache, so the
+packs the result as openmethane-test-data.<YYYYMMDD>.tar.gz beside the runs, points
+`openmethane` in bundles.yaml at it, and unpacks it into the test cache, so the
 tests use it before it's uploaded.
 
-    uv run python tests/test-data/make_daily_run.py
+    uv run python tests/test-data/make_openmethane_data.py
 """
 
 import argparse
@@ -36,8 +36,8 @@ from openmethane.wrf.compare import compare_runs
 TEST_DATA_DIR = Path(__file__).parent
 ROOT_DIR = TEST_DATA_DIR.parents[1]
 BUNDLES_FILE = TEST_DATA_DIR / "bundles.yaml"
-README = TEST_DATA_DIR / "daily-run-README.md"
-URL = "https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.{stamp}.tar.gz"
+README = TEST_DATA_DIR / "openmethane-README.md"
+URL = "https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.{stamp}.tar.gz"
 
 DOMAIN = "au-test"
 DAY = "2022-12-07"
@@ -79,7 +79,7 @@ def main():
 
     bundles = yaml.safe_load(BUNDLES_FILE.read_text())
     wrf = fetch_bundle(bundles, "wrf", args.test_cache)
-    current = fetch_bundle(bundles, "daily_run", args.test_cache)
+    current = fetch_bundle(bundles, "openmethane", args.test_cache)
 
     daily = args.runs / "daily" / DOMAIN / "v1" / DAY
     differences = compare_runs(daily / "wrf" / DOMAIN, wrf / DOMAIN)
@@ -108,7 +108,7 @@ def main():
         if differences:
             sys.exit(f"The monthly run's copy of the {day} daily run differs: {differences}")
 
-    name = f"daily-test-data.{args.stamp}"
+    name = f"openmethane-test-data.{args.stamp}"
     bundle = args.runs / name
     if bundle.exists():
         shutil.rmtree(bundle)
@@ -120,12 +120,12 @@ def main():
     archive = args.runs / f"{name}.tar.gz"
     pack(bundle, archive)
     sha256 = hashlib.sha256(archive.read_bytes()).hexdigest()
-    install(archive, sha256, args.test_cache / "daily_run")
+    install(archive, sha256, args.test_cache / "openmethane")
     update_bundles_file(url, sha256)
 
     print(f"Packed {archive}\nSHA-256 {sha256}")
-    print(f"Unpacked it into {args.test_cache / 'daily_run'}")
-    print(f"Pointed daily_run in {BUNDLES_FILE} at {url}. Update its made_by by hand.")
+    print(f"Unpacked it into {args.test_cache / 'openmethane'}")
+    print(f"Pointed openmethane in {BUNDLES_FILE} at {url}. Update its made_by by hand.")
 
 
 def fetch_bundle(bundles: dict, name: str, cache: Path) -> Path:
@@ -282,7 +282,7 @@ def pack(folder: Path, archive: Path):
 
 
 def update_bundles_file(url: str, sha256: str):
-    head, entry, rest = BUNDLES_FILE.read_text().partition("\ndaily_run:\n")
+    head, entry, rest = BUNDLES_FILE.read_text().partition("\nopenmethane:\n")
     rest = re.sub(r"^  url: .*$", f"  url: {url}", rest, count=1, flags=re.MULTILINE)
     rest = re.sub(r"^  sha256: .*$", f"  sha256: {sha256}", rest, count=1, flags=re.MULTILINE)
     BUNDLES_FILE.write_text(head + entry + rest)

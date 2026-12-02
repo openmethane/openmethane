@@ -3,8 +3,8 @@
 The stage test checks the namelist and environment our code gives each
 program, using stub programs. The contract test runs the real programs: its
 structure checks say why the 4D-Var step would break, and the comparison with
-the `daily_run` recordings says whether they need regenerating (see "Daily run
-test data" in docs/guides/testing.md).
+the `openmethane` bundle's recordings says whether they need regenerating (see
+"Open Methane test data" in docs/guides/testing.md).
 """
 
 import os
@@ -48,7 +48,7 @@ def _get_filelisting(directory: Path):
 
 
 def test_gives_mcip_icon_and_bcon_their_inputs(
-    tmp_path, wrf_data, daily_run_data, au_test_config, stub_programs
+    tmp_path, wrf_data, openmethane_data, au_test_config, stub_programs
 ):
     cmaq_dir = tmp_path / "cmaq"
     mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
@@ -74,7 +74,7 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
     wrf_hours = re.findall(r"WRFOUT_d01_(\S+)Z\.nc", namelist)
     assert len(wrf_hours) == 25
     assert (wrf_hours[0], wrf_hours[-1]) == ("2022-12-07T0000", "2022-12-08T0000")
-    assert f'file_ter   = "{daily_run_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
+    assert f'file_ter   = "{openmethane_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
     assert 'mcip_start = "2022-12-07-00:00:00.0000"' in namelist
     assert 'mcip_end   = "2022-12-08-00:00:00.0000"' in namelist
     assert re.search(r"btrim\s*=\s*1\n", namelist)
@@ -113,7 +113,7 @@ def test_setup_for_cmaq(
     compare_dataset,
     compare_summary,
     au_test_config,
-    daily_run_data,
+    openmethane_data,
 ):
     cmaq_dir = Path(tmpdir / "cmaq")
     mcip_dir = Path(tmpdir / "mcip")
@@ -152,7 +152,7 @@ def test_setup_for_cmaq(
         (mcip_run_dir / "namelist.mcip")
         .read_text()
         .replace(str(tmpdir), "<tmpdir>")
-        .replace(str(daily_run_data), "<daily_run_data>")
+        .replace(str(openmethane_data), "<openmethane_data>")
         .replace(str(root_dir), "<root_dir>")
     )
     file_regression.check(
@@ -177,10 +177,10 @@ def test_setup_for_cmaq(
     # Values, summarised for review, then exactly against the recordings
     # each output as a short name, the file this test wrote, and its recording
     output_files = [
-        (name, mcip_dir / path, daily_run_data / "mcip" / path)
+        (name, mcip_dir / path, openmethane_data / "mcip" / path)
         for name, path in MCIP_OUTPUTS.items()
     ] + [
-        (name, cmaq_dir / path, daily_run_data / "cmaq" / path)
+        (name, cmaq_dir / path, openmethane_data / "cmaq" / path)
         for name, path in CMAQ_OUTPUTS.items()
     ]
     compare_summary(
@@ -193,6 +193,9 @@ def test_setup_for_cmaq(
         name: compare_netcdf(test_output, recorded_output, IOAPI_ATTRIBUTES_IGNORED)
         for name, test_output, recorded_output in output_files
     }
-    assert not any(differences.values()), "differs from the daily_run recordings:\n" + "\n".join(
-        f"{name}: {difference}" for name, found in differences.items() for difference in found
+    assert not any(differences.values()), (
+        "differs from the openmethane bundle's recordings:\n"
+        + "\n".join(
+            f"{name}: {difference}" for name, found in differences.items() for difference in found
+        )
     )

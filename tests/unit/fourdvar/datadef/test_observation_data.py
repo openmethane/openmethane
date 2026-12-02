@@ -23,9 +23,9 @@ from openmethane.obs_preprocess.obsESA_defn import (
     "fname",
     ["test_obs_2022-12-08.pic.gz", "test_obs_2022-*-08.*", "test_obs_2022-*"],
 )
-def test_load_observations_from_file(daily_run_data, fname):
+def test_load_observations_from_file(openmethane_data, fname):
     obs = load_observations_from_file(
-        daily_run_data / "obs" / fname,
+        openmethane_data / "obs" / fname,
         start_date=datetime.date(2022, 12, 8),
         end_date=datetime.date(2022, 12, 8),
     )
@@ -63,9 +63,9 @@ def test_load_observations_from_file(daily_run_data, fname):
     assert sorted(obs_0.keys()) == expected_keys
 
 
-def test_load_observations_from_multiple_files(daily_run_data):
+def test_load_observations_from_multiple_files(openmethane_data):
     obs = load_observations_from_file(
-        daily_run_data / "obs" / "test_obs_2022-12-*.pic.gz",
+        openmethane_data / "obs" / "test_obs_2022-12-*.pic.gz",
         start_date=datetime.date(2022, 12, 7),
         end_date=datetime.date(2022, 12, 8),
     )
@@ -77,8 +77,8 @@ def test_load_observations_from_multiple_files(daily_run_data):
     assert len(obs.observations) == 238
 
 
-def test_observation_data(daily_run_data, au_test_config):
-    obs = ObservationData.from_file(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+def test_observation_data(openmethane_data, au_test_config):
+    obs = ObservationData.from_file(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
     obs.assert_params()
 
     assert obs.length == 165
@@ -86,10 +86,10 @@ def test_observation_data(daily_run_data, au_test_config):
     assert len(obs.weight_grid) == obs.length
 
 
-def test_observation_data_column_operator(daily_run_data, au_test_config):
+def test_observation_data_column_operator(openmethane_data, au_test_config):
     """The stored weights and offset must describe the full column operator."""
 
-    obs = ObservationData.from_file(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    obs = ObservationData.from_file(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
 
     for i in range(obs.length):
         meta = obs.misc_meta[i]
@@ -120,10 +120,10 @@ def test_observation_data_column_operator(daily_run_data, au_test_config):
         assert np.all(coverage[1:] == pytest.approx(1.0))
 
 
-def test_observation_data_retains_retrieval_precision(daily_run_data, au_test_config):
+def test_observation_data_retains_retrieval_precision(openmethane_data, au_test_config):
     """The retrieval precision must survive into the loaded observations."""
 
-    obs = ObservationData.from_file(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    obs = ObservationData.from_file(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
 
     precision = [meta["ch4_column_precision"] for meta in obs.misc_meta]
     assert len(precision) == obs.length
@@ -137,14 +137,14 @@ def test_observation_data_retains_retrieval_precision(daily_run_data, au_test_co
         assert unc > value
 
 
-def test_observation_data_legacy_file_warns(daily_run_data, au_test_config, caplog):
+def test_observation_data_legacy_file_warns(openmethane_data, au_test_config, caplog):
     """A file written before the kernel was applied must be flagged loudly."""
     # The legacy file predates the column averaging kernel operator. It can't
     # be regenerated, so it is carried over from bundle to bundle
 
     with caplog.at_level(logging.WARNING):
         obs = ObservationData.from_file(
-            daily_run_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz"
+            openmethane_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz"
         )
 
     assert f"this is version {OBS_OPERATOR_VERSION}" in caplog.text
@@ -155,7 +155,7 @@ def test_observation_data_legacy_file_warns(daily_run_data, au_test_config, capl
     assert all(offset == 0.0 for offset in obs.offset_term)
 
     legacy = load_observations_from_file(
-        daily_run_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz",
+        openmethane_data / "obs" / "legacy" / "test_obs_2022-12-08.pic.gz",
         start_date=datetime.date(2022, 12, 8),
         end_date=datetime.date(2022, 12, 8),
     )
@@ -163,7 +163,7 @@ def test_observation_data_legacy_file_warns(daily_run_data, au_test_config, capl
 
 
 def test_observation_data_handles_a_day_with_no_observations(
-    tmp_path, daily_run_data, au_test_config
+    tmp_path, openmethane_data, au_test_config
 ):
     """A monthly run glob must tolerate a day with a metadata-only obs file.
 
@@ -175,7 +175,7 @@ def test_observation_data_handles_a_day_with_no_observations(
     them is empty.
     """
 
-    real_file = daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz"
+    real_file = openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz"
     domain, *_real_observations = load_list(real_file)
 
     # Both files need to live under one glob, as they would under a monthly
@@ -195,10 +195,10 @@ def test_observation_data_handles_a_day_with_no_observations(
 
 
 def test_observation_data_rejects_observations_from_another_grid(
-    tmp_path, daily_run_data, au_test_config
+    tmp_path, openmethane_data, au_test_config
 ):
-    domain, *observations = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
-    with netCDF4.Dataset(daily_run_data / "templates" / "conc_template.nc") as conc:
+    domain, *observations = load_list(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    with netCDF4.Dataset(openmethane_data / "templates" / "conc_template.nc") as conc:
         assert domain["XORIG"] == conc.getncattr("XORIG")
     # the same grid, one cell further east
     domain["XORIG"] += domain["XCELL"]
@@ -209,8 +209,8 @@ def test_observation_data_rejects_observations_from_another_grid(
         ObservationData.from_file(shifted)
 
 
-def test_load_observations_from_file_rejects_files_on_different_grids(tmp_path, daily_run_data):
-    domain, *observations = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+def test_load_observations_from_file_rejects_files_on_different_grids(tmp_path, openmethane_data):
+    domain, *observations = load_list(openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz")
     fh.save_list([dict(domain), *observations], tmp_path / "test_obs_2022-12-07.pic.gz")
     # a later day processed on the same grid, one cell further east
     shifted = dict(domain, XORIG=domain["XORIG"] + domain["XCELL"])
@@ -227,8 +227,8 @@ def test_load_observations_from_file_rejects_files_on_different_grids(tmp_path, 
         )
 
 
-def test_observation_data_missing(daily_run_data, au_test_config):
-    inp_file = daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz.missing"
+def test_observation_data_missing(openmethane_data, au_test_config):
+    inp_file = openmethane_data / "obs" / "test_obs_2022-12-07.pic.gz.missing"
     with pytest.raises(
         FileNotFoundError, match=f"No valid observations files found matching {inp_file}"
     ):

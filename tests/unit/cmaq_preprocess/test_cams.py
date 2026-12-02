@@ -20,7 +20,7 @@ from openmethane.cmaq_preprocess.cams_readers import CamsProfile, open_cams
 from openmethane.cmaq_preprocess.read_config_cmaq import Domain
 from openmethane.cmaq_preprocess.utils import get_distance_from_lat_lon_in_km
 
-# CAMS files in the daily_run test data (`daily_run_data`)
+# CAMS files in the openmethane test data (`openmethane_data`)
 INVERSION_FILE = pathlib.Path("cams", "cams_inversion_v25r1_2022-12-07.nc")
 EAC4_FILE = pathlib.Path("cams", "cams_eac4_methane_2022-12-07.nc")
 # The forecasts start in 2024, so this is 2024-12-07 relabelled to the date of the test
@@ -142,8 +142,8 @@ def test_nearest_points_beyond_a_cell_diagonal_of_the_grid_are_an_error():
         nearest_points(grid_lat, grid_lon, np.array([-29.5, -29.5]), np.array([140.5, 145.0]))
 
 
-def test_inversion_reader_returns_ppmv_and_pressure_for_each_level(daily_run_data):
-    with open_cams(daily_run_data / INVERSION_FILE, "inversion") as cams:
+def test_inversion_reader_returns_ppmv_and_pressure_for_each_level(openmethane_data):
+    with open_cams(openmethane_data / INVERSION_FILE, "inversion") as cams:
         profile = cams.profile(0)
         grid_shape = (len(cams.lat), len(cams.lon))
 
@@ -154,8 +154,8 @@ def test_inversion_reader_returns_ppmv_and_pressure_for_each_level(daily_run_dat
     assert np.all(np.diff(profile.pressure_pa[:, 0, 0]) < 0)
 
 
-def test_eac4_reader_returns_ppmv_and_pressure_for_each_level(daily_run_data):
-    with open_cams(daily_run_data / EAC4_FILE, "eac4") as cams:
+def test_eac4_reader_returns_ppmv_and_pressure_for_each_level(openmethane_data):
+    with open_cams(openmethane_data / EAC4_FILE, "eac4") as cams:
         profile = cams.profile(0)
         grid_shape = (len(cams.lat), len(cams.lon))
 
@@ -167,8 +167,8 @@ def test_eac4_reader_returns_ppmv_and_pressure_for_each_level(daily_run_data):
     assert np.all(np.diff(profile.pressure_pa[:, 0, 0]) < 0)
 
 
-def test_forecasts_reader_returns_ppmv_and_pressure_for_each_level(daily_run_data):
-    with open_cams(daily_run_data / FORECASTS_FILE, "forecasts") as cams:
+def test_forecasts_reader_returns_ppmv_and_pressure_for_each_level(openmethane_data):
+    with open_cams(openmethane_data / FORECASTS_FILE, "forecasts") as cams:
         profile = cams.profile(0)
         grid_shape = (len(cams.lat), len(cams.lon))
 
@@ -180,51 +180,51 @@ def test_forecasts_reader_returns_ppmv_and_pressure_for_each_level(daily_run_dat
     assert profile.pressure_pa[-1, 0, 0] == 5000.0
 
 
-def test_forecasts_reader_has_no_release(daily_run_data):
-    with open_cams(daily_run_data / FORECASTS_FILE, "forecasts") as cams:
+def test_forecasts_reader_has_no_release(openmethane_data):
+    with open_cams(openmethane_data / FORECASTS_FILE, "forecasts") as cams:
         assert cams.release is None
 
 
-def test_an_eac4_file_is_rejected_as_forecasts(daily_run_data):
+def test_an_eac4_file_is_rejected_as_forecasts(openmethane_data):
     with pytest.raises(ValueError, match=r"not a CAMS forecasts file.*ch4"):
-        open_cams(daily_run_data / EAC4_FILE, "forecasts")
+        open_cams(openmethane_data / EAC4_FILE, "forecasts")
 
 
-def test_inversion_reader_reports_the_release(daily_run_data):
-    with open_cams(daily_run_data / INVERSION_FILE, "inversion") as cams:
+def test_inversion_reader_reports_the_release(openmethane_data):
+    with open_cams(openmethane_data / INVERSION_FILE, "inversion") as cams:
         assert cams.release == "v25r1"
 
 
-def test_eac4_reader_has_no_release(daily_run_data):
-    with open_cams(daily_run_data / EAC4_FILE, "eac4") as cams:
+def test_eac4_reader_has_no_release(openmethane_data):
+    with open_cams(openmethane_data / EAC4_FILE, "eac4") as cams:
         assert cams.release is None
 
 
-def test_an_inversion_file_is_rejected_as_eac4(daily_run_data):
+def test_an_inversion_file_is_rejected_as_eac4(openmethane_data):
     with pytest.raises(ValueError, match=r"not a CAMS eac4 file.*ch4_c"):
-        open_cams(daily_run_data / INVERSION_FILE, "eac4")
+        open_cams(openmethane_data / INVERSION_FILE, "eac4")
 
 
-def test_an_eac4_file_is_rejected_as_inversion(daily_run_data):
+def test_an_eac4_file_is_rejected_as_inversion(openmethane_data):
     with pytest.raises(ValueError, match=r"not a CAMS inversion file.*CH4"):
-        open_cams(daily_run_data / EAC4_FILE, "inversion")
+        open_cams(openmethane_data / EAC4_FILE, "inversion")
 
 
-def test_coverage_error_names_the_dates_and_the_fallback(daily_run_data):
-    with open_cams(daily_run_data / INVERSION_FILE, "inversion") as cams:
+def test_coverage_error_names_the_dates_and_the_fallback(openmethane_data):
+    with open_cams(openmethane_data / INVERSION_FILE, "inversion") as cams:
         with pytest.raises(ValueError, match=r"2026-03-01.*CAMS_PRODUCT=forecasts"):
             cams.require_dates([datetime.date(2026, 3, 1)])
 
 
-def test_dates_inside_the_file_are_accepted(daily_run_data):
-    with open_cams(daily_run_data / INVERSION_FILE, "inversion") as cams:
+def test_dates_inside_the_file_are_accepted(openmethane_data):
+    with open_cams(openmethane_data / INVERSION_FILE, "inversion") as cams:
         cams.require_dates([datetime.date(2022, 12, 7)])
 
 
 @pytest.fixture
-def mcip_columns(daily_run_data):
+def mcip_columns(openmethane_data):
     """Sigma levels, model top and surface pressure of the tracked test MCIP columns"""
-    mcip_dir = daily_run_data / "mcip" / "2022-12-07" / "d01"
+    mcip_dir = openmethane_data / "mcip" / "2022-12-07" / "d01"
     with (
         netCDF4.Dataset(mcip_dir / "METCRO3D_au-test_v1") as met,
         netCDF4.Dataset(mcip_dir / "METCRO2D_au-test_v1") as surface,
@@ -240,10 +240,10 @@ def mcip_columns(daily_run_data):
     [("inversion", INVERSION_FILE), ("eac4", EAC4_FILE), ("forecasts", FORECASTS_FILE)],
 )
 def test_interpolation_preserves_the_pressure_weighted_column_mean(
-    product, path, mcip_columns, daily_run_data
+    product, path, mcip_columns, openmethane_data
 ):
     sigma, model_top, surface_pressure = mcip_columns
-    with open_cams(daily_run_data / path, product) as cams:
+    with open_cams(openmethane_data / path, product) as cams:
         profile = cams.profile(0)
         grid_shape = (len(cams.lat), len(cams.lon))
     # a distinct CAMS cell for each CMAQ column, so every CAMS column is exercised
@@ -287,16 +287,16 @@ def test_interpolation_preserves_the_pressure_weighted_column_mean(
     ],
 )
 def test_icon_and_bcon_are_filled_in_ppmv_and_record_the_product(
-    tmp_path, product, path, release, surface_ppmv, daily_run_data
+    tmp_path, product, path, release, surface_ppmv, openmethane_data
 ):
     interpolate_from_cams_to_cmaq_grid(
         dates=[datetime.date(2022, 12, 7)],
         domain=DOMAIN,
         mech="CH4only",
-        input_cams_file=daily_run_data / path,
-        template_icon_file=daily_run_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
-        template_bcon_file=daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
-        met_dir=daily_run_data / "mcip",
+        input_cams_file=openmethane_data / path,
+        template_icon_file=openmethane_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
+        template_bcon_file=openmethane_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
+        met_dir=openmethane_data / "mcip",
         ctm_dir=tmp_path,
         force_update=True,
         cams_product=product,
@@ -362,12 +362,16 @@ def test_index_at_or_before_warns_and_takes_the_first_time_when_all_are_later():
     assert index == 0
 
 
-def test_write_bcon_sets_the_time_axis_of_the_records(tmp_path, daily_run_data):
+def test_write_bcon_sets_the_time_axis_of_the_records(tmp_path, openmethane_data):
     times = hours(0, 6, 12, 18, 24)
     ch4 = np.arange(5 * 32 * 44, dtype=np.float32).reshape(5, 32, 44)
 
     write_bcon(
-        daily_run_data / BCON_TEMPLATE, tmp_path / "BCON.nc", times, {"CH4": ch4}, attrs={"A": "b"}
+        openmethane_data / BCON_TEMPLATE,
+        tmp_path / "BCON.nc",
+        times,
+        {"CH4": ch4},
+        attrs={"A": "b"},
     )
 
     with netCDF4.Dataset(tmp_path / "BCON.nc") as out:
@@ -382,19 +386,21 @@ def test_write_bcon_sets_the_time_axis_of_the_records(tmp_path, daily_run_data):
         assert out.NCOLS == 10
 
 
-def test_write_bcon_rejects_a_species_missing_from_the_template(tmp_path, daily_run_data):
+def test_write_bcon_rejects_a_species_missing_from_the_template(tmp_path, openmethane_data):
     ch4 = np.zeros((2, 32, 44), dtype=np.float32)
 
     with pytest.raises(ValueError, match="has no O3"):
-        write_bcon(daily_run_data / BCON_TEMPLATE, tmp_path / "BCON.nc", hours(0, 24), {"O3": ch4})
+        write_bcon(
+            openmethane_data / BCON_TEMPLATE, tmp_path / "BCON.nc", hours(0, 24), {"O3": ch4}
+        )
 
 
-def test_write_bcon_rejects_uneven_records(tmp_path, daily_run_data):
+def test_write_bcon_rejects_uneven_records(tmp_path, openmethane_data):
     ch4 = np.zeros((3, 32, 44), dtype=np.float32)
 
     with pytest.raises(ValueError, match="evenly spaced"):
         write_bcon(
-            daily_run_data / BCON_TEMPLATE, tmp_path / "BCON.nc", hours(0, 6, 24), {"CH4": ch4}
+            openmethane_data / BCON_TEMPLATE, tmp_path / "BCON.nc", hours(0, 6, 24), {"CH4": ch4}
         )
 
 
@@ -407,16 +413,16 @@ def test_write_bcon_rejects_uneven_records(tmp_path, daily_run_data):
     ],
 )
 def test_bcon_has_a_record_at_each_cams_time_of_the_day(
-    tmp_path, product, path, record_hours, daily_run_data
+    tmp_path, product, path, record_hours, openmethane_data
 ):
     interpolate_from_cams_to_cmaq_grid(
         dates=[datetime.date(2022, 12, 7)],
         domain=DOMAIN,
         mech="CH4only",
-        input_cams_file=daily_run_data / path,
-        template_icon_file=daily_run_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
-        template_bcon_file=daily_run_data / BCON_TEMPLATE,
-        met_dir=daily_run_data / "mcip",
+        input_cams_file=openmethane_data / path,
+        template_icon_file=openmethane_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
+        template_bcon_file=openmethane_data / BCON_TEMPLATE,
+        met_dir=openmethane_data / "mcip",
         ctm_dir=tmp_path,
         force_update=True,
         cams_product=product,
@@ -433,16 +439,16 @@ def test_bcon_has_a_record_at_each_cams_time_of_the_day(
     assert np.abs(np.diff(ch4, axis=0)).max() > 1e-3
 
 
-def test_dates_outside_the_file_fail_before_anything_is_written(tmp_path, daily_run_data):
+def test_dates_outside_the_file_fail_before_anything_is_written(tmp_path, openmethane_data):
     with pytest.raises(ValueError, match="CAMS_PRODUCT=forecasts"):
         interpolate_from_cams_to_cmaq_grid(
             dates=[datetime.date(2030, 1, 1)],
             domain=DOMAIN,
             mech="CH4only",
-            input_cams_file=daily_run_data / INVERSION_FILE,
-            template_icon_file=daily_run_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
-            template_bcon_file=daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
-            met_dir=daily_run_data / "mcip",
+            input_cams_file=openmethane_data / INVERSION_FILE,
+            template_icon_file=openmethane_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
+            template_bcon_file=openmethane_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
+            met_dir=openmethane_data / "mcip",
             ctm_dir=tmp_path,
             force_update=True,
             cams_product="inversion",

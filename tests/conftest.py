@@ -185,14 +185,14 @@ def wrf_data(pytestconfig) -> Path:
 
 
 @pytest.fixture(scope="session")
-def daily_run_data(pytestconfig) -> Path:
+def openmethane_data(pytestconfig) -> Path:
     """
     Inputs and outputs of each step of the daily and monthly workflows for
     au-test on 2022-12-07, downloaded on first use. Holds a folder per kind of
     data (`mcip/`, `obs/`, `templates/` and so on) and the domain files in
     `domains/au-test/v1/`.
     """
-    return _fetch_bundle("daily_run", pytestconfig.getoption("test_cache"))
+    return _fetch_bundle("openmethane", pytestconfig.getoption("test_cache"))
 
 
 def _clean_attrs(
@@ -330,10 +330,10 @@ def _reload_params():
 
 
 @pytest.fixture
-def au_test_config(monkeypatch, tmp_path, wrf_data, daily_run_data) -> Callable[..., None]:
+def au_test_config(monkeypatch, tmp_path, wrf_data, openmethane_data) -> Callable[..., None]:
     """
     Configuration for au-test v1 on 2022-12-07, reading inputs from the
-    `daily_run` bundle and WRF output from the `wrf` bundle, with
+    `openmethane` bundle and WRF output from the `wrf` bundle, with
     `STORE_PATH` in the test's temporary folder.
 
     Clears the rest of the environment, except what processes need to start,
@@ -341,7 +341,7 @@ def au_test_config(monkeypatch, tmp_path, wrf_data, daily_run_data) -> Callable[
     and reloads again, for example `au_test_config(END_DATE="2022-12-08")`;
     `None` unsets a variable.
     """
-    domain_dir = daily_run_data / "domains" / "au-test" / "v1"
+    domain_dir = openmethane_data / "domains" / "au-test" / "v1"
     variables = {
         "TARGET": NO_ENV_FILE_TARGET,
         "START_DATE": "2022-12-07",
@@ -351,18 +351,18 @@ def au_test_config(monkeypatch, tmp_path, wrf_data, daily_run_data) -> Callable[
         "DOMAIN_MCIP_SUFFIX": "au-test_v1",
         "BOUNDARY_TRIM": "1",
         "STORE_PATH": tmp_path / "store",
-        "TEMPLATE_DIR": daily_run_data / "templates",
-        "MET_DIR": daily_run_data / "mcip",
-        "CTM_DIR": daily_run_data / "cmaq",
+        "TEMPLATE_DIR": openmethane_data / "templates",
+        "MET_DIR": openmethane_data / "mcip",
+        "CTM_DIR": openmethane_data / "cmaq",
         "WRF_DIR": wrf_data / "au-test",
         "GEO_DIR": domain_dir,
         "DOMAIN_FILE": domain_dir / "domain.au-test.nc",
         "CAMS_PRODUCT": "inversion",
         "CAMS_INVERSION_VERSION": "v25r1",
-        "CAMS_FILE": daily_run_data / "cams" / "cams_inversion_v25r1_2022-12-07.nc",
-        "PRIOR_FILE": daily_run_data / "prior" / "prior-emissions.nc",
-        "ICON_FILE": daily_run_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
-        "BCON_FILE": daily_run_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
+        "CAMS_FILE": openmethane_data / "cams" / "cams_inversion_v25r1_2022-12-07.nc",
+        "PRIOR_FILE": openmethane_data / "prior" / "prior-emissions.nc",
+        "ICON_FILE": openmethane_data / "cmaq" / "template_icon_profile_CH4only_d01.nc",
+        "BCON_FILE": openmethane_data / "cmaq" / "template_bcon_profile_CH4only_d01.nc",
         "CMAQ_BIN": "/opt/cmaq/bin",
         "ADJOINT_FWD": "/opt/cmaq/bin/ADJOINT_FWD",
         "ADJOINT_BWD": "/opt/cmaq/bin/ADJOINT_BWD",
@@ -421,11 +421,11 @@ class StubCalls:
 
 
 @pytest.fixture
-def stub_programs(au_test_config, tmp_path, daily_run_data) -> StubCalls:
+def stub_programs(au_test_config, tmp_path, openmethane_data) -> StubCalls:
     """
     Stand-ins for MCIP, ICON, BCON and the adjoint, configured in place of the
     real programs through `CMAQ_BIN`, `ADJOINT_FWD` and `ADJOINT_BWD`. Each
-    logs how it was started and copies the `daily_run` bundle's recordings of
+    logs how it was started and copies the `openmethane` bundle's recordings of
     its output to where it was told to write (see tests/stub_program.py). The
     backward run replays make_template.py's zero-forcing backward run if its
     forcing is all zero.
@@ -447,7 +447,7 @@ def stub_programs(au_test_config, tmp_path, daily_run_data) -> StubCalls:
         ADJOINT_BWD=root / "adjoint" / "ADJOINT_BWD",
         NUM_PROC_COLS="1",
         NUM_PROC_ROWS="1",
-        STUB_RECORDINGS=daily_run_data,
+        STUB_RECORDINGS=openmethane_data,
         STUB_CALLS=calls,
     )
     return StubCalls(calls)

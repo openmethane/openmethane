@@ -1,12 +1,12 @@
-# Open Methane daily_run test data
+# Open Methane test data
 
 Inputs and outputs of each step of the daily workflow for the au-test v1
 domain on 2022-12-07, and of the monthly workflow for 2022-12-07 to 2022-12-08,
-read by the tests through the `daily_run_data` fixture.
+read by the tests through the `openmethane_data` fixture.
 
-Made by `tests/test-data/make_daily_run.py` in openmethane from runs of
+Made by `tests/test-data/make_openmethane_data.py` in openmethane from runs of
 `scripts/docker-e2e-daily.sh` and `scripts/docker-e2e-monthly.sh`, as in
-"Daily run test data" in `docs/guides/testing.md`. `made_by` in
+"Open Methane test data" in `docs/guides/testing.md`. `made_by` in
 `tests/test-data/bundles.yaml`, in the commit that names this bundle, says
 which commit and prior release made it. The daily run's WRF output was
 identical to the `wrf` test data bundle named there.

@@ -1,5 +1,5 @@
 """
-Stage test of `make_emis_template.py`, on the `daily_run` bundle's prior and
+Stage test of `make_emis_template.py`, on the `openmethane` bundle's prior and
 MCIP output. Its output is compared exactly with the bundle's emissions record,
 which the post-processing tests read.
 
@@ -58,11 +58,11 @@ def _comparable(value):
 
 
 def test_make_emissions_templates(
-    daily_run_data, tmp_path, compare_dataset, compare_summary, request
+    openmethane_data, tmp_path, compare_dataset, compare_summary, request
 ):
-    prior_file = daily_run_data / "prior" / "prior-emissions.nc"
-    metcro3d_file = daily_run_data / "mcip" / "2022-12-07" / "d01" / "METCRO3D_au-test_v1"
-    recorded = daily_run_data / "templates" / "record" / "emis_record_2022-12-07.nc"
+    prior_file = openmethane_data / "prior" / "prior-emissions.nc"
+    metcro3d_file = openmethane_data / "mcip" / "2022-12-07" / "d01" / "METCRO3D_au-test_v1"
+    recorded = openmethane_data / "templates" / "record" / "emis_record_2022-12-07.nc"
     output_dir = tmp_path / "templates"
 
     make_emissions_templates(

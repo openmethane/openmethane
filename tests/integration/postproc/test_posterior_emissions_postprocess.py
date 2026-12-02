@@ -15,7 +15,7 @@
 #
 """
 Stage tests of post-processing, on the monthly run's posterior multipliers and
-prior emissions and the daily runs' emissions records in the `daily_run` bundle. Nothing reads its
+prior emissions and the daily runs' emissions records in the `openmethane` bundle. Nothing reads its
 output in the bundle, so the summaries are what show its values changing.
 
 What post-processing copies from the prior file is compared with the prior
@@ -79,18 +79,18 @@ def _cell_area(emis_record: pathlib.Path) -> float:
 
 
 def test_posterior_emissions_postprocess(
-    au_test_config, daily_run_data, compare_dataset, compare_summary, request
+    au_test_config, openmethane_data, compare_dataset, compare_summary, request
 ):
     # The monthly run's period. Its multipliers have one step for the whole
     # period, so they apply to a single day's record as they do to the mean
     au_test_config(END_DATE="2022-12-08")
     posterior_multipliers = d.PhysicalData.from_file(
-        daily_run_data / "fourdvar" / "posterior-multipliers.nc"
+        openmethane_data / "fourdvar" / "posterior-multipliers.nc"
     )
     prior_emissions = xr.open_dataset(
-        daily_run_data / "monthly-run" / "prior" / "prior-emissions.nc"
+        openmethane_data / "monthly-run" / "prior" / "prior-emissions.nc"
     )
-    template_dir = daily_run_data / "templates"
+    template_dir = openmethane_data / "templates"
     emis_record = template_dir / "record" / "emis_record_2022-12-07.nc"
     prior_surface = _surface_daily_mean(emis_record)
     cell_area = _cell_area(emis_record)
@@ -146,17 +146,17 @@ def test_posterior_emissions_postprocess(
 
 
 def test_posterior_emissions_postprocess_multi_day(
-    au_test_config, daily_run_data, compare_summary, request
+    au_test_config, openmethane_data, compare_summary, request
 ):
     # The monthly run's period
     au_test_config(END_DATE="2022-12-08")
     posterior_multipliers = d.PhysicalData.from_file(
-        daily_run_data / "fourdvar" / "posterior-multipliers.nc"
+        openmethane_data / "fourdvar" / "posterior-multipliers.nc"
     )
     prior_emissions = xr.open_dataset(
-        daily_run_data / "monthly-run" / "prior" / "prior-emissions.nc"
+        openmethane_data / "monthly-run" / "prior" / "prior-emissions.nc"
     )
-    template_dir = daily_run_data / "templates"
+    template_dir = openmethane_data / "templates"
     emis_records = sorted((template_dir / "record").glob("emis_*.nc"))
     assert [path.name for path in emis_records] == [
         "emis_record_2022-12-07.nc",

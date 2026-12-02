@@ -1,6 +1,6 @@
 """
 calc_forcing writes the adjoint's forcing from the weighted residual of the
-observations, on the `daily_run` bundle's observations and the daily run's
+observations, on the `openmethane` bundle's observations and the daily run's
 simulated observations.
 
 The forcing is the adjoint contract test's other input, besides the emissions,
@@ -33,13 +33,13 @@ def by_sounding(observations):
 
 
 def test_calc_forcing_spreads_the_weighted_residual_over_each_light_path(
-    au_test_config, daily_run_data, monkeypatch, compare_summary
+    au_test_config, openmethane_data, monkeypatch, compare_summary
 ):
     au_test_config()
     # the file paths of the run are built once and kept
     monkeypatch.setattr(cmaq_io_files, "all_files", {})
     monkeypatch.setattr(cmaq_io_files, "firsttime", True)
-    recording = daily_run_data / "daily-run"
+    recording = openmethane_data / "daily-run"
     observed = ObservationData.from_file(recording / "input" / "test_obs.pic.gz")
     observations = load_list(recording / "input" / "test_obs.pic.gz")[1:]
     simulations = by_sounding(load_list(recording / "simulobs.pic.gz")[1:])
@@ -59,7 +59,7 @@ def test_calc_forcing_spreads_the_weighted_residual_over_each_light_path(
     # Each sounding adds its simulated minus observed value, over its
     # uncertainty squared, to the cells its light path crosses, in proportion
     # to their weights, in ppb per ppm
-    with netCDF4.Dataset(daily_run_data / "templates" / "force_template.nc") as nc:
+    with netCDF4.Dataset(openmethane_data / "templates" / "force_template.nc") as nc:
         expected = np.zeros(nc["CH4"].shape)
     for obs, simulated in zip(observations, simulated_values):
         weighted = (simulated - obs["value"]) / obs["uncertainty"] ** 2
