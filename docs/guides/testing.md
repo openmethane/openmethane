@@ -34,7 +34,7 @@ The suite has three kinds of test:
 | Kind | What runs | What it checks | Where |
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
-| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them | `tests/integration/` folders named for the stage |
+| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output: for our own stages, its values against its inputs, and the whole output against the bundle's recording of it that the next stage's tests read, exactly unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output | `tests/integration/` folders named for the stage |
 | Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
