@@ -6,8 +6,9 @@ and environment to the file `STUB_CALLS` names, as a line of JSON, then
 copies the recording of each file the program would write, from the
 `daily_run` bundle at `STUB_RECORDINGS`, to the path it was given, finding the
 recording by the file's name. It doesn't model the program: the output is the
-same whatever the inputs, except that the backward run replays a run with zero
-forcing when its forcing is all zero, as `make_template.py`'s is.
+same whatever the inputs, except that the backward run replays
+`make_template.py`'s zero-forcing backward run (see its docstring) when its
+forcing is all zero.
 """
 
 import json

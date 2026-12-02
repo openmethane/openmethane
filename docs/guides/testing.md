@@ -20,8 +20,8 @@ the program would, so the next step has files to read. The `stub_programs`
 fixture puts stubs for MCIP, ICON, BCON and the adjoint (`tests/stub_program.py`)
 in place of the real programs; they copy the program's recorded output from the
 `daily_run` bundle, whatever their inputs, except that the adjoint's backward
-run replays a run with zero forcing when its forcing is all zero, as
-`make_template.py`'s is. `tests/unit/wrf` has its own stubs
+run replays `make_template.py`'s zero-forcing backward run when its forcing is
+all zero. `tests/unit/wrf` has its own stubs
 for WRF and WPS, which write small made-up files. But a stub checks
 only what we expect, and we wrote those expectations, so it can't catch a
 wrong belief about the program: a variable it ignores or reads under another
@@ -280,8 +280,8 @@ inputs from government services; if one is down, its step fails, and a copy
 of the file in the run's `prior/inputs` folder is used instead of downloading
 it.
 
-The daily workflow runs the adjoint backward only with zero forcing, in
-`make_template.py`, so record one gradient evaluation at the prior in the
+The daily workflow runs the adjoint backward only in `make_template.py`'s
+zero-forcing backward run, so record one gradient evaluation at the prior in the
 2022-12-07 daily run, for the adjoint's contract test. It copies the
 zero-forcing backward run to `run-cmaq/zero-forcing/`, then replaces the rest
 of that run's `run-cmaq` folder:

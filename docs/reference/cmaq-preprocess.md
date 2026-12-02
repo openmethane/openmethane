@@ -116,17 +116,11 @@ Three scripts, skipped together with `SKIP_TEMPLATE_GENERATION`:
 
 **`make_emis_template.py`** creates the CMAQ emissions template from the prior.
 
-**`make_template.py`** creates the template files `fourdvar` uses to generate
-input files on each iteration. It:
-
-- copies an emissions template into the input directory
-- defines CMAQ filenames for the first day of the model run
-- prepares the CMAQ run directories
-- redefines `cmaq_config` values that depend on the template files
-- generates sample files by running **one day of CMAQ, forwards and backwards**
-- makes a forcing file with the same attributes as the concentration file, zeroed
-- creates templates for the concentration, forcing and sensitivity files
-- cleans up the files CMAQ created
+**`make_template.py`** runs **one day of CMAQ, forward and then backward with a
+forcing of zero**, and saves the output in `TEMPLATE_DIR` as the concentration,
+forcing and sensitivity templates. `fourdvar` creates CMAQ's input files from
+them and checks CMAQ's output against them; only their structure is used, not
+their values. The script's docstring says what reads each.
 
 Because it runs CMAQ, this step needs the adjoint binaries and takes real time.
 It also means a failure here may be a CMAQ configuration problem rather than a

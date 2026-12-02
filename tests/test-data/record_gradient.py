@@ -10,9 +10,10 @@ from the prior, without cleaning up, and leaves their files in
 `${STORE_PATH}/run-cmaq`. It repeats the daily run's forward run, which gives
 the same output.
 
-First it copies the backward run `make_template.py` left, with zero forcing,
-to `${STORE_PATH}/run-cmaq/zero-forcing`, since the gradient evaluation
-replaces it. The stub adjoint replays that copy when its forcing is all zero.
+First it copies `make_template.py`'s zero-forcing backward run (see its
+docstring) to `${STORE_PATH}/run-cmaq/zero-forcing`, since the gradient
+evaluation replaces it. The stub adjoint replays that copy when its forcing
+is all zero.
 
 Run it in the image after the daily workflow, with the daily run's
 configuration, as in "Daily run test data" in docs/guides/testing.md.

@@ -3,9 +3,10 @@
 A stage test, with stub programs in place of the adjoint. The script does its
 work when imported, so it runs as its own process, as in production.
 
-Its backward run has zero forcing, so the stub replays the daily run's
-recording of that run, and the templates are compared exactly with the
-bundle's, which 4D-Var and post-processing read.
+4D-Var uses only the templates' structure (see make_template.py's
+docstring). The stub replays the daily run's recording of make_template.py's
+zero-forcing backward run, so the stage gets the input it gets in production,
+and its templates are compared exactly with the ones the daily run made.
 """
 
 # Runs our own script with fixed arguments
