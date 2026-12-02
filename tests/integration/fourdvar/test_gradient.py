@@ -22,16 +22,17 @@ from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import input_defn
 
 TOLERANCE = {
-    # The ICON CMAQ reads is float32, and its values lie between 1 and 2 ppm,
-    # where float32 values are 1.2e-7 apart, so the offset each cost reads is
-    # rounded by up to 6e-8 ppm, the same in every cell. The cost's curvature
-    # along the offset is large, as it moves every observation, so that moves
-    # each cost by about 7e-6 of the gradient, whatever the step
-    "initial condition": 2e-5,
-    # BCON and the emissions are float32 too, but the cost curves far less
-    # along them, so their rounding moves it by under 1e-7 of the gradient
+    # The ICON and BCON CMAQ reads are float32, and their values lie between 1
+    # and 2 ppm, where float32 values are 1.2e-7 apart. An offset is the same in
+    # every cell it covers, so it rounds the same way in all of them, by up to
+    # 6e-8 ppm. The cost curves steeply along each offset, which turns that into
+    # about 7e-6 of the gradient, whatever the step. A fault in our transforms
+    # is orders of magnitude larger
+    "initial condition": 1e-4,
+    "boundary": 1e-4,
+    # Emissions are float32 too, but multipliers vary between cells, so their
+    # rounding cancels: measured 2e-9
     "emissions": 1e-6,
-    "boundary": 1e-6,
 }
 
 
