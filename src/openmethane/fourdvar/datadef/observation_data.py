@@ -125,6 +125,38 @@ def load_observations_from_file(
     return ObservationCollection(domain=domain, observations=obs_list)
 
 
+GRID_ATTRIBUTES = (
+    "GDTYP",
+    "P_ALP",
+    "P_BET",
+    "P_GAM",
+    "XCENT",
+    "YCENT",
+    "XORIG",
+    "YORIG",
+    "XCELL",
+    "YCELL",
+    "NCOLS",
+    "NROWS",
+    "NLAYS",
+    "VGTYP",
+    "VGTOP",
+    "VGLVLS",
+    "STIME",
+    "TSTEP",
+)
+"""The IOAPI attributes that define the model's grid and time step, on which
+the observations' weights are indexed"""
+
+
+def _same_attribute(a, b) -> bool:
+    a, b = np.asarray(a), np.asarray(b)
+    # IOAPI stores real attributes as float32, but a copy may hold them as float64
+    if np.issubdtype(a.dtype, np.floating) or np.issubdtype(b.dtype, np.floating):
+        a, b = a.astype(np.float32), b.astype(np.float32)
+    return a.shape == b.shape and bool(np.all(a == b))
+
+
 class ObservationData(FourDVarData):
     """application: vector of observations, observed or simulated
     Can be either 'full' or 'lite' file.
@@ -210,13 +242,24 @@ class ObservationData(FourDVarData):
         fh.save_list(archive_list, save_path)
 
     @classmethod
-    def check_grid(cls, other_grid: pathlib.Path | str):
-        """Check that griddata matches other.
-        input: string(path/to/conc.ncf) <OR> dict
-        output: Boolean.
+    def check_grid(cls, other_grid: pathlib.Path | str) -> None:
+        """Raise ValueError if the observations' grid isn't the one in `other_grid`
+
+        `other_grid` is a CMAQ file, such as the concentration template. The
+        observations' weights index cells of the grid they were processed on,
+        so on any other grid they would weight the wrong cells.
         """
-        attr_list = cls.grid_attr.keys()
-        return ncf.match_attr(cls.grid_attr, other_grid, attr_list)
+        model = ncf.get_all_attr(str(other_grid))
+        differences = {
+            name: (cls.grid_attr.get(name), model.get(name))
+            for name in GRID_ATTRIBUTES
+            if not _same_attribute(cls.grid_attr.get(name), model.get(name))
+        }
+        if differences:
+            raise ValueError(
+                f"The observations' grid isn't the model's in {other_grid}. "
+                f"Differences (observations, model): {differences}"
+            )
 
     @classmethod
     def error_weight(cls, res):
@@ -257,8 +300,7 @@ class ObservationData(FourDVarData):
             is_lite = obs.domain.pop("is_lite")
         else:
             is_lite = False
-        # popped so that it is not compared against the concentration file in
-        # check_grid, which only knows about grid attributes
+        # kept as operator_version, which archive writes back to the domain
         file_version = obs.domain.pop("obs_operator_version", 1)
         cls.operator_version = file_version
         if is_lite is False and file_version < OBS_OPERATOR_VERSION:
