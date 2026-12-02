@@ -16,10 +16,13 @@
 """
 Pert-pert test of the inversion against the real CMAQ adjoint, run by hand.
 
-Assumes the prior is true, simulates observations from it, perturbs both,
-and runs the minimiser from the perturbed prior towards the perturbed
+Meant to assume the prior is true, simulate observations from it, perturb
+both, and run the minimiser from the perturbed prior towards the perturbed
 observations, which should end near a cost of half the number of
-observations. Results go to the run's archive, under `pert_pert_test`.
+observations. As written, it doesn't: the prior's perturbation is multiplied
+by zero, the perturbed observations are discarded, and the observations it
+inverts are simulated from the unperturbed prior, so the minimiser starts at
+the optimum. Results go to the run's archive, under `pert_pert_test`.
 
 Run it in the image with a monthly run's configuration and its preprocessed
 inputs in `STORE_PATH`:
