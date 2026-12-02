@@ -2,6 +2,7 @@ import datetime
 import logging
 import shutil
 
+import netCDF4
 import numpy as np
 import pytest
 
@@ -188,6 +189,39 @@ def test_observation_data_handles_a_day_with_no_observations(
 
     # The empty day contributed nothing; the real day's observations are untouched.
     assert obs.length == 165
+
+
+def test_observation_data_rejects_observations_from_another_grid(
+    tmp_path, daily_run_data, au_test_config
+):
+    domain, *observations = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    with netCDF4.Dataset(daily_run_data / "templates" / "conc_template.nc") as conc:
+        assert domain["XORIG"] == conc.getncattr("XORIG")
+    # the same grid, one cell further east
+    domain["XORIG"] += domain["XCELL"]
+    shifted = tmp_path / "test_obs_shifted.pic.gz"
+    fh.save_list([domain, *observations], shifted)
+
+    with pytest.raises(ValueError, match=r"grid isn't the model's.*'XORIG'"):
+        ObservationData.from_file(shifted)
+
+
+def test_load_observations_from_file_rejects_files_on_different_grids(tmp_path, daily_run_data):
+    domain, *observations = load_list(daily_run_data / "obs" / "test_obs_2022-12-07.pic.gz")
+    fh.save_list([dict(domain), *observations], tmp_path / "test_obs_2022-12-07.pic.gz")
+    # a later day processed on the same grid, one cell further east
+    shifted = dict(domain, XORIG=domain["XORIG"] + domain["XCELL"])
+    assert shifted["XORIG"] != domain["XORIG"]
+    fh.save_list([shifted], tmp_path / "test_obs_2022-12-08.pic.gz")
+
+    with pytest.raises(
+        ValueError, match=r"test_obs_2022-12-08\.pic\.gz has .*another grid.*'XORIG'"
+    ):
+        load_observations_from_file(
+            tmp_path / "test_obs_*.pic.gz",
+            start_date=datetime.date(2022, 12, 7),
+            end_date=datetime.date(2022, 12, 8),
+        )
 
 
 def test_observation_data_missing(daily_run_data, au_test_config):

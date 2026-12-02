@@ -70,6 +70,48 @@ class ObservationCollection:
     observations: list[dict[str, Any]]
 
 
+GRID_ATTRIBUTES = (
+    "GDTYP",
+    "P_ALP",
+    "P_BET",
+    "P_GAM",
+    "XCENT",
+    "YCENT",
+    "XORIG",
+    "YORIG",
+    "XCELL",
+    "YCELL",
+    "NCOLS",
+    "NROWS",
+    "NLAYS",
+    "VGTYP",
+    "VGTOP",
+    "VGLVLS",
+    "STIME",
+    "TSTEP",
+)
+"""The IOAPI attributes that define the model's grid and time step, on which
+the observations' weights are indexed"""
+
+
+def _same_attribute(a, b) -> bool:
+    a, b = np.asarray(a), np.asarray(b)
+    # MCIP's real attributes are float32 values widened to float64, CMAQ's are
+    # full float64, so the same grid differs in the last bits
+    if np.issubdtype(a.dtype, np.floating) or np.issubdtype(b.dtype, np.floating):
+        a, b = a.astype(np.float32), b.astype(np.float32)
+    return a.shape == b.shape and bool(np.all(a == b))
+
+
+def grid_differences(a: dict[str, Any], b: dict[str, Any]) -> dict[str, tuple]:
+    """The grid attributes that differ between two sets of attributes, with both values"""
+    return {
+        name: (a.get(name), b.get(name))
+        for name in GRID_ATTRIBUTES
+        if not _same_attribute(a.get(name), b.get(name))
+    }
+
+
 def load_observations_from_file(
     filename: str | pathlib.Path,
     start_date: datetime.date,
@@ -95,6 +137,8 @@ def load_observations_from_file(
     ------
     FileNotFoundError
         No valid observations found
+    ValueError
+        The files' observations are on different grids
 
     Returns
     -------
@@ -112,8 +156,15 @@ def load_observations_from_file(
 
     obs_list = [*file_contents[1:]]
 
+    # Only the first file's domain is kept, so the others must share its grid
     for fname in found_filenames[1:]:
         file_contents = fh.load_list(fname)
+        differences = grid_differences(file_contents[0], domain)
+        if differences:
+            raise ValueError(
+                f"{fname} has observations on another grid than {found_filenames[0]}. "
+                f"Differences ({fname}, {found_filenames[0]}): {differences}"
+            )
         obs_list.extend(file_contents[1:])
 
     # Drop observations outside the date range
@@ -210,13 +261,19 @@ class ObservationData(FourDVarData):
         fh.save_list(archive_list, save_path)
 
     @classmethod
-    def check_grid(cls, other_grid: pathlib.Path | str):
-        """Check that griddata matches other.
-        input: string(path/to/conc.ncf) <OR> dict
-        output: Boolean.
+    def check_grid(cls, other_grid: pathlib.Path | str) -> None:
+        """Raise ValueError if the observations' grid isn't the one in `other_grid`
+
+        `other_grid` is a CMAQ file, such as the concentration template. The
+        observations' weights index cells of the grid they were processed on,
+        so on any other grid they would weight the wrong cells.
         """
-        attr_list = cls.grid_attr.keys()
-        return ncf.match_attr(cls.grid_attr, other_grid, attr_list)
+        differences = grid_differences(cls.grid_attr, ncf.get_all_attr(str(other_grid)))
+        if differences:
+            raise ValueError(
+                f"The observations' grid isn't the model's in {other_grid}. "
+                f"Differences (observations, model): {differences}"
+            )
 
     @classmethod
     def error_weight(cls, res):
@@ -257,8 +314,7 @@ class ObservationData(FourDVarData):
             is_lite = obs.domain.pop("is_lite")
         else:
             is_lite = False
-        # popped so that it is not compared against the concentration file in
-        # check_grid, which only knows about grid attributes
+        # kept as operator_version, which archive writes back to the domain
         file_version = obs.domain.pop("obs_operator_version", 1)
         cls.operator_version = file_version
         if is_lite is False and file_version < OBS_OPERATOR_VERSION:
