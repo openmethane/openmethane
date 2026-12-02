@@ -14,11 +14,13 @@ from openmethane.fourdvar.transfunc.prepare_model import prepare_model
 
 
 def test_prepare_model_adds_the_boundary_offsets_to_the_staged_bcon(
-    daily_run_prior, daily_run_data
+    daily_run_prior, openmethane_data
 ):
     day = date_defn.start_date
     run_bcon = pathlib.Path(dt.replace_date(cmaq_config.bcon_run_file, day))
-    staged_bcon = daily_run_data / "cmaq" / "2022-12-07" / "d01" / "BCON.d01.au-test_v1.CH4only.nc"
+    staged_bcon = (
+        openmethane_data / "cmaq" / "2022-12-07" / "d01" / "BCON.d01.au-test_v1.CH4only.nc"
+    )
     region_map = daily_run_prior.bcon_region_map
     # a different offset in every region of the single control step
     offsets = 0.001 * np.arange(1, daily_run_prior.bcon_region + 1, dtype=float)
@@ -42,11 +44,11 @@ def test_prepare_model_adds_the_boundary_offsets_to_the_staged_bcon(
 
 
 def test_prepare_model_scales_the_days_emissions_record_by_the_multipliers(
-    daily_run_prior, daily_run_data
+    daily_run_prior, openmethane_data
 ):
     day = date_defn.start_date
     run_emis = pathlib.Path(dt.replace_date(cmaq_config.emis_file, day))
-    record = daily_run_data / "templates" / "record" / "emis_record_2022-12-07.nc"
+    record = openmethane_data / "templates" / "record" / "emis_record_2022-12-07.nc"
     # a different multiplier in every cell of the single emissions day
     multipliers = np.linspace(0.5, 2.0, daily_run_prior.nrows * daily_run_prior.ncols)
     multipliers = multipliers.reshape(1, 1, daily_run_prior.nrows, daily_run_prior.ncols)

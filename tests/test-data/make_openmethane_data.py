@@ -1,21 +1,22 @@
 """
-Make the `daily_run` test data bundle from daily and monthly workflow runs.
+Make the `openmethane` test data bundle from daily and monthly workflow runs.
 
-Run it after the workflow runs and `record_gradient.py` in "Daily run test
+Run it after the workflow runs and `record_gradient.py` in "Open Methane test
 data" in docs/guides/testing.md. It checks that the daily run's WRF output is
 the `wrf` bundle's, that its adjoint forcing isn't all zero and that the
 sensitivities of the zero-forcing backward run are, collects the
 runs' outputs, carries over from the current bundle the files the workflows
 don't make, and cuts the TropOMI granules to Australia. It
-packs the result as daily-test-data.<YYYYMMDD>.tar.gz beside the runs, points
-`daily_run` in bundles.yaml at it, and unpacks it into the test cache, so the
+packs the result as openmethane-test-data.<YYYYMMDD>.tar.gz beside the runs, points
+`openmethane` in bundles.yaml at it, and unpacks it into the test cache, so the
 tests use it before it's uploaded.
 
-    uv run python tests/test-data/make_daily_run.py
+    uv run python tests/test-data/make_openmethane_data.py
 """
 
 import argparse
 import datetime
+import filecmp
 import gzip
 import hashlib
 import re
@@ -35,13 +36,14 @@ from openmethane.wrf.compare import compare_runs
 TEST_DATA_DIR = Path(__file__).parent
 ROOT_DIR = TEST_DATA_DIR.parents[1]
 BUNDLES_FILE = TEST_DATA_DIR / "bundles.yaml"
-README = TEST_DATA_DIR / "daily-run-README.md"
-URL = "https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.{stamp}.tar.gz"
+README = TEST_DATA_DIR / "openmethane-README.md"
+URL = "https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.{stamp}.tar.gz"
 
 DOMAIN = "au-test"
 DAY = "2022-12-07"
-# Only this day's emissions record is kept, for the multi-day post-processing test
-RECORD_DAY = "2022-12-08"
+# The monthly run covers both days; of this day's daily run, only the inputs
+# the monthly run reads are kept
+SECOND_DAY = "2022-12-08"
 
 # Each TropOMI granule is cut to the scanlines crossing this box
 LON_MIN, LON_MAX, LAT_MIN, LAT_MAX = 104, 162, -47, -6
@@ -77,7 +79,7 @@ def main():
 
     bundles = yaml.safe_load(BUNDLES_FILE.read_text())
     wrf = fetch_bundle(bundles, "wrf", args.test_cache)
-    current = fetch_bundle(bundles, "daily_run", args.test_cache)
+    current = fetch_bundle(bundles, "openmethane", args.test_cache)
 
     daily = args.runs / "daily" / DOMAIN / "v1" / DAY
     differences = compare_runs(daily / "wrf" / DOMAIN, wrf / DOMAIN)
@@ -98,7 +100,15 @@ def main():
             if dataset["CH4"][:].any():
                 sys.exit(f"{sensitivity} isn't all zero, though its forcing was.")
 
-    name = f"daily-test-data.{args.stamp}"
+    # The monthly run copies the daily runs at its start, so a daily run redone
+    # since would leave the bundle with inputs the posterior wasn't made from
+    monthly = args.runs / "monthly" / DOMAIN / "v1" / DAY
+    for day in [DAY, SECOND_DAY]:
+        differences = monthly_copy_differences(args.runs, monthly, day)
+        if differences:
+            sys.exit(f"The monthly run's copy of the {day} daily run differs: {differences}")
+
+    name = f"openmethane-test-data.{args.stamp}"
     bundle = args.runs / name
     if bundle.exists():
         shutil.rmtree(bundle)
@@ -110,12 +120,12 @@ def main():
     archive = args.runs / f"{name}.tar.gz"
     pack(bundle, archive)
     sha256 = hashlib.sha256(archive.read_bytes()).hexdigest()
-    install(archive, sha256, args.test_cache / "daily_run")
+    install(archive, sha256, args.test_cache / "openmethane")
     update_bundles_file(url, sha256)
 
     print(f"Packed {archive}\nSHA-256 {sha256}")
-    print(f"Unpacked it into {args.test_cache / 'daily_run'}")
-    print(f"Pointed daily_run in {BUNDLES_FILE} at {url}. Update its made_by by hand.")
+    print(f"Unpacked it into {args.test_cache / 'openmethane'}")
+    print(f"Pointed openmethane in {BUNDLES_FILE} at {url}. Update its made_by by hand.")
 
 
 def fetch_bundle(bundles: dict, name: str, cache: Path) -> Path:
@@ -125,8 +135,8 @@ def fetch_bundle(bundles: dict, name: str, cache: Path) -> Path:
 def collect(runs: Path, current: Path, bundle: Path):
     """Copy the runs' outputs, and the files the workflows don't make, into `bundle`."""
     daily = runs / "daily" / DOMAIN / "v1" / DAY
+    second_daily = runs / "daily" / DOMAIN / "v1" / SECOND_DAY
     monthly = runs / "monthly" / DOMAIN / "v1" / DAY
-    record_daily = runs / "daily" / DOMAIN / "v1" / RECORD_DAY
 
     copy(
         only(daily / "cams", "cams_inversion_v25r1_*.nc"),
@@ -138,33 +148,69 @@ def collect(runs: Path, current: Path, bundle: Path):
 
     for path in daily.glob("cmaq/template_*.nc"):
         copy(path, bundle / "cmaq" / path.name)
-    copy(daily / "cmaq" / DAY, bundle / "cmaq" / DAY)
+    for run, day in [(daily, DAY), (second_daily, SECOND_DAY)]:
+        copy(run / "cmaq" / day, bundle / "cmaq" / day)
+        copy(run / "mcip" / day, bundle / "mcip" / day)
+        copy(run / "input" / "test_obs.pic.gz", bundle / "obs" / f"test_obs_{day}.pic.gz")
 
     for name in ["input", "run-cmaq", "simulobs.pic.gz"]:
         copy(daily / name, bundle / "daily-run" / name)
+
+    # The monthly inversion's inputs: the prior and boundary map for the
+    # period, and ICON and BCON after bias correction, which corrects the
+    # monthly run's copies of the daily runs' files
+    copy(monthly / "input", bundle / "monthly-run" / "input")
+    # The prior for the period, which post-processing reads
+    copy(
+        monthly / "prior" / "outputs" / "prior-emissions.nc",
+        bundle / "monthly-run" / "prior" / "prior-emissions.nc",
+    )
+    for day in [DAY, SECOND_DAY]:
+        year, month, dom = day.split("-")
+        copy(
+            monthly / DOMAIN / "daily" / year / month / dom / "cmaq" / day,
+            bundle / "monthly-run" / "cmaq" / day,
+        )
+    posterior = monthly / "archive" / "openmethane-latest" / "posterior-multipliers.nc"
+    copy(posterior, bundle / "fourdvar" / posterior.name)
 
     domain = bundle / "domains" / DOMAIN / "v1"
     copy(daily / f"domain.{DOMAIN}.nc", domain / f"domain.{DOMAIN}.nc")
     copy(daily / "wrf" / DOMAIN / "geo_em.d01.nc", domain / "geo_em.d01.nc")
 
-    posterior = monthly / "archive" / "openmethane-latest" / "posterior-multipliers.nc"
-    copy(posterior, bundle / "fourdvar" / posterior.name)
-
-    copy(daily / "mcip", bundle / "mcip")
+    # The monthly run's templates are the daily runs', so one copy serves both
     copy(daily / "templates", bundle / "templates")
-    record = f"emis_record_{RECORD_DAY}.nc"
-    copy(record_daily / "templates" / "record" / record, bundle / "templates" / "record" / record)
+    record = f"emis_record_{SECOND_DAY}.nc"
+    copy(second_daily / "templates" / "record" / record, bundle / "templates" / "record" / record)
 
-    copy(daily / "input" / "test_obs.pic.gz", bundle / "obs" / f"test_obs_{DAY}.pic.gz")
     # Observations in an older format, for the legacy-format test
-    copy(
-        current / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
-        bundle / "obs" / f"test_obs_{RECORD_DAY}.pic.gz",
-    )
+    legacy = Path("obs", "legacy", f"test_obs_{SECOND_DAY}.pic.gz")
+    if not (current / legacy).exists():
+        # Bundles before daily-test-data.20261203 kept it in obs/
+        legacy = Path("obs", legacy.name)
+    copy(current / legacy, bundle / "obs" / "legacy" / legacy.name)
 
     copy(
         daily / "prior" / "outputs" / "prior-emissions.nc", bundle / "prior" / "prior-emissions.nc"
     )
+
+
+def monthly_copy_differences(runs: Path, monthly: Path, day: str) -> list[str]:
+    """Bundled files of a daily run that differ from the monthly run's copy of them."""
+    daily = runs / "daily" / DOMAIN / "v1" / day
+    year, month, dom = day.split("-")
+    copied = monthly / DOMAIN / "daily" / year / month / dom
+    paths = [
+        *(path.relative_to(daily) for path in (daily / "mcip").rglob("*") if path.is_file()),
+        Path("input", "test_obs.pic.gz"),
+        Path("templates", "record", f"emis_record_{day}.nc"),
+    ]
+    return [
+        str(path)
+        for path in paths
+        if not (copied / path).is_file()
+        or not filecmp.cmp(daily / path, copied / path, shallow=False)
+    ]
 
 
 def only(folder: Path, pattern: str) -> Path:
@@ -236,7 +282,7 @@ def pack(folder: Path, archive: Path):
 
 
 def update_bundles_file(url: str, sha256: str):
-    head, entry, rest = BUNDLES_FILE.read_text().partition("\ndaily_run:\n")
+    head, entry, rest = BUNDLES_FILE.read_text().partition("\nopenmethane:\n")
     rest = re.sub(r"^  url: .*$", f"  url: {url}", rest, count=1, flags=re.MULTILINE)
     rest = re.sub(r"^  sha256: .*$", f"  sha256: {sha256}", rest, count=1, flags=re.MULTILINE)
     BUNDLES_FILE.write_text(head + entry + rest)

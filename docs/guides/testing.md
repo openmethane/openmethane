@@ -19,7 +19,7 @@ environment it was started with, for the test to check, and writes the files
 the program would, so the next step has files to read. The `stub_programs`
 fixture puts stubs for MCIP, ICON, BCON and the adjoint (`tests/stub_program.py`)
 in place of the real programs; they copy the program's recorded output from the
-`daily_run` bundle, whatever their inputs, except that the adjoint's backward
+`openmethane` bundle, whatever their inputs, except that the adjoint's backward
 run replays `make_template.py`'s zero-forcing backward run when its forcing is
 all zero. `tests/unit/wrf` has its own stubs
 for WRF and WPS, which write small made-up files. But a stub checks
@@ -34,16 +34,18 @@ The suite has three kinds of test:
 | Kind | What runs | What it checks | Where |
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
-| Stage tests | One stage of a workflow on the `wrf` and `daily_run` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs | `tests/integration/` folders named for the stage |
+| Stage tests | One stage of a workflow on the `wrf` and `openmethane` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs | `tests/integration/` folders named for the stage |
 | Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
-bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
-workflows, whose WRF step must reproduce the `wrf` bundle exactly. So each
+bundle from `wrf run`, and the `openmethane` bundle from the daily workflow,
+whose WRF step must reproduce the `wrf` bundle exactly, and the monthly
+workflow over that day and the next. Of the 2022-12-08 daily run, only what
+the monthly run reads is kept. So each
 stage's tests read what the stage before it writes. When a program, or the
 code that prepares its inputs, changes what a step writes, the bundles are made again
 (see [WRF test data](#wrf-test-data) and
-[Daily run test data](#daily-run-test-data)).
+[Open Methane test data](#open-methane-test-data)).
 
 When adding a test:
 
@@ -158,24 +160,24 @@ changes.
 | Bundle | Fixture | Contents |
 | --- | --- | --- |
 | `wrf` | `wrf_data` | The WRF step's published output for au-test on 2022-12-07; see [WRF test data](#wrf-test-data) |
-| `daily_run` | `daily_run_data` | Inputs and outputs of the other steps of the daily and monthly workflows for the same day, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them; see [Daily run test data](#daily-run-test-data) |
+| `openmethane` | `openmethane_data` | Inputs and outputs of the other steps of the daily workflow for the same day and the next, and of the monthly workflow over both, a folder for each kind (`mcip/`, `obs/`, `templates/` and so on), and the au-test domain files. `README.md` inside lists them; see [Open Methane test data](#open-methane-test-data) |
 
 `au_test_config` points the configuration at the bundles: WRF output in
-`wrf`, everything else in `daily_run`.
+`wrf`, everything else in `openmethane`.
 
 A bundle is date-stamped, so changing it doesn't change what older commits
-fetch. To make `daily_run` again from fresh runs, follow
-[Daily run test data](#daily-run-test-data). For a small change, unpack the
+fetch. To make `openmethane` again from fresh runs, follow
+[Open Methane test data](#open-methane-test-data). For a small change, unpack the
 current bundle into a folder outside the repository, make the change, update
 its README, and pack it again:
 
 ```shell
-tar -C daily-test-data --sort=name --owner=0 --group=0 --numeric-owner \
-  -czf daily-test-data.$(date +%Y%m%d).tar.gz .
-sha256sum daily-test-data.$(date +%Y%m%d).tar.gz
+tar -C openmethane-test-data --sort=name --owner=0 --group=0 --numeric-owner \
+  -czf openmethane-test-data.$(date +%Y%m%d).tar.gz .
+sha256sum openmethane-test-data.$(date +%Y%m%d).tar.gz
 ```
 
-Upload it to `https://openmethane.s3.amazonaws.com/tests/daily/` beside the
+Upload it to `https://openmethane.s3.amazonaws.com/tests/openmethane/` beside the
 old one, and in the same change update its `url`, `sha256` and `made_by` in
 `tests/test-data/bundles.yaml`.
 
@@ -242,8 +244,8 @@ meant to change WRF's output needs a new bundle made from its own output, and
 review as a change of input meteorology. Make it with `wrf run` and the
 settings the test sets in its `wrf_environment` fixture, including `NCPUS=1`:
 the rank count changes WRF's output at rounding level. A new `wrf` bundle
-means making `daily_run` again from it (see
-[Daily run test data](#daily-run-test-data)), or MCIP's inputs and outputs in
+means making `openmethane` again from it (see
+[Open Methane test data](#open-methane-test-data)), or MCIP's inputs and outputs in
 the two bundles stop matching. The output of a failed
 test is kept under pytest's temporary folder, and in CI is uploaded as the
 `wrf-output` artifact.
@@ -252,12 +254,11 @@ The unit tests in `tests/unit/wrf/test_namelists.py` do the same for the
 namelists, against fixtures in `tests/unit/wrf/test_namelists/`, which
 `make test-regen` rewrites.
 
-## Daily run test data
+## Open Methane test data
 
-The `daily_run` bundle is made from runs of the daily and monthly workflows
-for au-test on 2022-12-07, and a daily run for 2022-12-08 for its emissions
-record, which the multi-day post-processing test reads. It takes about 45
-minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
+The `openmethane` bundle is made from runs of the daily workflow for au-test on
+2022-12-07 and 2022-12-08, and of the monthly workflow over both days. It
+takes about 45 minutes, most of it the prior and WRF. You need ADS credentials (`CDSAPI_URL`
 and `CDSAPI_KEY`) in `.env`, and about 8 GB of disk for the runs, plus 5 GB of
 FNL analyses unless they are linked from the WRF test's cache, `data/fnl`.
 
@@ -271,9 +272,11 @@ export DATA_ROOT=$PWD/data/e2e START_DATE=2022-12-07 END_DATE=2022-12-07 \
   OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.7.4
 mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
 bash scripts/docker-e2e-daily.sh
-bash scripts/docker-e2e-monthly.sh
 START_DATE=2022-12-08 END_DATE=2022-12-08 bash scripts/docker-e2e-daily.sh
+END_DATE=2022-12-08 bash scripts/docker-e2e-monthly.sh
 ```
+
+The monthly run reads both daily runs, so it runs last.
 
 Use the prior release you want the bundle made with. The prior downloads some
 inputs from government services; if one is down, its step fails, and a copy
@@ -295,7 +298,7 @@ docker run --rm --env-file "$DATA_ROOT/daily/au-test/v1/2022-12-07/.env" \
 Then make the bundle from the runs:
 
 ```shell
-uv run python tests/test-data/make_daily_run.py
+uv run python tests/test-data/make_openmethane_data.py
 ```
 
 It stops if a bundle with its date stamp (`--stamp`, today by default) is
@@ -304,9 +307,9 @@ its adjoint forcing is all zero, or if the zero-forcing backward run is
 missing or its sensitivities aren't all zero.
 It collects the runs' outputs, with the files the workflows don't make carried
 over from the current bundle, cuts the TropOMI granules to Australia, and adds
-`tests/test-data/daily-run-README.md` as the bundle's README. It writes
-`data/e2e/daily-test-data.<YYYYMMDD>.tar.gz`, unpacks it into the test cache
-and points `daily_run` in `tests/test-data/bundles.yaml` at it, so the tests
+`tests/test-data/openmethane-README.md` as the bundle's README. It writes
+`data/e2e/openmethane-test-data.<YYYYMMDD>.tar.gz`, unpacks it into the test cache
+and points `openmethane` in `tests/test-data/bundles.yaml` at it, so the tests
 use it before it's uploaded. Update `made_by` yourself, with the
 commit and the prior release, and anything else that differs from the steps
 here.

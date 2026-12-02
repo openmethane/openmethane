@@ -6,16 +6,16 @@ from xarray import open_dataset, open_datatree
 from openmethane.util.compare import GLOBAL_ATTRIBUTES_IGNORED, compare_netcdf
 
 
-def test_make_prior(daily_run_data, tmp_path, compare_dataset, au_test_config):
+def test_make_prior(openmethane_data, tmp_path, compare_dataset, au_test_config):
     # The daily run builds the boundary map from the day's BCON made from
     # CAMS, named by a dated template
-    dated = daily_run_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
+    dated = openmethane_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
     au_test_config(
         ICON_FILE=dated / "ICON.d01.au-test_v1.CH4only.nc",
         BCON_FILE=dated / "BCON.d01.au-test_v1.CH4only.nc",
     )
-    bcon_file = daily_run_data / "cmaq" / "2022-12-07" / "d01" / "BCON.d01.au-test_v1.CH4only.nc"
-    records = daily_run_data / "templates" / "record"
+    bcon_file = openmethane_data / "cmaq" / "2022-12-07" / "d01" / "BCON.d01.au-test_v1.CH4only.nc"
+    records = openmethane_data / "templates" / "record"
     # A subfolder, since tmp_path holds pytest-regressions' data folder
     prior_file = tmp_path / "input" / "prior.nc"
     map_file = tmp_path / "input" / "bcon_map.nc"
@@ -71,7 +71,7 @@ def test_make_prior(daily_run_data, tmp_path, compare_dataset, au_test_config):
     # Both files equal what the 4D-Var step reads in the daily run. The map
     # names the BCON it was built from, a path where the bundle was made,
     # checked against the configured one above.
-    recorded = daily_run_data / "daily-run" / "input"
+    recorded = openmethane_data / "daily-run" / "input"
     assert compare_netcdf(prior_file, recorded / "prior.nc") == []
     map_ignored = GLOBAL_ATTRIBUTES_IGNORED | {"bcon_file"}
     assert compare_netcdf(map_file, recorded / "bcon_map.nc", map_ignored) == []

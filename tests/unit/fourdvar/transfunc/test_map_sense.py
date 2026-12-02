@@ -1,4 +1,4 @@
-"""map_sense on the `daily_run` bundle's recorded gradient evaluation.
+"""map_sense on the `openmethane` bundle's recorded gradient evaluation.
 
 Checks that the gradient of each unknown is read from the right adjoint output:
 the boundary offsets from ADJ_LGRID_BC, and the initial condition offset from
@@ -19,7 +19,7 @@ from openmethane.fourdvar.transfunc.map_sense import map_sense
 
 
 def test_map_sense_reads_the_offsets_gradient_from_the_adjoint_output(
-    daily_run_prior, daily_run_data, monkeypatch
+    daily_run_prior, openmethane_data, monkeypatch
 ):
     # each day's unit conversion is cached from the previous configuration
     # (the transfunc package exports the function under the module's name)
@@ -27,7 +27,7 @@ def test_map_sense_reads_the_offsets_gradient_from_the_adjoint_output(
         sys.modules["openmethane.fourdvar.transfunc.map_sense"], "unit_convert_emis", None
     )
     day = date_defn.start_date
-    recorded = daily_run_data / "daily-run" / "run-cmaq"
+    recorded = openmethane_data / "daily-run" / "run-cmaq"
     for setting in ("conc_sense_file", "emis_sense_file", "bcon_sense_file"):
         path = pathlib.Path(dt.replace_date(getattr(cmaq_config, setting), day))
         path.parent.mkdir(parents=True, exist_ok=True)

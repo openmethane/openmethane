@@ -8,9 +8,9 @@ from openmethane.fourdvar.params import cmaq_config, date_defn
 
 
 @pytest.fixture
-def daily_run_adjoint_config(au_test_config, daily_run_data):
+def daily_run_adjoint_config(au_test_config, openmethane_data):
     """
-    Configure the adjoint as the daily run in the `daily_run` bundle ran it:
+    Configure the adjoint as the daily run in the `openmethane` bundle ran it:
     initial and boundary conditions made from CAMS, the run's emissions and
     forcing, and one process, since the process count changes CMAQ's output
     at rounding level. Its outputs go under `STORE_PATH`.
@@ -19,8 +19,8 @@ def daily_run_adjoint_config(au_test_config, daily_run_data):
     offsets added. The bundle's run is at the prior, where the offsets are 0, so
     these are its copies.
     """
-    cmaq = daily_run_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
-    run_cmaq = daily_run_data / "daily-run" / "run-cmaq"
+    cmaq = openmethane_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
+    run_cmaq = openmethane_data / "daily-run" / "run-cmaq"
     au_test_config(
         ICON_FILE=cmaq / "ICON.d01.au-test_v1.CH4only.nc",
         BCON_FILE=cmaq / "BCON.d01.au-test_v1.CH4only.nc",

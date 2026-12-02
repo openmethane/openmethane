@@ -1,6 +1,6 @@
 """
 Stage test of the forward run, `run_daily_step.py`, with stub programs in place
-of the adjoint, on the `daily_run` bundle's prior and observations.
+of the adjoint, on the `openmethane` bundle's prior and observations.
 
 The emissions it writes are the adjoint contract test's input, and are compared
 exactly with the bundle's recording of them. The simulated observations are
@@ -41,7 +41,7 @@ def by_sounding(observations):
 
 
 @pytest.fixture
-def store(au_test_config, stub_programs, tmp_path, daily_run_data):
+def store(au_test_config, stub_programs, tmp_path, openmethane_data):
     """
     The daily run's store before the daily step: the prior in multiplier space
     and the day's observations, with the stub adjoint configured
@@ -49,10 +49,10 @@ def store(au_test_config, stub_programs, tmp_path, daily_run_data):
     store = tmp_path / "store"
     (store / "input").mkdir(parents=True)
     for name in ("prior.nc", "test_obs.pic.gz"):
-        shutil.copy(daily_run_data / "daily-run" / "input" / name, store / "input")
+        shutil.copy(openmethane_data / "daily-run" / "input" / name, store / "input")
     # make_template.py, which runs first, leaves this folder behind
     (store / "run-cmaq" / "emissions").mkdir(parents=True)
-    day = daily_run_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
+    day = openmethane_data / "cmaq" / "<YYYY-MM-DD>" / "d01"
     au_test_config(
         ICON_FILE=day / "ICON.d01.au-test_v1.CH4only.nc",
         BCON_FILE=day / "BCON.d01.au-test_v1.CH4only.nc",
@@ -62,7 +62,7 @@ def store(au_test_config, stub_programs, tmp_path, daily_run_data):
 
 
 def test_runs_the_model_on_the_priors_emissions(
-    store, stub_programs, tmp_path, root_dir, daily_run_data
+    store, stub_programs, tmp_path, root_dir, openmethane_data
 ):
     # The prior's emission multipliers are all 1
     with netCDF4.Dataset(store / "input" / "prior.nc") as prior:
@@ -87,7 +87,7 @@ def test_runs_the_model_on_the_priors_emissions(
     run_bcon = store / "run-cmaq" / "bcon" / "BCON.20221207.nc"
     assert fwd["env"]["INIT_GASC_1"] == str(run_icon)
     assert fwd["env"]["BNDY_GASC_1"] == str(run_bcon)
-    staged = daily_run_data / "cmaq" / "2022-12-07" / "d01"
+    staged = openmethane_data / "cmaq" / "2022-12-07" / "d01"
     for run_file, staged_file in (
         (run_icon, staged / "ICON.d01.au-test_v1.CH4only.nc"),
         (run_bcon, staged / "BCON.d01.au-test_v1.CH4only.nc"),
@@ -98,18 +98,18 @@ def test_runs_the_model_on_the_priors_emissions(
 
     # The emissions are the day's record scaled by the multipliers, which at the
     # prior leave it unchanged, attributes included
-    record = daily_run_data / "templates" / "record" / "emis_record_2022-12-07.nc"
+    record = openmethane_data / "templates" / "record" / "emis_record_2022-12-07.nc"
     assert compare_netcdf(emissions, record) == []
 
     # The emissions the adjoint contract test reads
-    recorded = daily_run_data / "daily-run" / "run-cmaq" / "emissions" / emissions.name
+    recorded = openmethane_data / "daily-run" / "run-cmaq" / "emissions" / emissions.name
     assert compare_netcdf(emissions, recorded) == []
 
 
 def test_simulates_the_days_observations(
-    store, tmp_path, root_dir, daily_run_data, compare_summary
+    store, tmp_path, root_dir, openmethane_data, compare_summary
 ):
-    recording = daily_run_data / "daily-run"
+    recording = openmethane_data / "daily-run"
     assert not (store / "simulobs.pic.gz").exists()
 
     subprocess.run(

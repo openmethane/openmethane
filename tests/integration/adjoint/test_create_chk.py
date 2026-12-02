@@ -44,14 +44,16 @@ def test_setup_run_passes_create_chk_to_the_model(monkeypatch, au_test_config):
 
 
 @pytest.mark.adjoint
-def test_concentrations_are_unchanged_without_checkpoints(daily_run_adjoint_config, daily_run_data):
+def test_concentrations_are_unchanged_without_checkpoints(
+    daily_run_adjoint_config, openmethane_data
+):
     """
     The CONC field is what `transfunc.obs_operator` reads, so it has to match
     exactly the daily run's, which wrote checkpoints for its backward run.
     """
     day = date_defn.start_date
     conc_file = dt.replace_date(cmaq_config.conc_file, day)
-    recorded = daily_run_data / "daily-run" / "run-cmaq" / "output" / pathlib.Path(conc_file).name
+    recorded = openmethane_data / "daily-run" / "run-cmaq" / "output" / pathlib.Path(conc_file).name
 
     with cmaq_handle.checkpointing_disabled():
         cmaq_handle.run_fwd_single(day, is_first=True)

@@ -16,7 +16,7 @@ evaluation replaces it. The stub adjoint replays that copy when its forcing
 is all zero.
 
 Run it in the image after the daily workflow, with the daily run's
-configuration, as in "Daily run test data" in docs/guides/testing.md.
+configuration, as in "Open Methane test data" in docs/guides/testing.md.
 """
 
 import os
