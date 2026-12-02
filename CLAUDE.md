@@ -107,11 +107,9 @@ Running the tests, markers, test data bundles and regression fixtures are in
 
 Tests use `pytest-regressions` for data regression testing — output files are compared against fixtures in a folder beside each test module, named after it. Test data is in bundles downloaded by fixtures (`wrf_data`, `openmethane_data`); see `docs/guides/testing.md`. When changing data-producing code, run `make test-regen` to update fixtures, then review the diffs carefully.
 
-Many unit and integration tests require specific binaries to be present (i.e. the CMAQ adjoint binary, or tools like `ncatted`) and will fail if run locally. Excluding tests in `tests/integration/fourdvar/`, all tests should pass inside Docker, which can be run with `make docker-test`.
+Many unit and integration tests require specific binaries to be present (i.e. the CMAQ adjoint binary, or tools like `ncatted`) and will fail if run locally. All tests should pass inside Docker, which can be run with `make docker-test`.
 
-The `tests/integration/fourdvar/` tests rely on input data which hasn't been provided in a reproducible way. These should be fixed when possible.
-
-Markers say what a test needs or costs: `network`, `wrf`, `cmaq`, `adjoint` and `slow`, registered in `pyproject.toml` and enforced by `--strict-markers`. Markers that follow from a fixture are added by the `FIXTURE_MARKERS` hook in `tests/conftest.py`. Plain `pytest` runs everything except `tests/integration/fourdvar/`, including the WRF test in `tests/integration/wrf/`. The WRF unit tests in `tests/unit/wrf/` use stub programs instead and run everywhere. Stage tests take the `stub_programs` fixture in place of MCIP, ICON, BCON and the adjoint; only the contract tests run those programs for real.
+Markers say what a test needs or costs: `network`, `wrf`, `cmaq`, `adjoint` and `slow`, registered in `pyproject.toml` and enforced by `--strict-markers`. Markers that follow from a fixture are added by the `FIXTURE_MARKERS` hook in `tests/conftest.py`. Plain `pytest` runs everything, including the WRF test in `tests/integration/wrf/`. The WRF unit tests in `tests/unit/wrf/` use stub programs instead and run everywhere. Stage tests take the `stub_programs` fixture in place of MCIP, ICON, BCON and the adjoint, or `linear_adjoint`, whose adjoint applies a linear model so 4D-Var's cost and gradient follow its inputs; only the contract tests run those programs for real.
 
 ## Before opening a pull request
 

@@ -174,7 +174,7 @@ jobs:
             /bin/bash -c $'
               cd /app
               env
-              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint tests/integration/daily_step tests/integration/postproc
+              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint tests/integration/daily_step tests/integration/fourdvar tests/integration/postproc
             '
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
