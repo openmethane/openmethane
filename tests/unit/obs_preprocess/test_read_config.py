@@ -4,7 +4,6 @@ import pathlib
 
 import pytest
 from attrs import asdict
-from pytest_regressions.data_regression import RegressionYamlDumper
 
 from openmethane.cmaq_preprocess.config_read_functions import load_json
 from openmethane.cmaq_preprocess.read_config_cmaq import (
@@ -12,17 +11,6 @@ from openmethane.cmaq_preprocess.read_config_cmaq import (
     create_cmaq_config_object,
     default_cams_file,
     load_config_from_env,
-)
-
-
-# Add support for dumping paths to YAML
-def path_representer(dumper, obj):
-    return dumper.represent_scalar("tag:yaml.org,2002:str", str(obj))
-
-
-RegressionYamlDumper.add_representer(
-    type(pathlib.Path()),
-    path_representer,
 )
 
 

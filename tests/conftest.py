@@ -9,8 +9,17 @@ import numpy as np
 import pytest
 import xarray as xr
 import yaml
+from pytest_regressions.data_regression import RegressionYamlDumper
 
 from openmethane.util.download import DownloadFailed, fetch_archive
+
+
+def _path_representer(dumper, path):
+    return dumper.represent_scalar("tag:yaml.org,2002:str", str(path))
+
+
+# Regression fixtures write paths as strings, whichever test modules are collected
+RegressionYamlDumper.add_representer(type(Path()), _path_representer)
 
 TESTS_DIR = Path(__file__).parent
 ROOT_DIR = TESTS_DIR.parent
