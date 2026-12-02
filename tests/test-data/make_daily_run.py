@@ -16,6 +16,7 @@ tests use it before it's uploaded.
 
 import argparse
 import datetime
+import filecmp
 import gzip
 import hashlib
 import re
@@ -99,6 +100,14 @@ def main():
             if dataset["CH4"][:].any():
                 sys.exit(f"{sensitivity} isn't all zero, though its forcing was.")
 
+    # The monthly run copies the daily runs at its start, so a daily run redone
+    # since would leave the bundle with inputs the posterior wasn't made from
+    monthly = args.runs / "monthly" / DOMAIN / "v1" / DAY
+    for day in [DAY, SECOND_DAY]:
+        differences = monthly_copy_differences(args.runs, monthly, day)
+        if differences:
+            sys.exit(f"The monthly run's copy of the {day} daily run differs: {differences}")
+
     name = f"daily-test-data.{args.stamp}"
     bundle = args.runs / name
     if bundle.exists():
@@ -179,6 +188,24 @@ def collect(runs: Path, current: Path, bundle: Path):
     copy(
         daily / "prior" / "outputs" / "prior-emissions.nc", bundle / "prior" / "prior-emissions.nc"
     )
+
+
+def monthly_copy_differences(runs: Path, monthly: Path, day: str) -> list[str]:
+    """Bundled files of a daily run that differ from the monthly run's copy of them."""
+    daily = runs / "daily" / DOMAIN / "v1" / day
+    year, month, dom = day.split("-")
+    copied = monthly / DOMAIN / "daily" / year / month / dom
+    paths = [
+        *(path.relative_to(daily) for path in (daily / "mcip").rglob("*") if path.is_file()),
+        Path("input", "test_obs.pic.gz"),
+        Path("templates", "record", f"emis_record_{day}.nc"),
+    ]
+    return [
+        str(path)
+        for path in paths
+        if not (copied / path).is_file()
+        or not filecmp.cmp(daily / path, copied / path, shallow=False)
+    ]
 
 
 def only(folder: Path, pattern: str) -> Path:

@@ -38,8 +38,10 @@ The suite has three kinds of test:
 | Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
-bundle from `wrf run`, and the `daily_run` bundle from the daily and monthly
-workflows (with a second day, 2022-12-08, for the monthly run), whose WRF step must reproduce the `wrf` bundle exactly. So each
+bundle from `wrf run`, and the `daily_run` bundle from the daily workflow,
+whose WRF step must reproduce the `wrf` bundle exactly, and the monthly
+workflow over that day and the next. Of the 2022-12-08 daily run, only what
+the monthly run reads is kept. So each
 stage's tests read what the stage before it writes. When a program, or the
 code that prepares its inputs, changes what a step writes, the bundles are made again
 (see [WRF test data](#wrf-test-data) and
