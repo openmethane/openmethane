@@ -24,7 +24,7 @@ wrf:
 
 daily_run:
   url: https://openmethane.s3.amazonaws.com/tests/daily/daily-test-data.20261203.tar.gz
-  sha256: a798abaf0555aee56ee407f3de1a545e34fe4694381b3d8be9224d0942ef2471
+  sha256: 11bafc2473a9db147bdaac8a04ca554f60829a8fd0762854e88046962a7dc73e
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-

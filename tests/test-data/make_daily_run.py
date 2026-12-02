@@ -160,6 +160,11 @@ def collect(runs: Path, current: Path, bundle: Path):
     # period, and ICON and BCON after bias correction, which corrects the
     # monthly run's copies of the daily runs' files
     copy(monthly / "input", bundle / "monthly-run" / "input")
+    # The prior for the period, which post-processing reads
+    copy(
+        monthly / "prior" / "outputs" / "prior-emissions.nc",
+        bundle / "monthly-run" / "prior" / "prior-emissions.nc",
+    )
     for day in [DAY, SECOND_DAY]:
         year, month, dom = day.split("-")
         copy(
