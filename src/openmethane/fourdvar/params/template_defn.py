@@ -21,14 +21,16 @@ from openmethane.fourdvar.params.root_path_defn import store_path
 
 template_dir = env.path("TEMPLATE_DIR", os.path.join(store_path, "templates"))
 
-# filepaths to template netCDF files used by CMAQ & fourdvar
+# Made by scripts/cmaq_preprocess/make_template.py, whose docstring says what
+# reads each. Only their structure is used.
 conc = os.path.join(template_dir, "conc_template.nc")
 force = os.path.join(template_dir, "force_template.nc")
 sense_emis = os.path.join(template_dir, "sense_emis_template.nc")
 sense_conc = os.path.join(template_dir, "sense_conc_template.nc")
 sense_bcon = os.path.join(template_dir, "sense_bcon_template.nc")
 
-# fwd model inputs are "records" instead of templates.
+# The emissions are records, not templates: their values are the prior
+# emissions, which the forward run scales by the multipliers
 emis = os.path.join(template_dir, "record", "emis_record_<YYYY-MM-DD>.nc")
 
 # Path to the pre-calculated prior

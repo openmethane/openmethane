@@ -426,7 +426,9 @@ def stub_programs(au_test_config, tmp_path, daily_run_data) -> StubCalls:
     Stand-ins for MCIP, ICON, BCON and the adjoint, configured in place of the
     real programs through `CMAQ_BIN`, `ADJOINT_FWD` and `ADJOINT_BWD`. Each
     logs how it was started and copies the `daily_run` bundle's recordings of
-    its output to where it was told to write (see tests/stub_program.py).
+    its output to where it was told to write (see tests/stub_program.py). The
+    backward run replays make_template.py's zero-forcing backward run if its
+    forcing is all zero.
 
     Runs serially: with more than one rank, `mpirun` would start each stub
     once per rank. Returns the calls, which a test reads after acting.

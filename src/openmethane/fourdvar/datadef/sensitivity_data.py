@@ -30,7 +30,9 @@ from openmethane.fourdvar.util.file_handle import ensure_path
 class SensitivityData(FourDVarData):
     """application."""
 
-    # list of attributes that must match between actual and template
+    # Attributes that must match the template, so output from CMAQ run with a
+    # configuration other than the one that made the templates fails here
+    # rather than being misread
     checklist: ClassVar[list[str]] = [
         "STIME",
         "TSTEP",
@@ -104,6 +106,10 @@ class SensitivityData(FourDVarData):
         Create an instance of SensitivityData where sensitivities are ModelInputData emissions.
 
         Used for sum-of-squares cost function gradient.
+
+        The concentration sensitivities are copies of `sense_conc_template.nc`,
+        which is all zero because make_template.py's backward run has zero
+        forcing (see its docstring).
 
         Returns
         -------

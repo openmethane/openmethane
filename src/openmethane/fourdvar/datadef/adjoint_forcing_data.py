@@ -88,6 +88,9 @@ class AdjointForcingData(FourDVarData):
         input: user-defined
         output: AdjointForcingData.
 
+        Each file is a copy of `force_template.nc` with new values, so it has
+        the header the adjoint reads forcing with.
+
         eg: new_forcing =  datadef.AdjointForcingData( filelist )
         """
         # each input arg is a dictionary, matching to a record in file_details[class_name]

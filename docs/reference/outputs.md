@@ -162,7 +162,7 @@ Not published, but useful when debugging a run.
 | `input/bcon_map.nc` | preprocessing | The boundary map `make_prior.py` built for the prior, when `BCON_MAP_FILE` is unset. See [Boundary conditions](boundary-conditions.md#the-boundary-map-file). |
 | `wrf/<DOMAIN_NAME>/` | daily | Hourly WRF meteorology, the `met_em` files it was made from, and the WRF logs. See [WRF outputs](wrf-outputs.md). |
 | MCIP output in `MET_DIR` | daily | Meteorology on the CMAQ grid. Reused by the monthly workflow rather than regenerated. |
-| CMAQ templates in `CTM_DIR` | preprocessing | Concentration, forcing and sensitivity templates. |
+| CMAQ templates in `TEMPLATE_DIR` | preprocessing | Concentration, forcing and sensitivity templates made by `make_template.py`. Only their structure is used. |
 
 The `.pic.gz` files are gzipped Python pickles, readable via the corresponding
 `datadef` class:

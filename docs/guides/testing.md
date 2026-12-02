@@ -19,7 +19,9 @@ environment it was started with, for the test to check, and writes the files
 the program would, so the next step has files to read. The `stub_programs`
 fixture puts stubs for MCIP, ICON, BCON and the adjoint (`tests/stub_program.py`)
 in place of the real programs; they copy the program's recorded output from the
-`daily_run` bundle, whatever their inputs. `tests/unit/wrf` has its own stubs
+`daily_run` bundle, whatever their inputs, except that the adjoint's backward
+run replays `make_template.py`'s zero-forcing backward run when its forcing is
+all zero. `tests/unit/wrf` has its own stubs
 for WRF and WPS, which write small made-up files. But a stub checks
 only what we expect, and we wrote those expectations, so it can't catch a
 wrong belief about the program: a variable it ignores or reads under another
@@ -278,9 +280,11 @@ inputs from government services; if one is down, its step fails, and a copy
 of the file in the run's `prior/inputs` folder is used instead of downloading
 it.
 
-The daily workflow doesn't run the adjoint backward, so record one gradient
-evaluation at the prior in the 2022-12-07 daily run, for the adjoint's
-contract test. It replaces that run's `run-cmaq` folder:
+The daily workflow runs the adjoint backward only in `make_template.py`'s
+zero-forcing backward run, so record one gradient evaluation at the prior in the
+2022-12-07 daily run, for the adjoint's contract test. It copies the
+zero-forcing backward run to `run-cmaq/zero-forcing/`, then replaces the rest
+of that run's `run-cmaq` folder:
 
 ```shell
 docker run --rm --env-file "$DATA_ROOT/daily/au-test/v1/2022-12-07/.env" \
@@ -295,8 +299,9 @@ uv run python tests/test-data/make_daily_run.py
 ```
 
 It stops if a bundle with its date stamp (`--stamp`, today by default) is
-already uploaded, if the daily run's WRF output isn't the `wrf` bundle's, or
-if its adjoint forcing is all zero.
+already uploaded, if the daily run's WRF output isn't the `wrf` bundle's, if
+its adjoint forcing is all zero, or if the zero-forcing backward run is
+missing or its sensitivities aren't all zero.
 It collects the runs' outputs, with the files the workflows don't make carried
 over from the current bundle, cuts the TropOMI granules to Australia, and adds
 `tests/test-data/daily-run-README.md` as the bundle's README. It writes

@@ -28,7 +28,9 @@ from openmethane.fourdvar.util.file_handle import ensure_path
 class ModelOutputData(FourDVarData):
     """application."""
 
-    # list of attributes that must match between actual and template
+    # Attributes that must match the template, so output from CMAQ run with a
+    # configuration other than the one that made the templates fails here
+    # rather than being misread
     checklist = (
         "STIME",
         "TSTEP",

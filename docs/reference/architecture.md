@@ -140,7 +140,7 @@ environment. `fourdvar/env.py` does the loading. See
 | `date_defn.py` | The run's date range |
 | `cmaq_config.py` | Everything CMAQ needs: paths, executables, MPI decomposition, checkpoints |
 | `input_defn.py` | Prior and observation file locations |
-| `template_defn.py` | CMAQ template file locations |
+| `template_defn.py` | Paths of the CMAQ templates `make_template.py` makes |
 | `archive_defn.py` | Experiment name and what gets archived per iteration |
 | `data_access.py` | Which parts of the data structures the optimiser is allowed to vary |
 

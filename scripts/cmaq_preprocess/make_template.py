@@ -13,6 +13,39 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+"""
+Make the templates that 4D-Var creates CMAQ's input files from and checks its
+output against.
+
+4D-Var never writes an IOAPI header itself. Each file it writes for CMAQ is
+created from a template, and each file it reads back from CMAQ must match one
+in grid, layers, variables and time step. Taking the templates from one day of
+the real model, forward then backward, gives exactly the files this build of
+CMAQ writes with the current configuration.
+
+The backward run needs a forcing file, but before observations are processed
+there are no residuals to make one from. Any forcing gives files of the same
+structure, so it gets a forcing of zero, made from the forward run's CONC: the
+zero-forcing backward run. Its sensitivities are therefore all zero. Only the
+templates' structure is used, never their values.
+
+Writes to TEMPLATE_DIR:
+
+conc_template.nc
+    The forward run's CONC. CMAQ's concentration output is checked against it,
+    and observations are processed onto its grid.
+force_template.nc
+    CONC with its values zeroed. Each day's adjoint forcing is created from it.
+sense_conc_template.nc, sense_emis_template.nc, sense_bcon_template.nc
+    The backward run's sensitivities to concentration, emissions and boundary
+    conditions. CMAQ's backward output is checked against them; map_sense
+    reads the emission layers from sense_emis_template.nc, and the prior the
+    number of concentration layers from sense_conc_template.nc.
+
+The adjoint's layer and species settings, when set to "template", are also
+read from conc_template.nc, force_template.nc and sense_emis_template.nc.
+"""
+
 import datetime
 import os
 
@@ -46,23 +79,22 @@ def copy_file(src_template: str, dest_template: str, date: datetime.date | None)
 logger = get_logger(__name__)
 logger.debug("Preparing for cmaq fwd and bwd run")
 
-# Copy a template emissions file into the input directory
+# The forward run reads the first day's emissions record, unscaled
 emis_file = dt.replace_date(cmaq_config.emis_file, date_defn.start_date)
 copy_file(template_defn.emis, cmaq_config.emis_file, date_defn.start_date)
 # CMAQ reads the run's BCON and ICON, normally the staged file plus an offset
 copy_file(cmaq_config.bcon_file, cmaq_config.bcon_run_file, date_defn.start_date)
 copy_file(cmaq_config.icon_file, cmaq_config.icon_run_file, date_defn.start_date)
 
-# define cmaq filenames for first day of model run.
 icon_file = dt.replace_date(cmaq_config.icon_file, date_defn.start_date)
 conc_file = dt.replace_date(cmaq_config.conc_file, date_defn.start_date)
 force_file = dt.replace_date(cmaq_config.force_file, date_defn.start_date)
 
-# Prepare CMAQ run directories
 fh.ensure_path(os.path.dirname(force_file))
 fh.ensure_path(cmaq_config.chk_path)
 
-# redefine any cmaq_config variables dependent on template files
+# cmaq_handle reads these settings from the templates, which don't exist yet,
+# so take them from the emissions record and ICON
 if str(cmaq_config.emis_lays).lower() == "template":
     emis_lay = int(ncf.get_attr(emis_file, "NLAYS"))
     cmaq_config.emis_lays = str(emis_lay)
@@ -91,15 +123,13 @@ if str(cmaq_config.sense_emis_lays).lower() == "template":
     sense_lay = int(ncf.get_attr(icon_file, "NLAYS"))
     cmaq_config.sense_emis_lays = str(sense_lay)
 
-# clear fwd and bwd logs from previous runs to prevent a log write error
+# CMAQ fails to write a log that already exists, so clear earlier runs' files
 cmaq_handle.wipeout_fwd()
-# disable clearing of bwd working folder as this may be the cause of #121
 cmaq_handle.wipeout_bwd()
 
-# generate sample files by running 1 day of cmaq (fwd & bwd)
 cmaq_handle.run_fwd_single(date_defn.start_date, is_first=True)
 
-# make force file with same attr as conc and all data zeroed
+# The zero forcing: CONC's structure, with every value zero
 conc_spcs = ncf.get_attr(conc_file, "VAR-LIST").split()
 conc_data = ncf.get_variable(conc_file, conc_spcs)
 force_data = {k: np.zeros(v.shape) for k, v in conc_data.items()}
@@ -107,13 +137,13 @@ ncf.create_from_template(conc_file, force_file, force_data)
 
 cmaq_handle.run_bwd_single(date_defn.start_date, is_first=True)
 
-# create template for conc, force & sense files
-# The template files don't have a date in their names
+# The templates' names have no date
 copy_file(conc_file, template_defn.conc, None)
 copy_file(force_file, template_defn.force, None)
 copy_file(cmaq_config.emis_sense_file, template_defn.sense_emis, date_defn.start_date)
 copy_file(cmaq_config.conc_sense_file, template_defn.sense_conc, date_defn.start_date)
 copy_file(cmaq_config.bcon_sense_file, template_defn.sense_bcon, date_defn.start_date)
 
-# clean up files created by cmaq
+# Also deletes the backward run's XFIRST file, which the forward run's pattern
+# matches; nothing reads it
 cmaq_handle.wipeout_fwd()

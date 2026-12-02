@@ -73,6 +73,7 @@ class ModelSpace:
         edate = date_defn.end_date
         METCRO3D = date_handle.replace_date(cmaq_config.met_cro_3d, sdate)
         METCRO2D = cmaq_config.met_cro_2d
+        # Made by make_template.py, so observations are processed after it
         CONC = template_defn.conc
         date_range = [sdate, edate]
         return cls(METCRO3D, METCRO2D, CONC, date_range)
