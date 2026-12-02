@@ -174,7 +174,8 @@ jobs:
             /bin/bash -c $'
               cd /app
               env
-              pytest -r a -v tests/integration/cmaq_preprocess tests/integration/obs_preprocess tests/integration/adjoint tests/integration/daily_step tests/integration/fourdvar tests/integration/postproc
+              # Every integration test the WRF job (-m wrf) doesn't run
+              pytest -r a -v tests/integration -m "not wrf"
             '
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
@@ -258,7 +259,7 @@ jobs:
           docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
             -e WRF_TEST_FNL_CACHE_PATH=/app/data/fnl \
             ${{ needs.build.outputs.registry-image-id }} \
-            pytest -r a -v tests/integration/wrf -m wrf --basetemp=/app/data/pytest
+            pytest -r a -v tests -m wrf --basetemp=/app/data/pytest
       # Saved even if a later step fails, so the 3 GB isn't downloaded again
       - name: Save FNL analyses to the cache
         if: ${{ always() && steps.fnl-cache.outputs.cache-hit != 'true' }}
