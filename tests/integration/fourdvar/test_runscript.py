@@ -4,8 +4,9 @@ Stage test of the monthly run's inversion, `runscript.py`, over the
 linear model and its exact transpose (see tests/stub_program.py).
 
 Under the linear model the cost is quadratic, so the minimiser should drive
-the gradient close to zero. The test checks that it iterates, that it does,
-and what the run archives for the steps after it.
+the gradient close to zero. The test checks that the minimiser iterates, that
+it drives the gradient close to zero, and what the run archives for the steps
+after it.
 
 The script reads its configuration when imported, so it runs as its own
 process, as in production.
