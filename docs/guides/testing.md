@@ -21,7 +21,10 @@ fixture puts stubs for MCIP, ICON, BCON and the adjoint (`tests/stub_program.py`
 in place of the real programs; they copy the program's recorded output from the
 `openmethane` bundle, whatever their inputs, except that the adjoint's backward
 run replays `make_template.py`'s zero-forcing backward run when its forcing is
-all zero. `tests/unit/wrf` has its own stubs
+all zero. With the `linear_adjoint` fixture, the adjoint's stubs instead apply
+a small linear model and its exact transpose (`tests/linear_adjoint.py`) to the
+files CMAQ reads and writes, so 4D-Var's cost follows the emissions and offsets and its gradient
+is the cost's; the 4D-Var tests use it. `tests/unit/wrf` has its own stubs
 for WRF and WPS, which write small made-up files. But a stub checks
 only what we expect, and we wrote those expectations, so it can't catch a
 wrong belief about the program: a variable it ignores or reads under another
@@ -34,7 +37,7 @@ The suite has three kinds of test:
 | Kind | What runs | What it checks | Where |
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
-| Stage tests | One stage of a workflow on the `wrf` and `openmethane` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs | `tests/integration/` folders named for the stage |
+| Stage tests | One stage of a workflow on the `wrf` and `openmethane` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs. 4D-Var, on the linear model, is checked by comparing its gradient with central differences of its cost, and by the inversion converging | `tests/integration/` folders named for the stage |
 | Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/` |
 
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
@@ -56,7 +59,8 @@ When adding a test:
 - Take the `au_test_config` fixture for configuration (see
   [Configuration](#configuration)).
 - Take the `stub_programs` fixture if the code runs MCIP, ICON, BCON or the
-  adjoint, unless the test is that program's contract test.
+  adjoint, unless the test is that program's contract test, or
+  `linear_adjoint` if the adjoint's output has to follow its inputs.
 - Make every check of what the code does a pytest test, so it runs locally
   as it does in CI.
 - Put test data that is binary, or text over 50 KB, in a bundle (see
@@ -83,8 +87,7 @@ pytest -r a -v
 
 This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
-first time (see [WRF integration tests](#wrf-integration-tests)). It leaves out
-`tests/integration/fourdvar/`, which runs only when named on the command line.
+first time (see [WRF integration tests](#wrf-integration-tests)).
 
 A single test:
 
@@ -101,12 +104,8 @@ docker run --rm -v "$PWD":/app -v /app/.venv openmethane \
   tests/unit/wrf/test_config.py::test_reads_the_production_job_environment
 ```
 
-Two categories of test will not pass outside the container:
-
-- Tests requiring binaries such as the CMAQ adjoint or `ncatted`.
-- Everything under `tests/integration/fourdvar/`, which is left out by default. These
-  depend on input data that has not been provided in a reproducible way. They
-  should be fixed when possible.
+Tests requiring binaries such as the CMAQ adjoint or `ncatted` will not pass
+outside the container.
 
 ## Markers
 

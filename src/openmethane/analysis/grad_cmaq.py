@@ -13,11 +13,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+"""
+Check the real CMAQ adjoint's emission sensitivity against finite differences
+of forward runs, run by hand. The settings and their measured accuracy are
+described below. Results and intermediate vectors go to the run's archive,
+under `tmp_grad_cmaq`.
+
+Run it in the image with a daily run's configuration and its preprocessed
+inputs in `STORE_PATH`:
+
+    python -m openmethane.analysis.grad_cmaq
+"""
 
 import os
 
 import numpy as np
-import pytest
 
 import openmethane.fourdvar.datadef as d
 import openmethane.fourdvar.user_driver as user
@@ -26,9 +36,6 @@ import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import archive_defn, cmaq_config, template_defn
-
-# Marks every test in this module, since each runs the CMAQ adjoint
-pytestmark = pytest.mark.adjoint
 
 # Configuration knobs, all optional and all read from the environment:
 #
@@ -148,14 +155,7 @@ def make_pert_template(model_input, layers=None, time=12):
     return result.flatten()
 
 
-def test_fourdvar_grad_cmaq(au_test_config, root_dir):
-    # Reads the preprocessed inputs of an earlier run from data/
-    au_test_config(STORE_PATH=root_dir / "data")
-
-    _run_grad_cmaq()
-
-
-def _run_grad_cmaq():  # noqa: PLR0915
+def run():  # noqa: PLR0915
     measure_layer = np.s_[:]
     # measure_layer = 0
     pert_layer = 0
@@ -208,7 +208,7 @@ def _run_grad_cmaq():  # noqa: PLR0915
 
         conversion_list.append(unit_array)
     conversion_vector = np.array(conversion_list).flatten()
-    conversion_vector.dump("/opt/project/data/conversion.pic")
+    conversion_vector.dump(os.path.join(archive_path, "conversion.pic"))
 
     print("get prior in PhysicalData format")
     physical = user.get_background()
@@ -218,11 +218,11 @@ def _run_grad_cmaq():  # noqa: PLR0915
     modelOutput = transform(modelInput, d.ModelOutputData)
     cost_template = make_cost_template(modelOutput, thick, layers=measure_layer, time=measure_time)
     model_output_vector = modelOutput.get_vector()
-    model_output_vector.dump("/opt/project/data//unperturbed.pic")
-    cost_template.dump("/opt/project/data/template.pic")
+    model_output_vector.dump(os.path.join(archive_path, "unperturbed.pic"))
+    cost_template.dump(os.path.join(archive_path, "template.pic"))
 
     sampled_output_vector = cost_template * model_output_vector  # region targeted for cost function
-    sampled_output_vector.dump("/opt/project/data/forcing.pic")
+    sampled_output_vector.dump(os.path.join(archive_path, "forcing.pic"))
     init_cost = cost_mult * (sampled_output_vector.sum())
     forcing_vector = cost_mult * cost_template  # adjoint of squared sum
     # now we want to divide forcing_vector by layer thickness which needs some reshaping
@@ -235,9 +235,9 @@ def _run_grad_cmaq():  # noqa: PLR0915
     sensitivity = transform(adjointForcing, d.SensitivityData)
 
     sensitivity_vector = sensitivity.get_vector()
-    sensitivity_vector.dump("/opt/project/data/sensitivity_raw.pic")
+    sensitivity_vector.dump(os.path.join(archive_path, "sensitivity_raw.pic"))
     sensitivity_vector_mole = sensitivity_vector
-    sensitivity_vector_mole.dump("/opt/project/data/sensitivity.pic")
+    sensitivity_vector_mole.dump(os.path.join(archive_path, "sensitivity.pic"))
     epsilon = float(os.environ.get("TEST_GRAD_EPSILON", "0.1"))
     central = os.environ.get("TEST_GRAD_CENTRAL", "0") == "1"
     pert_template = make_pert_template(modelInput, layers=pert_layer, time=pert_time)
@@ -246,7 +246,7 @@ def _run_grad_cmaq():  # noqa: PLR0915
     pert_model_input = d.ModelInputData.load_from_vector_template(pert_input_vector)
     pert_model_output = transform(pert_model_input, d.ModelOutputData)
     pert_output_vector = pert_model_output.get_vector()
-    pert_output_vector.dump("/opt/project/data/perturbed.pic")
+    pert_output_vector.dump(os.path.join(archive_path, "perturbed.pic"))
     sampled_pert_output_vector = cost_template * pert_output_vector
     pert_cost = cost_mult * (sampled_pert_output_vector.sum())
     if central:
@@ -259,7 +259,7 @@ def _run_grad_cmaq():  # noqa: PLR0915
         minus_model_input = d.ModelInputData.load_from_vector_template(minus_input_vector)
         minus_model_output = transform(minus_model_input, d.ModelOutputData)
         minus_output_vector = minus_model_output.get_vector()
-        minus_output_vector.dump("/opt/project/data/perturbed_minus.pic")
+        minus_output_vector.dump(os.path.join(archive_path, "perturbed_minus.pic"))
         minus_cost = cost_mult * ((cost_template * minus_output_vector).sum())
         finite_diff = 0.5 * (pert_cost - minus_cost)
     else:
@@ -288,4 +288,4 @@ def _run_grad_cmaq():  # noqa: PLR0915
 
 
 if __name__ == "__main__":
-    _run_grad_cmaq()
+    run()

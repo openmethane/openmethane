@@ -190,20 +190,6 @@ plausible-looking but incorrect answer rather than an error. Only gradient
 verification catches it — see
 [Architecture](reference/architecture.md#verifying-a-change).
 
-## Integration tests
-
-There are a few integration tests that can be run to check that `fourdvar` is working as expected.
-These tests are in `tests/integration/fourdvar`.
-These tests are run during the end to end test suite for the test domain and require the CMAQ preprocessing step to be run prior.
-
-These tests can also be run directly using python within a docker container if you have the required data.
-Be sure to set the correct values for the  `STORE_PATH` and `TARGET` environment variables before running the tests.
-
-> [!NOTE]
-> These tests depend on input data that has not been provided in a reproducible
-> way, so they are excluded from the default test run and may not work without
-> additional setup. They should be fixed when possible.
-
 ## Fetching results from S3
 
 For local testing it is useful to fetch the results from a previous run to use as a starting point.

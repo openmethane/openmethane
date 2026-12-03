@@ -149,15 +149,18 @@ environment. `fourdvar/env.py` does the loading. See
 Because a wrong gradient still produces plausible-looking output, changes to the
 transform chain need gradient verification rather than only end-to-end checks.
 
-`tests/integration/fourdvar/` holds tests that compare the adjoint gradient
-against finite differences of the cost function. If the adjoint is correct they
-agree to within numerical precision; if a transform and its adjoint have drifted
-apart they do not.
+`tests/integration/fourdvar/test_gradient.py` compares the gradient with
+central differences of the cost over a two-day monthly run, for the initial
+condition, the emissions and the boundary offsets separately. It replaces CMAQ
+with a linear model whose adjoint is its exact transpose, so the cost is
+quadratic and the two agree to within the rounding of float32 files whatever
+the step. If a transform and its adjoint drift apart, they don't.
 
-These tests currently depend on input data that has not been provided
-reproducibly, so they do not run in CI and are excluded from the default test
-run. They should be fixed when possible. Until then, treat a change to
-`transfunc/` as unverified unless you have run them by hand with suitable data.
+That checks our transforms, not CMAQ's adjoint. To check the real adjoint
+against finite differences of forward runs, run
+`python -m openmethane.analysis.grad_cmaq` by hand in the image, with a run's
+configuration and inputs; its comments give the settings and the accuracy they
+reach.
 
 `scripts/fourdvar/singlestep.py` runs one pass of the full chain — forward,
 residual, adjoint — without optimising, which is the quickest way to find where

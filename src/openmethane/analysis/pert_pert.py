@@ -13,10 +13,26 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+"""
+Pert-pert test of the inversion against the real CMAQ adjoint, run by hand.
+
+Meant to assume the prior is true, simulate observations from it, perturb
+both, and run the minimiser from the perturbed prior towards the perturbed
+observations, which should end near a cost of half the number of
+observations. As written, it doesn't: the prior's perturbation is multiplied
+by zero, the perturbed observations are discarded, and the observations it
+inverts are simulated from the unperturbed prior, so the minimiser starts at
+the optimum. Results go to the run's archive, under `pert_pert_test`.
+
+Run it in the image with a monthly run's configuration and its preprocessed
+inputs in `STORE_PATH`:
+
+    python -m openmethane.analysis.pert_pert
+"""
+
 import os
 
 import numpy as np
-import pytest
 
 import openmethane.fourdvar._main_driver as main
 import openmethane.fourdvar.datadef as d
@@ -27,11 +43,8 @@ from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import archive_defn
 from openmethane.util.logger import get_logger
 
-# Marks every test in this module, since each runs the CMAQ adjoint
-pytestmark = pytest.mark.adjoint
 
-
-def _run_pert_pert():
+def run():
     logger = get_logger(__name__)
 
     # replace archive directory name and desciption file
@@ -99,11 +112,5 @@ def _run_pert_pert():
     main.get_answer()
 
 
-def test_fourdvar_pert_pert(au_test_config, root_dir):
-    # Reads the preprocessed inputs of an earlier run from data/
-    au_test_config(STORE_PATH=root_dir / "data")
-    _run_pert_pert()
-
-
 if __name__ == "__main__":
-    _run_pert_pert()
+    run()
