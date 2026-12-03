@@ -20,11 +20,11 @@ import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.file_handle as fh
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane import bcon_map
+from openmethane.fourdvar import emis_basis
 from openmethane.fourdvar.datadef import ModelInputData
 from openmethane.fourdvar.params import (
     cmaq_config,
     input_defn,
-    template_defn,
 )
 from openmethane.fourdvar.util import bcon_offset, icon_offset
 
@@ -50,11 +50,14 @@ def prepare_model(physical_data):
     dlist = dt.get_datelist()
     nrow, ncol = physical_data.nrows, physical_data.ncols
 
+    # the multipliers scale the emission basis: the emission record itself, or
+    # the domain-mean basis (see openmethane.fourdvar.emis_basis)
+    basis_template = emis_basis.basis_file_template()
     emis_pattern = "emis.<YYYYMMDD>"
     for i, date in enumerate(dlist):
         spcs_dict = {}
         estep = int(i // physical_data.tday_emis)
-        emis_fname = dt.replace_date(template_defn.emis, date)
+        emis_fname = dt.replace_date(basis_template, date)
         for spcs_name in physical_data.spcs:
             emis_arr = ncf.get_variable(emis_fname, spcs_name)
             phys_arr = physical_data.emis[spcs_name][estep, ...].reshape((1, 1, nrow, ncol))
