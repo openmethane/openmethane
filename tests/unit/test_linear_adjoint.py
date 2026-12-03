@@ -1,9 +1,18 @@
 """
-The linear model the stub adjoint applies (tests/linear_adjoint.py) and its
-transpose: for any inputs x and forcing y, the forward run's concentrations
-dotted with y equal x dotted with the sensitivities the backward run gives,
-the dot-product test. The 4D-Var gradient tests rely on this, so a fault in
-the model shows here rather than as a fault in our transforms.
+These tests only check the linear model (tests/linear_adjoint.py) that
+tests/stub_program.py runs in place of CMAQ's forward and adjoint programs:
+that its backward run is the exact transpose of its forward run, for one day
+and for two days chained together, and that it hands sensitivities from one
+day to the previous as CMAQ's files do. Nothing in src/ runs here.
+
+As long as these tests pass, a failure in the 4D-Var gradient tests points to
+a problem in our transforms or in the wiring between the programs, not in the
+model.
+
+They use the dot-product test: for any inputs x and forcing y, the forward
+run's concentrations dotted with y equal x dotted with the sensitivities the
+backward run gives. That holds for every x and y only if the backward run is
+the transpose, so random values check it without worked expected outputs.
 """
 
 import numpy as np
