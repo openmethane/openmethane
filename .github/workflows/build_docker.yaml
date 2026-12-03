@@ -165,6 +165,7 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
           key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
+      # Every integration test the WRF job (-m wrf) does not run
       - name: Run pytest integration tests
         run: |
           docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
@@ -174,7 +175,6 @@ jobs:
             /bin/bash -c $'
               cd /app
               env
-              # Every integration test the WRF job (-m wrf) doesn't run
               pytest -r a -v tests/integration -m "not wrf"
             '
 
