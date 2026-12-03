@@ -23,18 +23,6 @@ import numpy as np
 
 from openmethane.util.compare import compare_netcdf
 
-ARCHIVED_ONCE = {
-    "prior.ncf",
-    "observed.pickle",
-    "simulobs_first_guess.pic.gz",
-    "posterior-multipliers.nc",
-    "posterior-emissions.nc",
-}
-"""What the run archives once, besides a set of files per iteration"""
-
-PER_ITERATION = ("iter{:04d}.ncf", "gradient_iter{:04d}.ncf", "obs_lite_iter{:04d}.pic.gz")
-"""What the run archives for each iteration; the gradient at the prior is iteration 0"""
-
 
 def gradient_norms(path) -> dict[str, float]:
     with netCDF4.Dataset(path) as gradient:
@@ -62,22 +50,35 @@ def test_inversion_converges_and_archives_its_iterations(
     assert run.readlink() == pathlib.Path(folder.name)
     iterations = len(list(run.glob("iter*.ncf")))
     assert iterations > 1
-    expected = ARCHIVED_ONCE | {
-        pattern.format(i) for pattern in PER_ITERATION for i in range(1, iterations + 1)
+    # Each iteration's state, gradient and simulated observations
+    per_iteration = {
+        name
+        for i in range(1, iterations + 1)
+        for name in (
+            f"iter{i:04d}.ncf",
+            f"gradient_iter{i:04d}.ncf",
+            f"obs_lite_iter{i:04d}.pic.gz",
+        )
     }
-    expected.add(PER_ITERATION[1].format(0))
-    assert {path.name for path in run.iterdir()} == expected
+    assert {path.name for path in run.iterdir()} == {
+        "prior.ncf",
+        "observed.pickle",
+        "simulobs_first_guess.pic.gz",
+        "gradient_iter0000.ncf",  # the gradient at the prior
+        *per_iteration,
+        "posterior-multipliers.nc",
+        "posterior-emissions.nc",
+    }
 
     # The quadratic cost's gradient falls by orders of magnitude for every kind
     # of unknown: to at most 3e-4 of where it started. Rounding the offsets into
     # the float32 ICON and BCON stops it going much further
-    first = gradient_norms(run / PER_ITERATION[1].format(0))
-    last = gradient_norms(run / PER_ITERATION[1].format(iterations))
+    first = gradient_norms(run / "gradient_iter0000.ncf")
+    last = gradient_norms(run / f"gradient_iter{iterations:04d}.ncf")
     for part, norm in first.items():
         assert norm > 0, part
         assert last[part] < 1e-2 * norm, part
 
-    assert (
-        compare_netcdf(run / "posterior-multipliers.nc", run / PER_ITERATION[0].format(iterations))
-        == []
-    )
+    # The posterior is the last iteration's state
+    last_state = run / f"iter{iterations:04d}.ncf"
+    assert compare_netcdf(run / "posterior-multipliers.nc", last_state) == []
