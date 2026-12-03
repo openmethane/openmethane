@@ -70,7 +70,7 @@ Prepares model inputs:
 - `tropomi_methane_preprocess.py` — converts raw TropOMI into model-compatible observation files
 
 ### 4. 4D-Var Assimilation (`src/openmethane/fourdvar/`)
-The core inversion. Key modules:
+The core inversion. Write "4D-Var" for the method and this stage, and `fourdvar` (in backticks) for the package, its modules and their state. Key modules:
 - `params/` — configuration loaded **at import time** from env vars + `.env.${TARGET}` file
 - `datadef/` — typed data containers (PhysicalData, UnknownData, ModelInputData, etc.)
 - `transfunc/` — transform functions between each data type in the chain
