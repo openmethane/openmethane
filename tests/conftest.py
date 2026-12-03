@@ -398,8 +398,6 @@ def au_test_config(monkeypatch, tmp_path, wrf_data, openmethane_data) -> Callabl
     _reload_params()
 
 
-STUB_PROGRAM = TESTS_DIR / "stub_program.py"
-
 STUB_PATHS = (
     "mcip.exe",
     "ICON_CH4only/ICON_CH4only",
@@ -443,7 +441,15 @@ def stub_programs(au_test_config, tmp_path, openmethane_data) -> StubCalls:
     once per rank. Returns the calls, which a test reads after acting.
     """
     root = tmp_path / "stub-programs"
-    source = f"#!{sys.executable}\n" + STUB_PROGRAM.read_text()
+    # Runs tests/stub_program.py from where it is, so it can import the
+    # modules beside it, under the program's name
+    source = (
+        f"#!{sys.executable}\n"
+        "import sys\n"
+        f"sys.path.insert(0, {str(TESTS_DIR)!r})\n"
+        "import stub_program\n"
+        "stub_program.main()\n"
+    )
     for relative in STUB_PATHS:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)

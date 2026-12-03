@@ -22,8 +22,8 @@ in place of the real programs; they copy the program's recorded output from the
 `openmethane` bundle, whatever their inputs, except that the adjoint's backward
 run replays `make_template.py`'s zero-forcing backward run when its forcing is
 all zero. With the `linear_adjoint` fixture, the adjoint's stubs instead apply
-a small linear model and its exact transpose to the files CMAQ reads and
-writes, so 4D-Var's cost follows the emissions and offsets and its gradient
+a small linear model and its exact transpose (`tests/linear_adjoint.py`) to the
+files CMAQ reads and writes, so 4D-Var's cost follows the emissions and offsets and its gradient
 is the cost's; the 4D-Var tests use it. `tests/unit/wrf` has its own stubs
 for WRF and WPS, which write small made-up files. But a stub checks
 only what we expect, and we wrote those expectations, so it can't catch a
