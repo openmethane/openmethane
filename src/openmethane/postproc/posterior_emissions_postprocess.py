@@ -27,12 +27,14 @@ from openmethane.util.system import get_timestamped_command, get_version
 logger = get_logger(__name__)
 
 
-def posterior_emissions_postprocess(
+def posterior_emissions_postprocess(  # noqa: PLR0913
     posterior_multipliers: np.ndarray,
     prior_emissions_ds: xr.Dataset,
     template_dir: pathlib.Path,
     emis_template: str = "emis_*.nc",
     species: str = "CH4",
+    *,
+    basis_glob: str | None = None,
 ) -> xr.Dataset:
     # what most of our downstream consumers are interested in is the actual
     # "measurable" emissions, which we can produce by multiplying the fourdvar
@@ -42,6 +44,7 @@ def posterior_emissions_postprocess(
         template_dir=template_dir,
         emis_template=emis_template,
         species=species,
+        basis_glob=basis_glob,
     )
 
     # expand dimensions to include single-value "time", "vertical" coordinates

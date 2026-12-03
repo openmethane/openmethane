@@ -5,6 +5,7 @@ import click
 import xarray as xr
 from netCDF4 import Dataset
 
+from openmethane.fourdvar import emis_basis
 from openmethane.postproc.posterior_emissions_postprocess import posterior_emissions_postprocess
 from openmethane.util.logger import get_logger
 
@@ -64,6 +65,8 @@ def manual_postproc(
     logger.debug(f"post processing {posterior_file}")
     with Dataset(posterior_file) as posterior_nc:
         emis_array = posterior_nc["/emis"]["CH4"][...]
+        # the multipliers scale the basis named in the file
+        basis = emis_basis.file_basis(posterior_nc["/emis"])
 
     prior_emissions = xr.open_dataset(pathlib.Path(prior_file))
 
@@ -71,6 +74,7 @@ def manual_postproc(
         posterior_multipliers=emis_array,
         prior_emissions_ds=prior_emissions,
         template_dir=template_dir,
+        basis_glob=emis_basis.basis_glob(basis),
     )
 
     output_file = pathlib.Path(archive_dir, "posterior-emissions.nc")

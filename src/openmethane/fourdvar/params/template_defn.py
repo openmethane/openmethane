@@ -33,5 +33,9 @@ sense_bcon = os.path.join(template_dir, "sense_bcon_template.nc")
 # emissions, which the forward run scales by the multipliers
 emis = os.path.join(template_dir, "record", "emis_record_<YYYY-MM-DD>.nc")
 
+# With EMIS_BASIS=domain_mean, the field the emission multipliers apply to,
+# written by make_prior.py (see openmethane.fourdvar.emis_basis)
+emis_basis = os.path.join(template_dir, "basis", "emis_basis_<YYYY-MM-DD>.nc")
+
 # Path to the pre-calculated prior
 prior_file = env.path("PRIOR_FILE")

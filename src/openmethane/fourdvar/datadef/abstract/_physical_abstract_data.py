@@ -21,6 +21,7 @@ import numpy as np
 import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane import bcon_map
+from openmethane.fourdvar import emis_basis
 from openmethane.fourdvar.datadef.abstract._fourdvar_data import FourDVarData
 from openmethane.fourdvar.params import (
     cmaq_config,
@@ -196,7 +197,7 @@ class PhysicalAbstractData(FourDVarData):
 
         #   pdb.set_trace()
         emis_dim = {"TSTEP": None, "LAY": self.nlays_emis}
-        emis_attr = {"TDAY": self.tday_emis}
+        emis_attr = {"TDAY": self.tday_emis, **emis_basis.basis_attrs()}
         emis_var = {}
         for spc in self.spcs:
             emis_var[spc] = (
@@ -262,6 +263,10 @@ class PhysicalAbstractData(FourDVarData):
         sdate = str(ncf.get_attr(filename, "SDATE"))
         edate = str(ncf.get_attr(filename, "EDATE"))
         tday_emis = ncf.get_attr(filename, "TDAY", group="emis")
+        # priors from before the basis could be chosen have no attribute
+        with netCDF4.Dataset(filename) as ds:
+            basis = emis_basis.file_basis(ds.groups["emis"])
+        emis_basis.check_prior_basis(basis)
         spcs_list = ncf.get_attr(filename, "VAR-LIST").split()
         unc_list = [unc(spc) for spc in spcs_list]
         check_bcon_units(filename, cls.bcon_units)
