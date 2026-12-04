@@ -492,8 +492,8 @@ def fresh_fourdvar(au_test_config, monkeypatch) -> None:
     """
     4D-Var with none of the state it builds on first use: the run's file
     paths, the shapes loading a prior sets on every PhysicalData class, the
-    prior and observations it keeps, and the emissions unit conversion. All
-    are cleared before the test and restored after it.
+    prior and observations it keeps. All are cleared before the test and
+    restored after it.
     """
     # Imported here, as these modules read configuration when imported
     from openmethane.fourdvar import user_driver  # noqa: PLC0415
@@ -502,16 +502,12 @@ def fresh_fourdvar(au_test_config, monkeypatch) -> None:
     )
     from openmethane.fourdvar.util import archive_handle, cmaq_io_files  # noqa: PLC0415
 
-    # The package's map_sense is the function, which hides the module
-    map_sense = importlib.import_module("openmethane.fourdvar.transfunc.map_sense")
-
     monkeypatch.setattr(cmaq_io_files, "all_files", {})
     monkeypatch.setattr(cmaq_io_files, "firsttime", True)
     for name in FOURDVAR_PHYSICAL_PARAMS:
         monkeypatch.setattr(PhysicalAbstractData, name, None)
     monkeypatch.setattr(user_driver, "background", None)
     monkeypatch.setattr(user_driver, "observed", None)
-    monkeypatch.setattr(map_sense, "unit_convert_emis", None)
     monkeypatch.setattr(archive_handle, "finished_setup", False)
 
 
