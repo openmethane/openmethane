@@ -88,10 +88,10 @@ that part's check
 def test_real_adjoint_gradient_matches_central_differences(monthly_run, part):
     background = user_driver.get_background()
     prior = transform(background, d.UnknownData).get_vector()
-    # At the prior, so the prior's own term, which is exactly quadratic, adds
-    # nothing to the gradient checked. But bias correction has fitted the
-    # initial condition there, so its gradient would be too small to stand out
-    # from CMAQ's noise: move it away
+    # Emissions and boundary at the prior, where the prior's own term, which is
+    # exactly quadratic, adds nothing to their gradient. Bias correction has
+    # fitted the initial condition there, so its gradient would be too small
+    # to stand out from CMAQ's noise: move it away
     point = prior.copy()
     point[unknowns("initial condition", background)] += 0.5
 
