@@ -7,7 +7,6 @@ ADJ_LGRID and the forcing at the initial time.
 
 import pathlib
 import shutil
-import sys
 
 import netCDF4
 import numpy as np
@@ -19,13 +18,8 @@ from openmethane.fourdvar.transfunc.map_sense import map_sense
 
 
 def test_map_sense_reads_the_offsets_gradient_from_the_adjoint_output(
-    daily_run_prior, openmethane_data, monkeypatch
+    daily_run_prior, openmethane_data
 ):
-    # each day's unit conversion is cached from the previous configuration
-    # (the transfunc package exports the function under the module's name)
-    monkeypatch.setattr(
-        sys.modules["openmethane.fourdvar.transfunc.map_sense"], "unit_convert_emis", None
-    )
     day = date_defn.start_date
     recorded = openmethane_data / "daily-run" / "run-cmaq"
     for setting in ("conc_sense_file", "emis_sense_file", "bcon_sense_file"):
