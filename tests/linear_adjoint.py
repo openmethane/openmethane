@@ -4,12 +4,13 @@ in place of CMAQ with `STUB_ADJOINT=linear` (see tests/stub_program.py), so
 4D-Var's cost follows the emissions and offsets and its gradient is the
 cost's.
 
-Each hour, c[t+1] = DECAY * c[t] + EMISSION * (E[t] + E[t+1]) / 2
-+ BOUNDARY * B[t], where c is the concentration (ppm), E the emissions (mol/s)
-and B the BCON record in effect at hour t, each grid cell reading one
-perimeter cell of it. With these values concentrations settle near the
-boundary's, a few hundredths of a ppm higher where there are emissions, and an
-initial condition still counts after a day.
+Each hour, c[t+1] = DECAY_FACTOR * c[t]
++ EMISSION_FACTOR * (E[t] + E[t+1]) / 2 + BOUNDARY_FACTOR * B[t], where c is
+the concentration (ppm), E the emissions (mol/s) and B the BCON record in
+effect at hour t, each grid cell reading one perimeter cell of it. With these
+values concentrations settle near the boundary's, a few hundredths of a ppm
+higher where there are emissions, and an initial condition still counts after
+a day.
 
 `forward` and `backward` work on arrays; `run_forward` and `run_backward` read
 the files CMAQ is given in the environment and pass what CMAQ would write to a
@@ -23,9 +24,9 @@ from collections.abc import Callable
 import netCDF4
 import numpy as np
 
-DECAY = 0.98
-EMISSION = 1e-4
-BOUNDARY = 0.02
+DECAY_FACTOR = 0.98
+EMISSION_FACTOR = 1e-4
+BOUNDARY_FACTOR = 0.02
 
 Writer = Callable[[str, np.ndarray, int], None]
 """Writes CH4 to the file an environment variable names, dated YYYYDDD"""
@@ -54,9 +55,9 @@ def forward(initial: np.ndarray, emissions: np.ndarray, bcon: np.ndarray, every:
     for hour in range(nstep - 1):
         boundary = bcon[boundary_record(hour, len(bcon), every)][:, cell]
         conc[hour + 1] = (
-            DECAY * conc[hour]
-            + EMISSION * (emissions[hour] + emissions[hour + 1]) / 2
-            + BOUNDARY * boundary
+            DECAY_FACTOR * conc[hour]
+            + EMISSION_FACTOR * (emissions[hour] + emissions[hour + 1]) / 2
+            + BOUNDARY_FACTOR * boundary
         )
     return conc
 
@@ -85,15 +86,15 @@ def backward(
     lgrid[-1] = later
     adjoint[-1] = forcing[-1] + later
     for hour in range(nstep - 2, -1, -1):
-        lgrid[hour] = DECAY * adjoint[hour + 1]
+        lgrid[hour] = DECAY_FACTOR * adjoint[hour + 1]
         adjoint[hour] = forcing[hour] + lgrid[hour]
 
     emission_sense = np.zeros((nstep, nlay, nrow, ncol))
     boundary_sense = np.zeros((nrec, nlay, nperim))
     for hour in range(nstep - 1):
-        emission_sense[hour] += EMISSION / 2 * adjoint[hour + 1]
-        emission_sense[hour + 1] += EMISSION / 2 * adjoint[hour + 1]
-        weighted = BOUNDARY * adjoint[hour + 1]
+        emission_sense[hour] += EMISSION_FACTOR / 2 * adjoint[hour + 1]
+        emission_sense[hour + 1] += EMISSION_FACTOR / 2 * adjoint[hour + 1]
+        weighted = BOUNDARY_FACTOR * adjoint[hour + 1]
         record = boundary_record(hour, nrec, every)
         for perim in range(nperim):
             boundary_sense[record][:, perim] += weighted[:, cell == perim].sum(axis=1)
