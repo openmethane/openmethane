@@ -12,6 +12,10 @@ values concentrations settle near the boundary's, a few hundredths of a ppm
 higher where there are emissions, and an initial condition still counts after
 a day.
 
+Each layer only sees emissions in that layer, so with emissions only at the
+surface, as in the test domain's template, an observation sensitive only to
+layers above the surface has no sensitivity to the emissions.
+
 `forward` and `backward` work on arrays; `run_forward` and `run_backward` read
 the files CMAQ is given in the environment and pass what CMAQ would write to a
 writer.
@@ -33,7 +37,11 @@ Writer = Callable[[str, np.ndarray, int], None]
 
 
 def perimeter_cell(nrow: int, ncol: int, nperim: int) -> np.ndarray:
-    """The perimeter cell each grid cell reads, an arbitrary fixed choice"""
+    """
+    The perimeter cell each grid cell reads. The choice is arbitrary and
+    ignores where the cells are, so it works for any perimeter length,
+    whatever the number of boundary bands.
+    """
     return (np.arange(nrow * ncol) % nperim).reshape(nrow, ncol)
 
 
