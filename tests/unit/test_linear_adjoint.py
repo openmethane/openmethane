@@ -22,10 +22,6 @@ from tests import linear_adjoint
 NSTEP, NLAY, NROW, NCOL, NPERIM = 25, 3, 4, 5, 7
 
 
-def dot(a: np.ndarray, b: np.ndarray) -> float:
-    return float(np.sum(a * b))
-
-
 @pytest.mark.parametrize(("nrec", "every"), [(5, 6), (1, 0)])
 def test_backward_is_the_transpose_of_forward(nrec, every):
     rng = np.random.default_rng(1)
@@ -42,11 +38,11 @@ def test_backward_is_the_transpose_of_forward(nrec, every):
     # ADJ_LGRID leaves out each record's own forcing, so the sensitivity to the
     # initial grid adds the first record's
     sensitivities = (
-        dot(initial, lgrid[0] + forcing[0])
-        + dot(emissions, emission_sense)
-        + dot(bcon, boundary_sense)
+        np.vdot(initial, lgrid[0] + forcing[0])
+        + np.vdot(emissions, emission_sense)
+        + np.vdot(bcon, boundary_sense)
     )
-    np.testing.assert_allclose(dot(conc, forcing), sensitivities, rtol=1e-12)
+    np.testing.assert_allclose(np.vdot(conc, forcing), sensitivities, rtol=1e-12)
 
 
 def test_backward_is_the_transpose_of_forward_over_two_days():
@@ -69,13 +65,13 @@ def test_backward_is_the_transpose_of_forward_over_two_days():
     )
 
     sensitivities = (
-        dot(initial, lgrid_1[0] + forcing[0, 0])
-        + dot(emissions[0], emission_sense_1)
-        + dot(emissions[1], emission_sense_2)
-        + dot(bcon[0], boundary_sense_1)
-        + dot(bcon[1], boundary_sense_2)
+        np.vdot(initial, lgrid_1[0] + forcing[0, 0])
+        + np.vdot(emissions[0], emission_sense_1)
+        + np.vdot(emissions[1], emission_sense_2)
+        + np.vdot(bcon[0], boundary_sense_1)
+        + np.vdot(bcon[1], boundary_sense_2)
     )
-    concentrations = dot(first, forcing[0]) + dot(second, forcing[1])
+    concentrations = np.vdot(first, forcing[0]) + np.vdot(second, forcing[1])
     np.testing.assert_allclose(concentrations, sensitivities, rtol=1e-12)
 
 
@@ -93,5 +89,5 @@ def test_forcing_on_a_later_days_first_record_is_not_carried_back():
     lgrid_2, _, _ = linear_adjoint.backward(forcing[1], np.zeros((NLAY, NROW, NCOL)), 5, 6, NPERIM)
     lgrid_1, _, _ = linear_adjoint.backward(forcing[0], lgrid_2[0], 5, 6, NPERIM)
 
-    assert dot(second, forcing[1]) != 0
-    assert dot(initial, lgrid_1[0] + forcing[0, 0]) == 0
+    assert np.vdot(second, forcing[1]) != 0
+    assert np.vdot(initial, lgrid_1[0] + forcing[0, 0]) == 0
