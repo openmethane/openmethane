@@ -37,12 +37,12 @@ def test_backward_is_the_transpose_of_forward(nrec, every):
 
     # ADJ_LGRID leaves out each record's own forcing, so the sensitivity to the
     # initial grid adds the first record's
-    sensitivities = (
+    linear_difference = (
         np.vdot(initial, lgrid[0] + forcing[0])
         + np.vdot(emissions, emission_sense)
         + np.vdot(bcon, boundary_sense)
     )
-    np.testing.assert_allclose(np.vdot(conc, forcing), sensitivities, rtol=1e-12)
+    np.testing.assert_allclose(np.vdot(conc, forcing), linear_difference, rtol=1e-12)
 
 
 def test_backward_is_the_transpose_of_forward_over_two_days():
@@ -64,7 +64,7 @@ def test_backward_is_the_transpose_of_forward_over_two_days():
         forcing[0], lgrid_2[0], 5, 6, NPERIM
     )
 
-    sensitivities = (
+    linear_difference = (
         np.vdot(initial, lgrid_1[0] + forcing[0, 0])
         + np.vdot(emissions[0], emission_sense_1)
         + np.vdot(emissions[1], emission_sense_2)
@@ -72,7 +72,7 @@ def test_backward_is_the_transpose_of_forward_over_two_days():
         + np.vdot(bcon[1], boundary_sense_2)
     )
     concentrations = np.vdot(first, forcing[0]) + np.vdot(second, forcing[1])
-    np.testing.assert_allclose(concentrations, sensitivities, rtol=1e-12)
+    np.testing.assert_allclose(concentrations, linear_difference, rtol=1e-12)
 
 
 def test_forcing_on_a_later_days_first_record_is_not_carried_back():
