@@ -95,6 +95,8 @@ go.
 | `runscript.py` | **The inversion.** Runs the L-BFGS-B optimisation to convergence or `MAX_ITERATIONS`. This is the monthly workflow's main step. |
 | `scripts/fourdvar/run_daily_step.py` | One forward simulation from the prior, producing simulated observations. The daily workflow's main step; performs no optimisation. |
 | `scripts/fourdvar/singlestep.py` | A single forward and adjoint step. Useful for debugging the transform chain without a full optimisation. |
+| `python -m openmethane.analysis.grad_cmaq` | Checks the real CMAQ adjoint's emission sensitivity against finite differences of forward runs. Run by hand with a run's configuration and inputs; writes to the run's archive. |
+| `python -m openmethane.analysis.pert_pert` | A pert-pert test of the inversion against the real adjoint, run by hand. Its docstring says what it does as written. |
 | `scripts/fourdvar/archive_cmaq_input.py` | Archives the CMAQ input files for a run. |
 | `restart_script.py` | Resumes an inversion from a previous run's state. |
 

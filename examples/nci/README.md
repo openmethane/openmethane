@@ -172,16 +172,10 @@ fallback for granules missing from the mirror does, using
 
 ### Gradient verification
 
-The `tests/integration/fourdvar/` gradient checks can be run as PBS jobs:
-
-```shell
-qsub examples/nci/submit_test_grad_finite_diff.sh
-qsub examples/nci/submit_test_grad_step.sh
-```
-
-> [!NOTE]
-> These integration tests depend on input data that has not been provided in a
-> reproducible way, so they may not run without additional setup.
+The gradient checks in `tests/integration/fourdvar/` replace CMAQ with a small
+linear model and run with the rest of the test suite, so they need no PBS
+job. To check the real adjoint, run `python -m openmethane.analysis.grad_cmaq`
+with a run's configuration and inputs.
 
 ## Known issues
 

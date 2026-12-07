@@ -21,67 +21,11 @@ import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane import bcon_map
 from openmethane.fourdvar.datadef import PhysicalAdjointData
 from openmethane.fourdvar.params import (
-    cmaq_config,
     input_defn,
     template_defn,
 )
 from openmethane.fourdvar.util import bcon_offset, icon_offset
 from openmethane.fourdvar.util.cmaq_io_files import get_filedict
-
-unit_key = "units.<YYYYMMDD>"
-unit_convert_emis = None
-
-
-def get_unit_convert_emis():
-    """Get unit conversion dictionary for sensitivity to each days emissions.
-    input: None
-    output: dict ('units.<YYYYMMDD>': np.ndarray( shape_of( template_defn.sense_emis ) ).
-
-    notes: SensitivityData.emis units = CF/(ppm/s)
-           PhysicalAdjointData.emis units = CF/(mol/s)
-    """
-
-    # physical constants:
-    # molar weight of dry air (precision matches cmaq)
-    mwair = 28.9628
-    # convert proportion to ppm
-    ppm_scale = 1e6
-    # convert g to kg
-    kg_scale = 1e-3
-
-    unit_dict = {}
-    # all spcs have same shape, get from 1st
-    tmp_spc = ncf.get_attr(template_defn.sense_emis, "VAR-LIST").split()[0]
-    target_shape = ncf.get_variable(template_defn.sense_emis, tmp_spc)[:].shape
-    # layer thickness constant between files
-    lay_sigma = list(ncf.get_attr(template_defn.sense_emis, "VGLVLS"))
-    # layer thickness measured in scaled pressure units
-    lay_thick = [lay_sigma[i] - lay_sigma[i + 1] for i in range(len(lay_sigma) - 1)]
-    lay_thick = np.array(lay_thick).reshape((1, len(lay_thick), 1, 1))
-
-    for date in dt.get_datelist():
-        met_file = dt.replace_date(cmaq_config.met_cro_3d, date)
-        # slice off any extra layers above area of interest
-        rhoj = ncf.get_variable(met_file, "DENSA_J")[:, : len(lay_thick), ...]
-        xcell = ncf.get_attr(met_file, "XCELL")
-        ycell = ncf.get_attr(met_file, "YCELL")
-        cell_area = float(xcell * ycell)
-
-        # assert timesteps are compatible
-        assert (target_shape[0] - 1) >= (rhoj.shape[0] - 1), "incompatible timesteps"
-        assert (target_shape[0] - 1) % (rhoj.shape[0] - 1) == 0, "incompatible timesteps"
-        reps = (target_shape[0] - 1) // (rhoj.shape[0] - 1)
-
-        rhoj_interp = np.zeros(target_shape)
-        for r in range(reps):
-            frac = float(2 * r + 1) / float(2 * reps)
-            rhoj_interp[r:-1:reps, ...] = (1 - frac) * rhoj[:-1, ...] + frac * rhoj[1:, ...]
-        rhoj_interp[-1, ...] = rhoj[-1, ...]
-        unit_array = (ppm_scale * kg_scale * mwair) / (rhoj_interp * lay_thick) / cell_area
-
-        day_label = dt.replace_date(unit_key, date)
-        unit_dict[day_label] = unit_array
-    return unit_dict
 
 
 def map_sense(sensitivity):
@@ -89,10 +33,6 @@ def map_sense(sensitivity):
     input: SensitivityData
     output: PhysicalAdjointData.
     """
-    global unit_convert_emis  # noqa: PLW0603
-    if unit_convert_emis is None:
-        unit_convert_emis = get_unit_convert_emis()
-
     # check that:
     # - date_handle dates exist
     # - PhysicalAdjointData params exist
@@ -146,7 +86,6 @@ def map_sense(sensitivity):
         emis_vars = ncf.get_variable(emis_fname, emis_dict.keys())
 
         pstep = i // PhysicalAdjointData.tday_emis
-        emis_unit = unit_convert_emis[dt.replace_date(unit_key, date)]  # noqa: F841
         for spc in PhysicalAdjointData.spcs:
             sense_arr_emis = sense_data_dict[spc]
             emis_dict[spc][pstep, :, :, :] += (sense_arr_emis * emis_vars[spc]).sum(
