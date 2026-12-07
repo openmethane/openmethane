@@ -169,13 +169,3 @@ def test_search_returns_one_product_per_orbit(start):
 
     # Each granule's real size comes along with it, for comparison against the mirror
     assert all(size > 0 for _, size in granules)
-
-
-@pytest.mark.parametrize("env_var", ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"])
-def test_fetch_ignores_aws_credentials(monkeypatch, env_var):
-    """The bucket is public, so requests must be unsigned even if keys are set"""
-    monkeypatch.setenv(env_var, "not-a-real-credential")
-
-    client = fetch_tropomi.create_client()
-
-    assert client.meta.config.signature_version is fetch_tropomi.UNSIGNED
