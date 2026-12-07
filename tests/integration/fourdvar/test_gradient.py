@@ -8,11 +8,12 @@ quadratic in the unknowns, and a central difference along any direction equals
 the gradient's projection on it, whatever the step. A mismatch is a fault in
 our transforms, the observation operator, the forcing or the cost.
 
-The contract test runs the real adjoint, to check that its outputs mean what
-the linear model takes them to: that ADJ_LGRID, ADJ_LGRID_EM and ADJ_LGRID_BC
-are the sensitivities to the initial grid, the emissions in mol/s and BCON,
-and that ADJ_LGRID carries back from one day to the one before. CMAQ isn't
-linear, so it is checked to a looser tolerance.
+The contract test runs the real adjoint, to check that its outputs are what
+`map_sense` takes them to be: that ADJ_LGRID, ADJ_LGRID_EM and ADJ_LGRID_BC
+are the sensitivities to the initial grid, the emissions (in mol/s) and the
+boundary. CMAQ isn't linear, so it is checked to a looser tolerance. ADJ_LGRID
+carries day 2's sensitivity back to day 1, but day 2's observations depend too
+little on day 1 for the test to see a break there.
 
 Each kind of unknown is checked on its own, since one kind's term can be
 hundreds of times another's and would hide an error in it.
@@ -25,6 +26,8 @@ from openmethane.fourdvar import _main_driver, user_driver
 from openmethane.fourdvar import datadef as d
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.params import input_defn
+
+PARTS = ("initial condition", "emissions", "boundary")
 
 TOLERANCE = {
     # The ICON and BCON CMAQ reads are float32, and their values lie between 1
@@ -52,7 +55,7 @@ def unknowns(part: str, physical: d.PhysicalData) -> slice:
     }[part]
 
 
-@pytest.mark.parametrize("part", TOLERANCE)
+@pytest.mark.parametrize("part", PARTS)
 def test_gradient_matches_central_differences(monthly_run, linear_adjoint, part):
     rng = np.random.default_rng(20221207)
     background = user_driver.get_background()
@@ -78,20 +81,20 @@ REAL_ADJOINT_TOLERANCE = 1e-2
 """
 Measured: initial condition 9.5e-4, emissions 1.4e-3, boundary 2.2e-4. CMAQ's
 float32 arithmetic and its advection limiter, which can switch branches
-between runs, set that floor. Scaling any one part's sensitivity by 1.05 fails
+between the two perturbed runs, set that floor. Scaling any one part's sensitivity by 1.05 fails
 that part's check
 """
 
 
 @pytest.mark.adjoint
-@pytest.mark.parametrize("part", TOLERANCE)
+@pytest.mark.parametrize("part", PARTS)
 def test_real_adjoint_gradient_matches_central_differences(monthly_run, part):
     background = user_driver.get_background()
     prior = transform(background, d.UnknownData).get_vector()
-    # Emissions and boundary at the prior, where the prior's own term, which is
-    # exactly quadratic, adds nothing to their gradient. Bias correction has
-    # fitted the initial condition there, so its gradient would be too small
-    # to stand out from CMAQ's noise: move it away
+    # Emissions and boundary at the prior, where the prior term adds nothing to
+    # their gradient and so can't dilute an error in the observation term. Bias
+    # correction fitted the initial condition there, leaving its gradient lost
+    # in CMAQ's noise, so move it
     point = prior.copy()
     point[unknowns("initial condition", background)] += 0.5
 

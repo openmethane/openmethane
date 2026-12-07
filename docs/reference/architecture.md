@@ -156,10 +156,10 @@ with a linear model whose adjoint is its exact transpose, so the cost is
 quadratic and the two agree to within the rounding of float32 files whatever
 the step. If a transform and its adjoint drift apart, they don't.
 
-That checks our transforms, not CMAQ's adjoint. The same module's contract
-test, marked `adjoint`, runs the real adjoint and checks the gradient to within
-1e-2, which tests that the adjoint's outputs are the sensitivities `map_sense`
-takes them to be. To check the real adjoint for one cell or time, run
+That checks our transforms, not CMAQ's adjoint. A contract test in the same
+module, marked `adjoint`, runs the same check on the real adjoint to a looser
+tolerance, to test that its outputs are the sensitivities `map_sense` takes
+them to be. To check the real adjoint for one cell or time, run
 `python -m openmethane.analysis.grad_cmaq` by hand in the image, with a run's
 configuration and inputs; its comments give the settings and the accuracy they
 reach.

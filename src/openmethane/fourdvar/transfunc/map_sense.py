@@ -77,10 +77,10 @@ def map_sense(sensitivity):
             assert sense_data.shape == force_data.shape == icon_vars[spc].shape[1:], msg
             icon_dict[spc] = icon_offset.apply_adjoint(sense_data, force_data)
 
-    # ADJ_LGRID_EM is the sensitivity to each emissions record and cell in the
-    # units CMAQ reads them, CF/(mol/s), so needs no conversion: the real
-    # adjoint's gradient matches finite differences of the cost
-    # (tests/integration/fourdvar/test_gradient.py)
+    # ADJ_LGRID_EM is the sensitivity to each emissions record and cell, in
+    # CF/(mol/s). The forward run scales the prior emissions by the multipliers,
+    # so a multiplier's sensitivity is this times the prior emissions, summed
+    # over the records and layers it covers
     emis_pattern = "emis.<YYYYMMDD>"
     for i, date in enumerate(datelist):
         label = dt.replace_date(emis_pattern, date)
@@ -92,9 +92,7 @@ def map_sense(sensitivity):
         pstep = i // PhysicalAdjointData.tday_emis
         for spc in PhysicalAdjointData.spcs:
             sense_arr_emis = sense_data_dict[spc]
-            emis_dict[spc][pstep, :, :, :] += (sense_arr_emis * emis_vars[spc]).sum(
-                axis=(0, 1)
-            )  # reverses splattering over timesteps and layers in prepare-model
+            emis_dict[spc][pstep, :, :, :] += (sense_arr_emis * emis_vars[spc]).sum(axis=(0, 1))
 
     # ADJ_LGRID_BC is the sensitivity to each BCON record and cell (CF/ppm), the
     # adjoint of adding the offset to BCON in prepare_model
