@@ -8,6 +8,10 @@ on:
     tags:
       - 'v*'
   pull_request:
+  # Nightly, to catch a third-party service changing under the download tests
+  # when no pull request is open. Also keeps the FNL cache from expiring.
+  schedule:
+    - cron: '0 16 * * *'
 
 env:
   REGISTRY: ghcr.io
@@ -169,14 +173,44 @@ jobs:
       - name: Run pytest integration tests
         run: |
           docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
+            ${{ needs.build.outputs.registry-image-id }} \
+            pytest -r a -v tests/integration -m "not wrf" --ignore=tests/integration/downloads
+
+  # Check the code that fetches CAMS, TropOMI and FNL still works against the
+  # services themselves. Not needed by checks-passed, so an outage elsewhere
+  # shows here without blocking a merge.
+  test-downloads:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+      - name: Set up data path
+        id: data-path
+        run: |
+          mkdir $RUNNER_TEMP/data
+          # Make the folder writable by user 1000 in the docker container
+          sudo chmod a+w $RUNNER_TEMP/data
+          echo "DATA_PATH=$RUNNER_TEMP/data" >> $GITHUB_OUTPUT
+      # Only the bundle list, to key the cache on
+      - name: Check out the test data list
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: tests/test-data/bundles.yaml
+          sparse-checkout-cone-mode: false
+      - name: Cache test data bundles
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
+          key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
+      - name: Run the download tests
+        run: |
+          docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
             -e CDSAPI_KEY=${{ secrets.CDSAPI_ADS_KEY }} \
             -e CDSAPI_URL=https://ads.atmosphere.copernicus.eu/api \
             ${{ needs.build.outputs.registry-image-id }} \
-            /bin/bash -c $'
-              cd /app
-              env
-              pytest -r a -v tests/integration -m "not wrf"
-            '
+            pytest -r a -v tests/integration/downloads
 
   # Decide which path-dependent jobs to run. Filtering here rather than with
   # on.pull_request.paths means the workflow always runs, so checks-passed can
@@ -289,7 +323,8 @@ jobs:
   # skipped required check as passing, and jobs are skipped when a job they
   # need fails, so this checks every result itself. Add a job to `needs` to
   # make it required. Publishing jobs are left out, so a pull request image is
-  # still pushed when a check fails.
+  # still pushed when a check fails. test-downloads is left out so that a
+  # third-party outage can't block a merge.
   checks-passed:
     runs-on: ubuntu-latest
     needs: [ no-dev-pins, lint, changes, build, test-unit, test-integration, test-wrf ]
@@ -320,6 +355,9 @@ jobs:
   image-tags:
     runs-on: ubuntu-latest
     needs: [ test-integration , test-unit ]
+    # A nightly run builds main again, which mustn't replace the published
+    # images. Skipping this skips the jobs that tag and push them.
+    if: github.event_name != 'schedule'
     outputs:
       tags: ${{ steps.meta.outputs.tags }}
     steps:
