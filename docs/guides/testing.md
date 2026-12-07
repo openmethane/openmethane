@@ -39,11 +39,10 @@ The suite has four kinds of test:
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
 | Stage tests | One stage of a workflow on the `wrf` and `openmethane` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs. 4D-Var, on the linear model, is checked by comparing its gradient with central differences of its cost, and by the inversion converging | `tests/integration/` folders named for the stage |
 | Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change. For the adjoint, 4D-Var's gradient is also compared with central differences of its cost, to check its sensitivities are what `map_sense` takes them to be | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/`, the contract test in `test_gradient.py` in `tests/integration/fourdvar/` |
-| Download tests | Our code that fetches TropOMI, CAMS and FNL, against the services themselves (marked `network`) | The services still answer our requests as the code expects. The CAMS and FNL tests fetch only the first bytes or headers of their files | `tests/integration/downloads/` |
+| Download tests | Our code that fetches TropOMI, CAMS and FNL, against the services themselves (marked `network`) | The services still answer our requests as the code expects. The CAMS inversion and FNL files are large, so their tests fetch only the first bytes or the headers | `tests/integration/downloads/` |
 
-In CI, the download tests have a job of their own, which runs nightly as well
-as on every change. Its failure shows on a pull request but doesn't block
-merging, since it more often means a service is down than that our code is
+In CI, the download tests have a job of their own. Its failure shows on a pull
+request but doesn't block merging, since it more often means a service is down than that our code is
 wrong.
 
 The CAMS download test needs ADS credentials, in `~/.cdsapirc` (which
