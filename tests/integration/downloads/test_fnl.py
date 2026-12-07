@@ -20,8 +20,11 @@ pytestmark = pytest.mark.network
     [
         # The au-test day the WRF test runs
         datetime.datetime(2022, 12, 7),
-        # A recent analysis, as the daily runs fetch
-        datetime.datetime(2026, 11, 1),
+        # A recent analysis, as the daily runs fetch, three days back to leave
+        # time for it to be published
+        datetime.datetime.combine(
+            datetime.date.today() - datetime.timedelta(days=3), datetime.time()
+        ),
     ],
     ids=str,
 )
@@ -29,4 +32,5 @@ def test_gdex_serves_the_analysis(time):
     response = create_session().head(fnl_url(time), allow_redirects=True, timeout=TIMEOUT_SECONDS)
 
     assert response.status_code == 200
-    assert int(response.headers["Content-Length"]) > 0
+    # Each analysis is about 480 MB, so an error page can't pass for one
+    assert int(response.headers.get("Content-Length", 0)) > 100_000_000

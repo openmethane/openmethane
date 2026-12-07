@@ -46,6 +46,10 @@ as on every change. Its failure shows on a pull request but doesn't block
 merging, since it more often means a service is down than that our code is
 wrong.
 
+The CAMS download test needs ADS credentials, in `~/.cdsapirc` (which
+`make docker-test` mounts) or `CDSAPI_URL` and `CDSAPI_KEY`; without them,
+leave out `tests/integration/downloads/test_cams_download.py`.
+
 The test data is recorded from real runs for au-test on 2022-12-07: the `wrf`
 bundle from `wrf run`, and the `openmethane` bundle from the daily workflow,
 whose WRF step must reproduce the `wrf` bundle exactly, and the monthly
