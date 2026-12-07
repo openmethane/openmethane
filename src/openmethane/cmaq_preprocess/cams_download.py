@@ -106,12 +106,11 @@ def download_inversion(
     ]
 
 
-def retrieve_inversion_month(
-    year: int, month: int, version: str, destination: pathlib.Path, client=None
-) -> pathlib.Path:
-    """Download one month of CAMS inversion CH4 concentration, extracted to a netCDF file
+def request_inversion_month(year: int, month: int, version: str, client=None):
+    """Ask the ADS for one month of CAMS inversion CH4 concentration
 
-    The ADS delivers a global monthly file as a zip, and cannot subset by area.
+    Returns the ADS's result once the file is ready, with its `location` and
+    `content_length`, without downloading it.
     """
     client = client or cdsapi.Client()
     request = {
@@ -124,7 +123,7 @@ def retrieve_inversion_month(
         "month": f"{month:02d}",
     }
     try:
-        result = client.retrieve(INVERSION_DATASET, request)
+        return client.retrieve(INVERSION_DATASET, request)
     except Exception as err:
         raise RuntimeError(
             f"The CAMS inversion {version} has no methane concentration for "
@@ -132,6 +131,16 @@ def retrieve_inversion_month(
             "The inversion adds a year of data roughly once a year; set "
             "CAMS_PRODUCT=forecasts for dates it does not cover yet."
         ) from err
+
+
+def retrieve_inversion_month(
+    year: int, month: int, version: str, destination: pathlib.Path, client=None
+) -> pathlib.Path:
+    """Download one month of CAMS inversion CH4 concentration, extracted to a netCDF file
+
+    The ADS delivers a global monthly file as a zip, and cannot subset by area.
+    """
+    result = request_inversion_month(year, month, version, client)
 
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         archive = pathlib.Path(scratch) / "inversion.zip"
