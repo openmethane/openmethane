@@ -33,7 +33,16 @@ def calculate_average_emissions(
     template_dir: pathlib.Path,
     emis_template: str = "emis_*.nc",
     species: str = "CH4",
+    *,
+    basis_glob: str | None = None,
 ) -> tuple[np.ndarray, np.ndarray, datetime, datetime]:
+    """Period-mean posterior and prior emissions, in kg/m2/s.
+
+    The posterior is the multipliers times the period mean of the basis they
+    scale: by default the emission records themselves (EMIS_BASIS=prior); with
+    EMIS_BASIS=domain_mean, the files matching ``basis_glob``, relative to
+    ``template_dir``. The prior is always the mean of the records.
+    """
     prior_emis_files = list_emis_template_files(template_dir, emis_template)
     if len(prior_emis_files) == 0:
         raise ValueError(f"no emission template files found at {template_dir}")
@@ -65,8 +74,22 @@ def calculate_average_emissions(
     prior_emis_mean_3d = prior_emis_array.mean(axis=0)
     prior_emis_mean_surf = prior_emis_mean_3d[0, ...]
 
-    logger.debug("multiplying averaged template emissions by posterior multipliers")
-    posterior_emis_mean_surf = posterior_multipliers * prior_emis_mean_surf
+    basis_mean_surf = prior_emis_mean_surf
+    if basis_glob is not None:
+        basis_files = sorted(glob.glob(str(pathlib.Path(template_dir, basis_glob))))
+        if len(basis_files) != len(prior_emis_files):
+            raise ValueError(
+                f"found {len(basis_files)} emission basis files matching {basis_glob}, "
+                f"but {len(prior_emis_files)} emission records"
+            )
+        basis_list = []
+        for filename in basis_files:
+            with xr.open_dataset(filename) as basis_day_ds:
+                basis_list.append(basis_day_ds[species].to_numpy().mean(axis=0))
+        basis_mean_surf = np.array(basis_list).mean(axis=0)[0, ...]
+
+    logger.debug("multiplying averaged basis emissions by posterior multipliers")
+    posterior_emis_mean_surf = posterior_multipliers * basis_mean_surf
 
     logger.debug("converting emissions to kg/m**2/s")
     conv_fac = SPECIES_MOLEMASS[species] * G2KG

@@ -24,6 +24,7 @@ import openmethane.fourdvar.datadef as d
 import openmethane.fourdvar.transfunc as t
 import openmethane.fourdvar.util.archive_handle as archive
 import openmethane.fourdvar.util.cmaq_handle as cmaq
+from openmethane.fourdvar import emis_basis
 from openmethane.fourdvar._transform import transform
 from openmethane.fourdvar.env import env
 from openmethane.fourdvar.params import (
@@ -312,6 +313,8 @@ def post_process(out_physical: d.PhysicalData, metadata):
         prior_emissions_ds=prior_emissions,
         template_dir=template_defn.template_dir,
         species=species,
+        # the multipliers scale the emission basis, see openmethane.fourdvar.emis_basis
+        basis_glob=emis_basis.basis_glob(),
     )
     posterior_emissions.to_netcdf(
         pathlib.Path(archive.get_archive_path(), "posterior-emissions.nc")

@@ -19,6 +19,7 @@ import numpy as np
 import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane import bcon_map
+from openmethane.fourdvar import emis_basis
 from openmethane.fourdvar.datadef import PhysicalAdjointData
 from openmethane.fourdvar.params import (
     input_defn,
@@ -77,12 +78,14 @@ def map_sense(sensitivity):
             assert sense_data.shape == force_data.shape == icon_vars[spc].shape[1:], msg
             icon_dict[spc] = icon_offset.apply_adjoint(sense_data, force_data)
 
+    # the adjoint of scaling the emission basis in prepare_model
+    basis_template = emis_basis.basis_file_template()
     emis_pattern = "emis.<YYYYMMDD>"
     for i, date in enumerate(datelist):
         label = dt.replace_date(emis_pattern, date)
         sense_fname = sensitivity.file_data[label]["actual"]
         sense_data_dict = ncf.get_variable(sense_fname, PhysicalAdjointData.spcs)
-        emis_fname = dt.replace_date(template_defn.emis, date)
+        emis_fname = dt.replace_date(basis_template, date)
         emis_vars = ncf.get_variable(emis_fname, emis_dict.keys())
 
         pstep = i // PhysicalAdjointData.tday_emis

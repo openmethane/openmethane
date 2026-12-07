@@ -130,6 +130,34 @@ value.
 | `MAX_ITERATIONS` | int | Cap on successful L-BFGS-B iterations | `20` |
 | `ALLOW_NEGATIVE_EMISSIONS` | bool | Permit the inversion to produce negative emissions. Normally left off, since negative methane emissions are unphysical for most sources. Does not affect the boundary offsets, which always keep the boundary concentration non-negative. | `false` |
 
+### Emission basis
+
+The inversion solves for one multiplier per grid cell and emission time step,
+and CMAQ reads the multiplier times a basis. By default the basis is the
+prior emissions themselves and every prior multiplier is 1, so a cell whose
+prior is zero stays zero. With `EMIS_BASIS=domain_mean` the basis is the
+prior's domain mean, given each cell's day-to-day profile (a flat one where
+the prior is zero over the whole time step), and the prior multipliers are
+each cell's mean divided by the domain mean, so the prior emissions are
+unchanged. Their uncertainty is `EMIS_UNC` times the larger of the prior
+multiplier and `EMIS_UNC_FLOOR`, so the inversion can add emissions where the
+prior has none. Away from the floor the inversion is the same problem as with
+the default basis. The multipliers in `posterior-multipliers.nc` are then
+relative to the domain mean, not to each cell's prior; `posterior-emissions.nc`
+is in the same units either way. See `openmethane.fourdvar.emis_basis`.
+
+All four are read by `make_prior.py`, which writes the basis files to
+`basis/` in `TEMPLATE_DIR` and stores the multipliers and uncertainties in the
+prior, so changing them takes a new prior. The inversion also reads
+`EMIS_BASIS`, and refuses a prior made with the other basis.
+
+| Variable | Type | Description | Default |
+| --- | --- | --- | --- |
+| `EMIS_BASIS` | str | `prior` (multipliers of the prior emissions) or `domain_mean` (multipliers of the domain-mean basis) | `prior` |
+| `EMIS_UNC` | float | Prior 1-sigma uncertainty of each multiplier, as a fraction of the prior multiplier | `0.6` |
+| `EMIS_UNC_FLOOR` | float | With `domain_mean`: the smallest multiplier the uncertainty is a fraction of, in units of the domain mean. Must be positive. | `0.1` |
+| `EMIS_UNC_FLOOR_SCOPE` | str | With `domain_mean`: the cells the floor applies to, `all` or `land` (by the land mask of `PRIOR_FILE`). Elsewhere a cell whose prior is zero is held at zero. | `all` |
+
 ### Boundary condition offsets
 
 The inversion also solves for offsets, in ppm, on the boundary condition. The

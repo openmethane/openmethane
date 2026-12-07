@@ -22,6 +22,7 @@ import openmethane.fourdvar.util.date_handle as dt
 import openmethane.fourdvar.util.file_handle as fh
 import openmethane.fourdvar.util.netcdf_handle as ncf
 from openmethane import bcon_map
+from openmethane.fourdvar import emis_basis
 from openmethane.fourdvar.datadef.abstract._physical_abstract_data import (
     BCON_UNITS,
     ICON_UNITS,
@@ -119,7 +120,9 @@ def make_prior(save_path: str, emis_template: str) -> None:  # noqa: PLR0912, PL
     # dict: apply single value to each spcs ( eg: { 'CO2':1e-6, 'CO':1e-7 } )
     # string: filename for netCDF file already correctly formatted.
     # emis_unc = 1e-8 # mol/(s*m**2)
-    emis_unc = 0.6  # unitless emissions multiplier
+    # unitless emissions multiplier (EMIS_UNC, 0.6 by default); with
+    # EMIS_BASIS=domain_mean it is relative to the prior multiplier, see below
+    emis_unc = input_defn.emis_unc
 
     # initial condition offset (ppm), added to the staged ICON, with a prior
     # 1-sigma uncertainty of ICON_UNC for every species
@@ -192,13 +195,32 @@ def make_prior(save_path: str, emis_template: str) -> None:  # noqa: PLR0912, PL
     ncol = int(ncf.get_attr(emissions_filename, "NCOLS"))
 
     # emis is scaling term, use to multiply a pre-defined daily pattern of emission values.
-    # set prior value to 1. (no change from template).
+    # With EMIS_BASIS=prior the pattern is the template, and the prior value is 1
+    # (no change from template). With EMIS_BASIS=domain_mean the pattern is the
+    # domain-mean basis and the prior value reproduces the template, see
+    # openmethane.fourdvar.emis_basis.
     emis_dict = {}
-    for spc in spc_list:
-        emis_data = np.ones((emis_nstep, emis_nlay, nrow, ncol))
-        emis_dict[spc] = emis_data
-
-    emis_unc = convert_unc(emis_unc, emis_dict)
+    if input_defn.emis_basis == emis_basis.PRIOR:
+        for spc in spc_list:
+            emis_data = np.ones((emis_nstep, emis_nlay, nrow, ncol))
+            emis_dict[spc] = emis_data
+        emis_unc = convert_unc(emis_unc, emis_dict)
+    else:
+        assert spc_list == ["CH4"], "EMIS_BASIS=domain_mean supports CH4 only"
+        assert emis_nlay == 1, "EMIS_BASIS=domain_mean needs one emission layer"
+        x_prior = emis_basis.write_basis(emis_template, template_defn.emis_basis, tday)
+        in_scope = None
+        if input_defn.emis_unc_floor_scope == "land":
+            in_scope = emis_basis.land_mask(template_defn.prior_file, (nrow, ncol))
+        unc_arr = emis_basis.floored_unc(x_prior, emis_unc, input_defn.emis_unc_floor, in_scope)
+        emis_dict = {"CH4": x_prior}
+        emis_unc = convert_unc({"CH4": unc_arr}, emis_dict)
+        print(
+            f"Emission multiplier uncertainty: EMIS_UNC {input_defn.emis_unc} times "
+            f"max(prior, EMIS_UNC_FLOOR {input_defn.emis_unc_floor}) in "
+            f"{input_defn.emis_unc_floor_scope} cells; "
+            f"{int((x_prior < input_defn.emis_unc_floor).sum())} cell-steps below the floor"
+        )
     emis_dict.update(emis_unc)
 
     # the staged BCON is the prior boundary condition, so the prior offset is 0
@@ -220,7 +242,12 @@ def make_prior(save_path: str, emis_template: str) -> None:  # noqa: PLR0912, PL
     root = ncf.create(path=save_path, attr=root_attr, dim=root_dim, is_root=True)
 
     emis_dim = {"TSTEP": None, "LAY": emis_nlay}
-    emis_attr = {"TDAY": tday}
+    emis_attr = {"TDAY": tday, **emis_basis.basis_attrs()}
+    if input_defn.emis_basis == emis_basis.DOMAIN_MEAN:
+        # how the uncertainty was made, for anyone reading the prior
+        emis_attr["EMIS_UNC"] = input_defn.emis_unc
+        emis_attr["EMIS_UNC_FLOOR"] = input_defn.emis_unc_floor
+        emis_attr["EMIS_UNC_FLOOR_SCOPE"] = input_defn.emis_unc_floor_scope
     emis_var = {k: ("f4", ("TSTEP", "LAY", "ROW", "COL"), v) for k, v in list(emis_dict.items())}
     ncf.create(parent=root, name="emis", dim=emis_dim, attr=emis_attr, var=emis_var, is_root=False)
 

@@ -4,9 +4,11 @@ record scaled by the multipliers, and the staged BCON plus the offsets.
 """
 
 import pathlib
+import shutil
 
 import netCDF4
 import numpy as np
+import pytest
 
 import openmethane.fourdvar.util.date_handle as dt
 from openmethane.fourdvar.params import cmaq_config, date_defn
@@ -71,3 +73,55 @@ def test_prepare_model_scales_the_days_emissions_record_by_the_multipliers(
         np.testing.assert_array_equal(nc["TFLAG"][:], recorded_tflag)
     with netCDF4.Dataset(record) as nc:
         np.testing.assert_array_equal(nc["CH4"][:], recorded)
+
+
+def test_a_domain_mean_prior_gives_cmaq_the_records_emissions(
+    daily_run_prior, au_test_config, openmethane_data, tmp_path, monkeypatch
+):
+    """
+    With EMIS_BASIS=domain_mean the prior multipliers times the basis are the
+    records, so CMAQ's emissions at the prior are unchanged, and a cell whose
+    record is zero gets a basis it can be scaled from
+    """
+    from scripts.cmaq_preprocess.make_prior import make_prior  # noqa: PLC0415
+
+    from openmethane.fourdvar.datadef import PhysicalData  # noqa: PLC0415
+    from openmethane.fourdvar.params import template_defn  # noqa: PLC0415
+
+    au_test_config(EMIS_BASIS="domain_mean")
+    day = date_defn.start_date
+    # a copy of the day's record with its first row zeroed, as the bundle's has
+    # no zero cell; the basis files are kept out of the bundle too
+    record = tmp_path / "record" / "emis_record_2022-12-07.nc"
+    record.parent.mkdir()
+    shutil.copy(openmethane_data / "templates" / "record" / record.name, record)
+    with netCDF4.Dataset(record, "a") as nc:
+        nc["CH4"][:, :, 0, :] = 0.0
+        recorded = nc["CH4"][:].astype(float)
+    basis_template = str(tmp_path / "basis" / "emis_basis_<YYYY-MM-DD>.nc")
+    monkeypatch.setattr(template_defn, "emis_basis", basis_template)
+    prior_file = tmp_path / "input" / "prior.nc"
+    make_prior(
+        save_path=str(prior_file), emis_template=str(record.parent / "emis_record_<YYYY-MM-DD>.nc")
+    )
+    prior = PhysicalData.from_file(str(prior_file))
+    run_emis = pathlib.Path(dt.replace_date(cmaq_config.emis_file, day))
+    run_emis.parent.mkdir(parents=True)
+
+    prepare_model(prior)
+
+    with netCDF4.Dataset(run_emis) as nc:
+        written = nc["CH4"][:].astype(float)
+    np.testing.assert_allclose(written, recorded, rtol=1e-6, atol=0)
+    with netCDF4.Dataset(dt.replace_date(basis_template, day)) as nc:
+        basis = nc["CH4"][:].astype(float)
+    # the zeroed row has prior multipliers of 0 on a basis of the domain mean,
+    # with the floored uncertainty
+    np.testing.assert_array_equal(prior.emis["CH4"][0, 0, 0], 0)
+    np.testing.assert_allclose(basis[:, 0, 0], recorded[:, 0].mean())
+    np.testing.assert_allclose(prior.emis_unc["CH4"][0, 0, 0], 0.6 * 0.1)
+
+    # a prior made for one basis is refused under the other
+    au_test_config(EMIS_BASIS="prior")
+    with pytest.raises(ValueError, match="EMIS_BASIS=domain_mean"):
+        PhysicalData.from_file(str(prior_file))

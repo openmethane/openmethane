@@ -46,3 +46,40 @@ def test_map_sense_reads_the_offsets_gradient_from_the_adjoint_output(
     # the regions on inflow faces have a gradient
     assert np.count_nonzero(gradient.bcon["CH4"]) > 0
     np.testing.assert_allclose(gradient.icon["CH4"], conc_sense.sum() + force.sum(), rtol=1e-6)
+
+
+def test_the_domain_mean_gradient_scales_the_records_gradient(
+    daily_run_prior, au_test_config, openmethane_data, tmp_path, monkeypatch
+):
+    """
+    E = x * record = x' * basis, with x = x' * record / basis, so the emissions
+    gradient on the domain-mean basis times the prior multiplier x' is the
+    gradient on the records
+    """
+    from scripts.cmaq_preprocess.make_prior import make_prior  # noqa: PLC0415
+
+    from openmethane.fourdvar.params import template_defn  # noqa: PLC0415
+
+    module = sys.modules["openmethane.fourdvar.transfunc.map_sense"]
+    day = date_defn.start_date
+    recorded = openmethane_data / "daily-run" / "run-cmaq"
+    for setting in ("conc_sense_file", "emis_sense_file", "bcon_sense_file"):
+        path = pathlib.Path(dt.replace_date(getattr(cmaq_config, setting), day))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(recorded / "output" / path.name, path)
+    monkeypatch.setattr(module, "unit_convert_emis", None)
+    on_records = map_sense(SensitivityData()).emis["CH4"]
+
+    au_test_config(EMIS_BASIS="domain_mean")
+    basis_template = str(tmp_path / "basis" / "emis_basis_<YYYY-MM-DD>.nc")
+    monkeypatch.setattr(template_defn, "emis_basis", basis_template)
+    prior_file = tmp_path / "input" / "prior.nc"
+    make_prior(save_path=str(prior_file), emis_template=template_defn.emis)
+    with netCDF4.Dataset(prior_file) as nc:
+        x_prior = nc["emis"]["CH4"][:].astype(float)
+    monkeypatch.setattr(module, "unit_convert_emis", None)
+
+    on_basis = map_sense(SensitivityData()).emis["CH4"]
+
+    assert np.count_nonzero(on_records) > 0
+    np.testing.assert_allclose(on_basis * x_prior, on_records, rtol=1e-5)

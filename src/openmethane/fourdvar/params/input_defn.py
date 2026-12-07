@@ -30,6 +30,19 @@ obs_file = os.path.join(store_path, env.str("OBS_FILE_GLOB", "input/test_obs.pic
 inc_icon = env.bool("INC_ICON", True)
 icon_unc = env.float("ICON_UNC", 0.05)
 
+# The emission basis the unknowns multiply, and the prior 1-sigma uncertainty
+# of the multipliers, see openmethane.fourdvar.emis_basis. All are read by
+# make_prior.py and stored in the prior; EMIS_BASIS is also read by the
+# inversion, which checks it against the prior's.
+emis_basis = env.str("EMIS_BASIS", "prior")
+if emis_basis not in ("prior", "domain_mean"):
+    raise ValueError(f"EMIS_BASIS must be prior or domain_mean, got {emis_basis!r}")
+emis_unc = env.float("EMIS_UNC", 0.6)
+emis_unc_floor = env.float("EMIS_UNC_FLOOR", 0.1)
+emis_unc_floor_scope = env.str("EMIS_UNC_FLOOR_SCOPE", "all")
+if emis_unc_floor_scope not in ("all", "land"):
+    raise ValueError(f"EMIS_UNC_FLOOR_SCOPE must be all or land, got {emis_unc_floor_scope!r}")
+
 # Boundary condition offsets (see openmethane.bcon_map and
 # scripts/cmaq_preprocess/make_bcon_map.py). If BCON_MAP_FILE is unset,
 # make_prior.py builds the map from the settings below.
