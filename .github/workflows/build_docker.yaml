@@ -318,9 +318,8 @@ jobs:
   # The one required status check for merging into main. GitHub counts a
   # skipped required check as passing, and jobs are skipped when a job they
   # need fails, so this checks every result itself. Add a job to `needs` to
-  # make it required. Publishing jobs are left out, so a pull request image is
-  # still pushed when a check fails. test-downloads is left out so that a
-  # third-party outage can't block a merge.
+  # make it required. test-downloads is left out so that a third-party outage
+  # can't block a merge.
   checks-passed:
     runs-on: ubuntu-latest
     needs: [ no-dev-pins, lint, changes, build, test-unit, test-integration, test-wrf ]
@@ -347,10 +346,23 @@ jobs:
             exit 1
           fi
 
-  # Determine additional tags to apply to the image
+  # Determine additional tags to apply to the image, which also decides whether
+  # it's pushed to ECR. On main and release tags every check must pass, so
+  # latest, stable and version tags only go on a fully tested image. A pull
+  # request image needs only the unit and integration tests, so it can be tried
+  # in AWS while lint or WRF still fail; build has already pushed its pr-N tag.
   image-tags:
     runs-on: ubuntu-latest
-    needs: [ test-integration , test-unit ]
+    needs: [ checks-passed, test-integration, test-unit ]
+    # !cancelled() lets this run on a pull request when checks-passed fails
+    if: >-
+      ${{ !cancelled() && (
+        (github.event_name == 'pull_request'
+          && needs.test-unit.result == 'success'
+          && needs.test-integration.result == 'success')
+        || (github.event_name != 'pull_request'
+          && needs.checks-passed.result == 'success')
+      ) }}
     outputs:
       tags: ${{ steps.meta.outputs.tags }}
     steps:
