@@ -352,3 +352,13 @@ def test_fetch_retries_a_zero_byte_file_left_behind(catalogue_holds, output, mon
     assert result.exit_code == 0, result.output
     assert "already present, skipping" not in result.output
     assert (output / OFFL).read_bytes() == GRANULE_BODY
+
+
+@pytest.mark.parametrize("env_var", ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"])
+def test_fetch_ignores_aws_credentials(monkeypatch, env_var):
+    """The bucket is public, so requests must be unsigned even if keys are set"""
+    monkeypatch.setenv(env_var, "not-a-real-credential")
+
+    client = fetch_tropomi.create_client()
+
+    assert client.meta.config.signature_version is fetch_tropomi.UNSIGNED

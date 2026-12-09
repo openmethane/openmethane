@@ -1,0 +1,139 @@
+import datetime as dt
+import os
+
+import pytest
+from click.testing import CliRunner
+from scripts.obs_preprocess import fetch_tropomi
+
+from openmethane.util.domain import domain_bounding_box
+
+AUST_BOX = [104.963, -47.056, 161.641, -6.621]
+
+# One orbit crosses the au-test domain on each of these dates. The catalogue
+# filters on the swath footprint, so only that orbit is returned and downloaded.
+#
+# The two dates sit either side of the July 2022 handover, where ESA's full
+# mission reprocessing stops and the offline products take over, so between them
+# they cover both products the catalogue can serve.
+FETCH_CASES = [
+    pytest.param(
+        (
+            "2022-07-01",
+            "2022-07-02",
+            "S5P_RPRO_L2__CH4____20220701T024730_20220701T042859_24427_03_020400"
+            "_20230131T104028.nc",
+        ),
+        id="reprocessed",
+    ),
+    pytest.param(
+        (
+            "2022-12-07",
+            "2022-12-08",
+            "S5P_OFFL_L2__CH4____20221207T025418_20221207T043548_26683_03_020400"
+            "_20221213T140313.nc",
+        ),
+        id="offline",
+    ),
+]
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("case", FETCH_CASES)
+def test_fetch(tmpdir, au_test_domain, case):
+    start, end, expected_granule = case
+
+    runner = CliRunner()
+    result = runner.invoke(
+        fetch_tropomi.fetch_data,
+        ["-s", f"{start}T00:00:00", "-e", f"{end}T00:00:00", str(tmpdir)],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Data fetched successfully!" in result.output
+
+    # Granules keep their name from the bucket, directly in the output directory
+    assert os.listdir(tmpdir) == [expected_granule]
+
+    # The mirror's object has to hold the whole granule. That is checked against
+    # the size the catalogue reports in this same run, rather than a size
+    # recorded here: a new processing baseline changes what the granule weighs,
+    # but never the agreement between the two sources.
+    [(_, catalogue_size)] = fetch_tropomi.search_granules(
+        fetch_tropomi.create_session(),
+        dt.datetime.fromisoformat(start),
+        dt.datetime.fromisoformat(end),
+        domain_bounding_box(au_test_domain, fetch_tropomi.CATALOGUE_CRS),
+    )
+    assert (tmpdir / expected_granule).stat().size == catalogue_size
+
+
+@pytest.mark.network
+def test_fetch_skips_granules_already_present(tmpdir, au_test_domain):
+    """A granule already downloaded is left alone, so a rerun costs nothing"""
+    start, end, expected_granule = FETCH_CASES[1].values[0]
+    arguments = ["-s", f"{start}T00:00:00", "-e", f"{end}T00:00:00", str(tmpdir)]
+
+    runner = CliRunner()
+    assert runner.invoke(fetch_tropomi.fetch_data, arguments).exit_code == 0
+
+    downloaded = tmpdir / expected_granule
+    before = (downloaded.stat().size, downloaded.stat().mtime)
+
+    result = runner.invoke(fetch_tropomi.fetch_data, arguments)
+
+    assert result.exit_code == 0, result.output
+    assert "already present, skipping" in result.output
+    assert (downloaded.stat().size, downloaded.stat().mtime) == before
+
+
+@pytest.mark.network
+def test_fetch_no_granules(tmpdir, au_test_domain):
+    """A day with no granules (outage, or outside the archive) must not fail the run"""
+    runner = CliRunner()
+    result = runner.invoke(
+        fetch_tropomi.fetch_data,
+        ["-s", "1900-07-01", "-e", "1900-07-02", str(tmpdir)],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "No granules found" in result.output
+    assert os.listdir(tmpdir) == []
+
+
+@pytest.mark.network
+@pytest.mark.parametrize(
+    "start",
+    [
+        # Only reprocessed products exist
+        dt.datetime(2018, 7, 1),
+        # Reprocessed products, where the bucket itself holds duplicate orbits
+        dt.datetime(2019, 6, 15),
+        # Offline products
+        dt.datetime(2024, 6, 15),
+        # Offline products, with near real time products also published
+        dt.datetime(2026, 8, 1),
+    ],
+)
+def test_search_returns_one_product_per_orbit(start):
+    """
+    The catalogue must not return two products covering the same orbit
+
+    Each product covers a whole orbit, so two products for one orbit would put
+    the same observations into the inversion twice. Near real time products are
+    the likeliest source, since they cover the same orbits as the offline ones in
+    much shorter granules.
+    """
+    granules = fetch_tropomi.search_granules(
+        fetch_tropomi.create_session(), start, start + dt.timedelta(days=1), AUST_BOX
+    )
+
+    assert granules
+
+    orbits = [fetch_tropomi.granule_orbit(os.path.basename(key)) for key, _ in granules]
+    assert len(orbits) == len(set(orbits))
+
+    # NRTI granules would resolve to their own prefix
+    assert all(key.startswith(("OFFL/", "RPRO/")) for key, _ in granules)
+
+    # Each granule's real size comes along with it, for comparison against the mirror
+    assert all(size > 0 for _, size in granules)
