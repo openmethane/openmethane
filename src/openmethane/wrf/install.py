@@ -45,20 +45,12 @@ class WrfInstall:
         return self.wps_dir / "metgrid.exe"
 
     @property
-    def geogrid_exe(self) -> pathlib.Path:
-        return self.wps_dir / "geogrid.exe"
-
-    @property
     def link_grib(self) -> pathlib.Path:
         return self.wps_dir / "link_grib.csh"
 
     @property
     def metgrid_table(self) -> pathlib.Path:
         return self.wps_dir / "metgrid" / "METGRID.TBL"
-
-    @property
-    def geogrid_table(self) -> pathlib.Path:
-        return self.wps_dir / "geogrid" / "GEOGRID.TBL"
 
     @property
     def fnl_vtable(self) -> pathlib.Path:

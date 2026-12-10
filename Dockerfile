@@ -139,6 +139,8 @@ RUN check-binaries.sh --command mpirun --command csh \
  && test -x /opt/wps/ungrib.exe \
  && test -x /opt/wps/metgrid.exe \
  && test -x /opt/wps/link_grib.csh \
+ && test -x /opt/wps/geogrid.exe \
+ && test -f /opt/wps/geogrid/GEOGRID.TBL \
  && test -f /opt/wps/metgrid/METGRID.TBL \
  && test -f /opt/wps/ungrib/Variable_Tables/Vtable.GFS \
  && test -n "$(ls /opt/wrf/run)" \

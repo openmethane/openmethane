@@ -7,6 +7,7 @@ from openmethane.wrf.geometry import DomainGeometry, DomainSet
 from openmethane.wrf.namelists import (
     PER_DOMAIN,
     NamelistError,
+    build_geogrid_namelist,
     build_wps_namelist,
     build_wrf_namelist,
     read_model_config,
@@ -135,6 +136,22 @@ def test_wps_groups_are_written_in_the_order_wps_reads_them():
     groups = [line.strip() for line in written.splitlines() if line.startswith("&")]
     assert groups == ["&share", "&geogrid", "&ungrib", "&metgrid"]
     assert written.index("wrf_core") < written.index("max_dom") < written.index("start_date")
+
+
+def test_the_geogrid_namelist_has_the_wps_namelists_geometry_and_no_dates():
+    domains = DomainSet.from_geometries(INDEX_TEST)
+
+    namelist = build_geogrid_namelist(domains)
+
+    settings = as_dict(namelist)
+    assert list(settings) == ["share", "geogrid"]
+    assert settings["geogrid"] == as_dict(build_wps_namelist(domains, WINDOW))["geogrid"]
+    assert settings["share"] == {
+        "wrf_core": "ARW",
+        "max_dom": 3,
+        "io_form_geogrid": 2,
+        "debug_level": 0,
+    }
 
 
 def test_wps_and_wrf_namelists_agree_on_the_geometry():
