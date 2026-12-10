@@ -178,6 +178,51 @@ def _check_geo_em(geometry: DomainGeometry, geo_em: xr.Dataset) -> None:
         )
 
 
+def _check_reference_point(geometry: DomainGeometry, geo_em: xr.Dataset, crs: pyproj.CRS) -> None:
+    """
+    Check that an outer domain's reference point is where geogrid put it.
+
+    A nest has no reference point of its own: WPS places it by
+    `i_parent_start` and `j_parent_start`, which `_check_geo_em` checks.
+    """
+    if geometry.is_nest:
+        return
+    proj = pyproj.Proj(crs)
+    centre_x, centre_y = proj(float(geo_em.attrs["CEN_LON"]), float(geo_em.attrs["CEN_LAT"]))
+    # ref_x and ref_y are 1-based on the mass grid, whose centre is e_we / 2
+    if geometry.ref_x is not None:
+        centre_x += (geometry.ref_x - geometry.e_we / 2) * geometry.dx
+    if geometry.ref_y is not None:
+        centre_y += (geometry.ref_y - geometry.e_sn / 2) * geometry.dy
+    ref_x, ref_y = proj(geometry.ref_lon, geometry.ref_lat)
+    # geo_em's single-precision centre is good to about a metre
+    tolerance = min(geometry.dx, geometry.dy) / 100
+    if abs(ref_x - centre_x) > tolerance or abs(ref_y - centre_y) > tolerance:
+        raise DomainError(
+            f"geo_em doesn't match the geometry of domain {geometry.name}: its reference point"
+            f" is {ref_x - centre_x:.0f} m east and {ref_y - centre_y:.0f} m north of where"
+            " geogrid put it"
+        )
+
+
+def _check_land_water(land_water: LandWater, shape: tuple[int, int]) -> None:
+    """Check that the fractions are on the `geo_em` mass grid, and are fractions."""
+    for name in ("land_area_fraction", "inland_water_area_fraction"):
+        values = np.asarray(getattr(land_water, name))
+        if values.shape != shape:
+            raise DomainError(f"{name} is {values.shape}, but geo_em's mass grid is {shape}")
+        if not np.all((values >= 0) & (values <= 1)):
+            raise DomainError(f"{name} has values outside 0 to 1, or missing values")
+    # Inland water is part of land, up to float rounding
+    excess = np.asarray(land_water.inland_water_area_fraction) - np.asarray(
+        land_water.land_area_fraction
+    )
+    if np.any(excess > 1e-6):
+        raise DomainError(
+            "inland_water_area_fraction is more than land_area_fraction in some cells"
+        )
+
+
 def _parent_attributes(geometry: DomainGeometry, parent: ParentDomain | None, btrim: int) -> dict:
     """The nesting attributes, which an outer domain doesn't have."""
     if not geometry.is_nest:
@@ -227,8 +272,8 @@ def _geometry_attributes(geometry: DomainGeometry) -> dict:
     attributes |= {
         "wrf_e_we": geometry.e_we,
         "wrf_e_sn": geometry.e_sn,
-        "wrf_dx": geometry.dx,
-        "wrf_dy": geometry.dy,
+        "wrf_dx": float(geometry.dx),
+        "wrf_dy": float(geometry.dy),
     }
     return attributes
 
@@ -276,7 +321,7 @@ def create_domain(  # noqa: PLR0913
     DomainError
         If `geo_em` isn't geogrid's output for `geometry`, the trim leaves no
         cells, a nest's CMAQ grid doesn't line up with its parent's cells, or
-        the fractions aren't on the `geo_em` mass grid.
+        the fractions aren't fractions on the `geo_em` mass grid.
     """
     if btrim < 0:
         raise DomainError(f"btrim must be 0 or more, got {btrim}")
@@ -293,10 +338,7 @@ def create_domain(  # noqa: PLR0913
             f"Trimming {edge} cells from each edge of {geometry.name}'s"
             f" {n_x} x {n_y} grid leaves no cells"
         )
-    for name in ("land_area_fraction", "inland_water_area_fraction"):
-        shape = np.shape(getattr(land_water, name))
-        if shape != (n_y, n_x):
-            raise DomainError(f"{name} is {shape}, but geo_em's mass grid is {(n_y, n_x)}")
+    _check_land_water(land_water, (n_y, n_x))
 
     trim = {"south_north": slice(edge, n_y - edge), "west_east": slice(edge, n_x - edge)}
     geo_em = geo_em.isel(trim)
@@ -305,6 +347,7 @@ def create_domain(  # noqa: PLR0913
         return np.asarray(values)[edge : n_y - edge, edge : n_x - edge]
 
     crs = domain_crs(geo_em)
+    _check_reference_point(geometry, geo_em, crs)
     centre_x, centre_y = pyproj.Proj(crs)(
         float(geo_em.attrs["CEN_LON"]), float(geo_em.attrs["CEN_LAT"])
     )
@@ -405,9 +448,9 @@ def create_domain(  # noqa: PLR0913
                     "units": "1",
                     "flag_values": np.array([0, 1], dtype=np.int8),
                     "flag_meanings": "water land",
-                    "comment": "1 where land_area_fraction - inland_water_area_fraction > 0.5,"
-                    " so lakes are 0. The same as WRF's LANDMASK.",
-                    "source": source,
+                    "comment": "WRF's LANDMASK: 1 where land without inland water is more than"
+                    " half the cell, so lakes are 0.",
+                    "source": "WPS geogrid LANDMASK",
                     "grid_mapping": GRID_MAPPING,
                 },
             ),

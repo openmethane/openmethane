@@ -146,7 +146,6 @@ def test_trims_the_land_and_water_fractions(geo_em_path):
         domain["inland_water_area_fraction"], numbered[2:12, 2:12] / 2, rtol=1e-6
     )
     assert domain["land_area_fraction"].attrs["source"] == "numbered cells"
-    assert domain["land_mask"].attrs["source"] == "numbered cells"
 
 
 def test_rejects_fractions_not_on_the_geo_em_grid(geo_em_path):
@@ -167,6 +166,38 @@ def test_rejects_a_geo_em_made_for_another_geometry(geo_em_path, land_water):
     geometry = attrs.evolve(load_geometry("au-test", "v1"), e_we=17)
 
     with pytest.raises(DomainError, match="WEST-EAST_GRID_DIMENSION"):
+        create_domain(
+            geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
+        )
+
+
+def test_rejects_a_reference_point_geogrid_didnt_use(geo_em_path, land_water):
+    geometry = attrs.evolve(load_geometry("au-test", "v1"), ref_x=-144.5)
+
+    with pytest.raises(DomainError, match=r"reference point is -100\d\d m east"):
+        create_domain(
+            geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
+        )
+
+
+@pytest.mark.parametrize(
+    ("land", "inland_water", "message"),
+    [
+        (1.5, 0.0, "land_area_fraction has values outside 0 to 1"),
+        (np.nan, 0.0, "land_area_fraction has values outside 0 to 1"),
+        (0.5, -0.1, "inland_water_area_fraction has values outside 0 to 1"),
+        (0.2, 0.3, "more than land_area_fraction"),
+    ],
+)
+def test_rejects_fractions_that_arent_fractions(geo_em_path, land, inland_water, message):
+    geometry = load_geometry("au-test", "v1")
+    land_water = LandWater(
+        land_area_fraction=np.full((14, 14), land),
+        inland_water_area_fraction=np.full((14, 14), inland_water),
+        source="bad values",
+    )
+
+    with pytest.raises(DomainError, match=message):
         create_domain(
             geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
         )
