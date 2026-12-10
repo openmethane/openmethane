@@ -5,7 +5,7 @@ import pytest
 from click.testing import CliRunner
 from scripts.obs_preprocess import fetch_tropomi
 
-from openmethane.util.domain import domain_bounding_box
+from openmethane.domain import domain_bounding_box
 
 AUST_BOX = [104.963, -47.056, 161.641, -6.621]
 

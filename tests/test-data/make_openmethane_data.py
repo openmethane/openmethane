@@ -18,7 +18,6 @@ import argparse
 import datetime
 import filecmp
 import gzip
-import hashlib
 import re
 import shutil
 import sys
@@ -30,6 +29,7 @@ import numpy as np
 import requests
 import yaml
 
+from openmethane.util.checksum import file_sha256
 from openmethane.util.download import ARCHIVE_MARKER, fetch_archive
 from openmethane.wrf.compare import compare_runs
 
@@ -119,7 +119,7 @@ def main():
 
     archive = args.runs / f"{name}.tar.gz"
     pack(bundle, archive)
-    sha256 = hashlib.sha256(archive.read_bytes()).hexdigest()
+    sha256 = file_sha256(archive)
     install(archive, sha256, args.test_cache / "openmethane")
     update_bundles_file(url, sha256)
 
