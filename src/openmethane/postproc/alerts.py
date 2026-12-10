@@ -24,6 +24,7 @@ import numpy as np
 import xarray as xr
 from scipy.spatial import cKDTree
 
+from openmethane.domain.format import open_domain
 from openmethane.util.cf import get_grid_mappings
 from openmethane.util.logger import get_logger
 from openmethane.util.system import get_timestamped_command, get_version
@@ -183,7 +184,7 @@ def create_alerts_baseline(  # noqa: PLR0913, PLR0917
     :param output_file: name of output_file, will be overwritten if exists
     :return:
     """
-    with xr.open_dataset(domain_file) as ds:
+    with open_domain(domain_file) as ds:
         logger.debug(f"Domain found at {domain_file}")
 
         domain_ds = ds.load()

@@ -14,6 +14,7 @@ import requests
 import xarray as xr
 from attrs import frozen
 
+from openmethane.domain.format import open_domain
 from openmethane.util.logger import get_logger
 
 logger = get_logger(__name__)
@@ -163,7 +164,7 @@ def padded_domain_bounds(
     domain_file: pathlib.Path, padding: float = DOMAIN_PADDING_DEGREES
 ) -> tuple[float, float, float, float]:
     """South, north, west and east edges of the domain, widened by `padding` degrees"""
-    with xr.open_dataset(domain_file) as domain:
+    with open_domain(domain_file) as domain:
         return (
             float(domain.lat.min()) - padding,
             float(domain.lat.max()) + padding,

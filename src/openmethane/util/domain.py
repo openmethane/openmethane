@@ -16,6 +16,8 @@
 import pyproj
 import xarray as xr
 
+from openmethane.domain.format import open_domain
+
 
 def _crs_from_dataset(ds: xr.Dataset) -> pyproj.CRS:
     """Build the projection from an open domain dataset"""
@@ -43,7 +45,7 @@ def domain_crs(domain_file) -> pyproj.CRS:
     grid mapping variable, so the projection is built from that rather than being
     reconstructed from the domain's attributes.
     """
-    with xr.open_dataset(domain_file) as ds:
+    with open_domain(domain_file) as ds:
         return _crs_from_dataset(ds)
 
 
@@ -61,7 +63,7 @@ def domain_bounding_box(domain_file, crs: pyproj.CRS) -> list[float]:
     conversion samples along them rather than transforming the four corners,
     which would draw the box inside the domain it is meant to contain.
     """
-    with xr.open_dataset(domain_file) as ds:
+    with open_domain(domain_file) as ds:
         domain = _crs_from_dataset(ds)
         x_bounds = ds["x_bounds"].to_numpy()
         y_bounds = ds["y_bounds"].to_numpy()
