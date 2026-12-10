@@ -122,7 +122,10 @@ def fetch_geography(
     roots = []
     for archive in archives:
         destination = cache_path / archive.name
-        logger.info(f"geography data {archive.file} ({archive.size / 1e9:.1f} GB) in {destination}")
+        logger.info(
+            f"using {archive.file} from {destination}, downloading it"
+            f" ({archive.size / 1e9:.1f} GB) if it isn't there"
+        )
         unpacked = fetch_archive(archive.url, archive.sha256, destination, session=session)
         roots.append(unpacked / archive.root)
     return roots
@@ -132,12 +135,18 @@ def link_geography(roots: Iterable[pathlib.Path], destination: pathlib.Path) -> 
     """
     Link every dataset in `roots` into one folder, for geogrid's `geog_data_path`.
 
-    A dataset in more than one root is linked from the first.
+    A dataset in more than one root is linked from the first. Links from an
+    earlier run, perhaps to another cache, are replaced.
     """
     destination.mkdir(parents=True, exist_ok=True)
+    linked = set()
     for root in roots:
         for dataset in sorted(root.iterdir()):
+            if not dataset.is_dir() or dataset.name in linked:
+                continue
             link = destination / dataset.name
-            if dataset.is_dir() and not (link.exists() or link.is_symlink()):
-                link.symlink_to(dataset.resolve())
+            if link.is_symlink():
+                link.unlink()
+            link.symlink_to(dataset.resolve())
+            linked.add(dataset.name)
     return destination

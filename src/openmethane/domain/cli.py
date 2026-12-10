@@ -84,6 +84,7 @@ def geogrid(
         if not os.environ.get("WPS_INSTALL_DIR"):
             raise create.CreateError("Give --wps-dir, or set WPS_INSTALL_DIR")
         wps_dir = pathlib.Path(os.environ["WPS_INSTALL_DIR"])
+    create.check_geogrid_inputs(work_dir, wps_dir)
     if geog_data_path is None:
         geog_data_path = create.link_needed_geography(work_dir, geog_cache)
     create.run_geogrid(work_dir, geog_data_path, wps_dir)

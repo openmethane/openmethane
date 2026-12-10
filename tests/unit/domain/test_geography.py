@@ -59,3 +59,14 @@ def test_linking_again_keeps_the_links(stub_fetch, tmp_path):
     linked = link_geography(roots, tmp_path / "work" / "geog")
 
     assert (linked / "albedo_modis").resolve() == roots[0] / "albedo_modis"
+
+
+def test_linking_replaces_links_to_another_cache(stub_fetch, tmp_path):
+    old_roots = fetch_geography([LOW_RES], tmp_path / "old-cache")
+    link_geography(old_roots, tmp_path / "work" / "geog")
+    roots = fetch_geography([LOW_RES], tmp_path / "geog")
+    assert (tmp_path / "work" / "geog" / "albedo_modis").resolve() == old_roots[0] / "albedo_modis"
+
+    linked = link_geography(roots, tmp_path / "work" / "geog")
+
+    assert (linked / "albedo_modis").resolve() == roots[0] / "albedo_modis"

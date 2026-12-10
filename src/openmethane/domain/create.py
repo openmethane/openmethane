@@ -89,6 +89,29 @@ def prepare(spec_path: pathlib.Path, work_dir: pathlib.Path) -> DomainSpec:
     return spec
 
 
+def check_geogrid_inputs(work_dir: pathlib.Path, wps_dir: pathlib.Path) -> None:
+    """
+    Check that geogrid can run in a working folder, before anything is downloaded.
+
+    Raises
+    ------
+    CreateError
+        If `prepare` hasn't set up the working folder, or WPS isn't installed in `wps_dir`.
+    """
+    for name in (NAMELIST_FILE, SPEC_FILE):
+        if not (work_dir / name).is_file():
+            raise CreateError(f"No {name} in {work_dir}: run `create-domain prepare` first")
+    missing = [
+        path
+        for path in (wps_dir / "geogrid.exe", wps_dir / "geogrid" / "GEOGRID.TBL")
+        if not path.is_file()
+    ]
+    if missing:
+        raise CreateError(
+            f"WPS isn't installed in {wps_dir}: missing {', '.join(map(str, missing))}"
+        )
+
+
 def link_needed_geography(work_dir: pathlib.Path, cache_path: pathlib.Path) -> pathlib.Path:
     """
     Fetch the geography data the spec in a working folder needs, and link it in.
@@ -131,9 +154,8 @@ def run_geogrid(
     """
     # geogrid runs in the working folder, so relative paths would be read from there
     wps_dir = wps_dir.resolve()
+    check_geogrid_inputs(work_dir, wps_dir)
     namelist_path = work_dir / NAMELIST_FILE
-    if not namelist_path.is_file():
-        raise CreateError(f"No {NAMELIST_FILE} in {work_dir}: run `create-domain prepare` first")
     if not geog_data_path.is_dir():
         raise CreateError(f"The geography data folder {geog_data_path} doesn't exist")
 

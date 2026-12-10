@@ -237,6 +237,7 @@ def test_geogrid_failing_raises(spec_path, work_dir, tmp_path, geog_data_path):
     prepare(spec_path, work_dir)
     wps_dir = tmp_path / "broken-wps"
     (wps_dir / "geogrid").mkdir(parents=True)
+    (wps_dir / "geogrid" / "GEOGRID.TBL").touch()
     (wps_dir / "geogrid.exe").write_text("#!/bin/sh\nexit 3\n")
     (wps_dir / "geogrid.exe").chmod(0o755)
 
@@ -354,3 +355,46 @@ def test_the_command_fetches_and_links_the_geography_the_spec_needs(
     assert namelist["geogrid"]["geog_data_path"] == f"{work_dir.resolve() / 'geog'}/"
     assert (work_dir / "geog" / "modis_landuse_20class_30s_with_lakes").is_dir()
     assert (work_dir / "geo_em.d01.nc").is_file()
+
+
+def test_the_command_never_downloads_into_a_geography_folder_given(
+    spec_path, work_dir, stub_wps, stub_fetch, geog_data_path, monkeypatch
+):
+    prepare(spec_path, work_dir)
+    (geog_data_path / "landuse_30s").mkdir()
+    monkeypatch.setenv("WPS_INSTALL_DIR", str(stub_wps))
+    assert sorted(path.name for path in geog_data_path.iterdir()) == ["landuse_30s"]
+
+    code = cli.main(["geogrid", str(work_dir), "--geog-data-path", str(geog_data_path)])
+
+    assert code == 0
+    assert stub_fetch == []
+    assert sorted(path.name for path in geog_data_path.iterdir()) == ["landuse_30s"]
+    namelist = f90nml.read(work_dir / "namelist.wps")
+    assert namelist["geogrid"]["geog_data_path"] == f"{geog_data_path}/"
+
+
+def test_the_command_checks_the_working_folder_before_downloading(
+    work_dir, stub_wps, stub_fetch, tmp_path, monkeypatch, capsys
+):
+    work_dir.mkdir()
+    monkeypatch.setenv("WPS_INSTALL_DIR", str(stub_wps))
+
+    code = cli.main(["geogrid", str(work_dir), "--geog-cache", str(tmp_path / "geog")])
+
+    assert code == 1
+    assert stub_fetch == []
+    assert "run `create-domain prepare` first" in capsys.readouterr().err
+
+
+def test_the_command_checks_wps_before_downloading(
+    spec_path, work_dir, stub_fetch, tmp_path, monkeypatch, capsys
+):
+    prepare(spec_path, work_dir)
+    monkeypatch.setenv("WPS_INSTALL_DIR", str(tmp_path / "no-wps"))
+
+    code = cli.main(["geogrid", str(work_dir), "--geog-cache", str(tmp_path / "geog")])
+
+    assert code == 1
+    assert stub_fetch == []
+    assert "WPS isn't installed in" in capsys.readouterr().err

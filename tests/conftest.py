@@ -145,7 +145,7 @@ _start_unconfigured()
 
 FIXTURE_MARKERS = {
     "fnl_cache_path": ("network",),
-    "geog_data": ("network",),
+    "geog_cache": ("network",),
 }
 """
 Markers a test gets for using a fixture, directly or through another fixture.

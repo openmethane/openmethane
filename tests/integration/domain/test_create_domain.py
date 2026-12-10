@@ -2,7 +2,7 @@
 
 Needs WPS, so it only runs in the openmethane image. The first run downloads
 WPS's low-resolution geography data, about 150 MB, so it is also `network`
-(added in tests/conftest.py for `geog_data`). The checks are of our glue: that
+(added in tests/conftest.py for `geog_cache`). The checks are of our glue: that
 geogrid accepts the namelist, that each domain is the one the spec asked for,
 and that the land and water fractions agree with geogrid's own land mask. They
 don't check geogrid's output itself.
@@ -16,7 +16,7 @@ import pytest
 import xarray as xr
 import yaml
 
-from openmethane.domain.create import from_geogrid, prepare, run_geogrid
+from openmethane.domain.create import from_geogrid, link_needed_geography, prepare, run_geogrid
 from openmethane.domain.geography import LOW_RES, fetch_geography
 from openmethane.util.download import DownloadFailed
 
@@ -60,13 +60,17 @@ SPEC = {
 
 
 @pytest.fixture(scope="session")
-def geog_data(pytestconfig) -> pathlib.Path:
-    """WPS's low-resolution geography data, downloaded into the test cache on first use."""
+def geog_cache(pytestconfig) -> pathlib.Path:
+    """
+    The geography cache, holding WPS's low-resolution data, which is
+    downloaded into the test cache on first use.
+    """
+    cache = pytestconfig.getoption("test_cache") / "geog"
     try:
-        [root] = fetch_geography([LOW_RES], pytestconfig.getoption("test_cache") / "geog")
+        fetch_geography([LOW_RES], cache)
     except DownloadFailed as error:
         pytest.fail(f"Couldn't fetch WPS's low-resolution geography data: {error}")
-    return root
+    return cache
 
 
 @pytest.fixture
@@ -76,12 +80,13 @@ def spec_path(tmp_path) -> pathlib.Path:
     return path
 
 
-def test_creates_a_nest_lined_up_with_its_parent(spec_path, geog_data, tmp_path):
+def test_creates_a_nest_lined_up_with_its_parent(spec_path, geog_cache, tmp_path):
     work_dir = tmp_path / "work"
     output_dir = tmp_path / "domains"
 
     prepare(spec_path, work_dir)
-    run_geogrid(work_dir, geog_data, pathlib.Path(os.environ["WPS_INSTALL_DIR"]))
+    geog_data_path = link_needed_geography(work_dir, geog_cache)
+    run_geogrid(work_dir, geog_data_path, pathlib.Path(os.environ["WPS_INSTALL_DIR"]))
     outer_path, nest_path = from_geogrid(work_dir, output_dir)
 
     with xr.open_dataset(outer_path) as outer, xr.open_dataset(nest_path) as nest:
@@ -110,12 +115,13 @@ def test_creates_a_nest_lined_up_with_its_parent(spec_path, geog_data, tmp_path)
             )
 
 
-def test_land_and_water_agree_with_geogrids_land_mask(spec_path, geog_data, tmp_path):
+def test_land_and_water_agree_with_geogrids_land_mask(spec_path, geog_cache, tmp_path):
     work_dir = tmp_path / "work"
     output_dir = tmp_path / "domains"
 
     prepare(spec_path, work_dir)
-    run_geogrid(work_dir, geog_data, pathlib.Path(os.environ["WPS_INSTALL_DIR"]))
+    geog_data_path = link_needed_geography(work_dir, geog_cache)
+    run_geogrid(work_dir, geog_data_path, pathlib.Path(os.environ["WPS_INSTALL_DIR"]))
     outer_path, _ = from_geogrid(work_dir, output_dir)
 
     with xr.open_dataset(outer_path) as outer:
