@@ -27,7 +27,7 @@ domains:
     geog_data_res: modis_30s_lake+default
 ```
 
-That is aust10km v1's geometry. A nest of it, for example:
+That is aust10km's grid, with MODIS land use. A nest of it, for example:
 
 ```yaml
   - name: nsw2km

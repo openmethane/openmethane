@@ -195,6 +195,18 @@ def test_geogrid_runs_with_the_geography_data_and_table(
     assert "Successful completion of geogrid" in (work_dir / "geogrid.log").read_text()
 
 
+def test_geogrid_finds_wps_by_a_relative_path(
+    spec_path, work_dir, stub_wps, geog_data_path, monkeypatch
+):
+    prepare(spec_path, work_dir)
+    monkeypatch.chdir(stub_wps.parent)
+
+    written = run_geogrid(work_dir, geog_data_path, stub_wps.relative_to(stub_wps.parent))
+
+    assert written == [work_dir / "geo_em.d01.nc"]
+    assert (work_dir / "geogrid" / "GEOGRID.TBL").is_file()
+
+
 def test_geogrid_can_run_again(spec_path, work_dir, stub_wps, geog_data_path):
     prepare(spec_path, work_dir)
     run_geogrid(work_dir, geog_data_path, stub_wps)

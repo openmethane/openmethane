@@ -35,6 +35,7 @@ from openmethane.domain.spec import DomainSpec
 from openmethane.domain.writer import ParentDomain, create_domain, write_domain
 from openmethane.util.process import run_program
 from openmethane.wrf.namelists import build_geogrid_namelist
+from openmethane.wrf.wps import link_into
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,8 @@ def run_geogrid(
     -------
     The `geo_em` files geogrid wrote.
     """
+    # geogrid runs in the working folder, so relative paths would be read from there
+    wps_dir = wps_dir.resolve()
     namelist_path = work_dir / NAMELIST_FILE
     if not namelist_path.is_file():
         raise CreateError(f"No {NAMELIST_FILE} in {work_dir}: run `create-domain prepare` first")
@@ -115,11 +118,8 @@ def run_geogrid(
     namelist.write(namelist_path, force=True)
 
     # geogrid looks for its table in ./geogrid/
-    table_dir = work_dir / "geogrid"
-    table_dir.mkdir(exist_ok=True)
-    table = table_dir / "GEOGRID.TBL"
-    table.unlink(missing_ok=True)
-    table.symlink_to(wps_dir / "geogrid" / "GEOGRID.TBL")
+    (work_dir / "geogrid").mkdir(exist_ok=True)
+    link_into(work_dir / "geogrid", wps_dir / "geogrid" / "GEOGRID.TBL")
 
     run_program(
         [wps_dir / "geogrid.exe"],
