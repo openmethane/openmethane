@@ -158,25 +158,19 @@ def read_model_config() -> f90nml.Namelist:
     return f90nml.reads(model_config_file("namelist.input").read_text())
 
 
-def build_wps_namelist(
-    domains: DomainSet, window: RunWindow, geog_data_path: str | None = None
-) -> f90nml.Namelist:
+def geogrid_settings(domains: DomainSet, geog_data_path: str | None = None) -> dict:
     """
-    Build `namelist.wps` for ungrib and metgrid over a run window.
+    The `&geogrid` group of `namelist.wps`: the domains' geometry.
 
     Parameters
     ----------
     domains
-        The domains in the run.
-    window
-        The run window, whose start and end bound the analyses read.
+        The domains, in WRF order.
     geog_data_path
-        Where geogrid's static geography data is. Only geogrid reads it, and
-        geogrid doesn't run in a WRF run, so it can be left out.
+        Where geogrid's static geography data is. Only geogrid reads it, so it
+        can be left out when geogrid doesn't run.
     """
-    count = len(domains)
     outer = domains.outer.geometry
-
     geogrid = {
         "parent_id": domains.per_domain("parent_index"),
         "parent_grid_ratio": domains.per_domain("parent_grid_ratio"),
@@ -202,7 +196,46 @@ def build_wps_namelist(
         geogrid["ref_y"] = outer.ref_y
     if geog_data_path is not None:
         geogrid["geog_data_path"] = geog_data_path
+    return geogrid
 
+
+def build_geogrid_namelist(domains: DomainSet) -> f90nml.Namelist:
+    """
+    Build `namelist.wps` for geogrid alone, without `geog_data_path`.
+
+    geogrid reads only `&share` and `&geogrid`. The geography data's path is
+    added where geogrid runs.
+    """
+    return _ordered(
+        {
+            "share": {
+                "wrf_core": "ARW",
+                "max_dom": len(domains),
+                "io_form_geogrid": 2,
+                "debug_level": 0,
+            },
+            "geogrid": geogrid_settings(domains),
+        }
+    )
+
+
+def build_wps_namelist(
+    domains: DomainSet, window: RunWindow, geog_data_path: str | None = None
+) -> f90nml.Namelist:
+    """
+    Build `namelist.wps` for ungrib and metgrid over a run window.
+
+    Parameters
+    ----------
+    domains
+        The domains in the run.
+    window
+        The run window, whose start and end bound the analyses read.
+    geog_data_path
+        Where geogrid's static geography data is. Only geogrid reads it, and
+        geogrid doesn't run in a WRF run, so it can be left out.
+    """
+    count = len(domains)
     return _ordered(
         {
             "share": {
@@ -214,7 +247,7 @@ def build_wps_namelist(
                 "io_form_geogrid": 2,
                 "debug_level": 0,
             },
-            "geogrid": geogrid,
+            "geogrid": geogrid_settings(domains, geog_data_path),
             "ungrib": {"out_format": "WPS", "prefix": ANALYSIS_PREFIX},
             "metgrid": {
                 "fg_name": [ANALYSIS_PREFIX],

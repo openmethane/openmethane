@@ -7,168 +7,181 @@ repository and the prior.
 
 Check whether an [existing domain](running-a-domain.md#1-choose-or-create-a-domain)
 already covers your area before creating one. Existing domains are already
-validated against WRF, MCIP and the prior, and building a new one is the most
-involved part of setting up a run.
+validated against WRF, MCIP and the prior.
 
 ## Default domain: aust10km
 
 Open Methane was designed to estimate methane emissions over all of Australia,
 so the default domain, `aust10km`, covers the entire Australian land mass in
-10km x 10km grid cells.
-
-Its WRF geometry ships with this repository, in
-`src/openmethane/wrf/domains/aust10km/v1.yaml`, and its files are fetched
-automatically from our data store when a run uses the following settings:
+10km x 10km grid cells. Its files are fetched automatically from our data store
+when a run uses the following settings:
 
 ```dotenv
 DOMAIN_NAME=aust10km
 DOMAIN_VERSION=v1
 ```
 
-## Creating a custom domain
+## Creating a domain
 
-If you want to estimate emissions over a smaller area or with a higher
-resolution (smaller grid cells), you will need to create your own domain of
-interest. Domains must be compatible with WRF and MCIP open source tools, so
-initial configuration happens through them.
+The `create-domain` command creates domains from a spec, a YAML file holding
+each domain's projection and grid. One spec can create an outer domain and
+nests inside it. [Domain spec format](../reference/domain-spec.md) describes
+every field, and starts with aust10km's spec, which is the easiest place to
+start your own.
 
-Open Methane works best with a domain that shares the same projection as
-`aust10km`, so the easiest way to get started is to create a copy of
-`aust10km`.
+`create-domain` runs in three steps, sharing a working folder:
 
-A domain needs three files:
+1. `create-domain prepare SPEC WORK_DIR` checks the spec, reporting every
+   problem at once, and writes `namelist.wps` for geogrid.
+2. `create-domain geogrid WORK_DIR` runs WPS's geogrid, which reads WRF's
+   static geography data (see [Geography data](#geography-data)).
+3. `create-domain from-geogrid WORK_DIR OUTPUT_DIR` writes each domain to
+   `OUTPUT_DIR/<name>/<version>/`: its domain file `domain.<name>.nc` (see
+   [Domain file format](../reference/domain-format.md)), geogrid's output
+   `geo_em.<name>.nc`, and the spec, `domain-spec.yaml`.
 
-| File | Made by | Read by |
+It never replaces a domain already in `OUTPUT_DIR`. A changed domain is a new
+version.
+
+### With Docker
+
+```shell
+scripts/docker-create-domain.sh my-domains.yaml
+```
+
+This runs the three steps in the `openmethane` image, which has WPS. Like the
+end-to-end scripts, it keeps its data under `DATA_ROOT`: the domains in
+`$DATA_ROOT/domains`, unless a second argument names another folder, the
+geography data in `$DATA_ROOT/geog-cache`, or `GEOG_CACHE`, and the working
+folder, with geogrid's log, in `$DATA_ROOT/create-domain/`. Set
+`GEOG_DATA_PATH` to use a geography folder of your own instead.
+
+### With WPS installed locally
+
+Run the three steps with `uv run create-domain` from a checkout. The geogrid
+step takes WPS's install folder from `--wps-dir` or `WPS_INSTALL_DIR`, and
+uses its `geogrid.exe` and `geogrid/GEOGRID.TBL`.
+
+### Geography data
+
+`create-domain geogrid` downloads the geography data the spec needs into
+`data/geog-cache`, or `--geog-cache`, the first time, and reuses it after that:
+
+| Archive | Downloaded for | Size |
 | --- | --- | --- |
-| `src/openmethane/wrf/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}.yaml` | You | The `wrf` command, for WRF's namelists |
-| `geo_em.d01.nc` | WRF's geogrid | WPS, and MCIP |
-| `domain.{DOMAIN_NAME}.nc` | openmethane-prior's `create_prior_domain.py` | The prior, and this repository |
+| WPS's mandatory high-resolution data | Every domain not using `lowres`. Holds `modis_30s_lake` | 2.8 GB, about 30 GB unpacked |
+| WPS's mandatory low-resolution data | `lowres` | 150 MB |
+| MODIS land use with lakes at 15″ | `modis_15s_lake` | 84 MB |
 
-> [!NOTE]
-> Nothing in this repository runs geogrid yet, so for now a new domain's
-> `geo_em.d01.nc` is made with [setup-wrf](https://github.com/openmethane/setup-wrf),
-> where WRF used to run. setup-wrf is archived, but its repository can still
-> be cloned and used for this. The domain creation tool
-> ([#298](https://github.com/openmethane/openmethane/issues/298)) will replace
-> steps 2 to 4.
+The archive and its unpacked data are on disk together while it unpacks. To
+use data you already have, such as a
+[download of WPS's](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html),
+give its folder with `--geog-data-path`. It's used as it is, and nothing is
+downloaded into it.
 
-1. Copy `src/openmethane/wrf/domains/aust10km/v1.yaml` to
-   `src/openmethane/wrf/domains/{DOMAIN_NAME}/v1.yaml`, and update its settings
-   to your area of interest (see below). Each is a `namelist.wps` setting with
-   `wrf_` in front.
-2. Check out the [setup-wrf repo](https://github.com/openmethane/setup-wrf),
-   and create a folder in `setup-wrf/domains` named after your domain.
-3. Copy `namelist.wps`, `namelist.wrf` and `add_remove_var.txt` from
-   `domains/aust10km` into it, and give `namelist.wps` the same settings as your
-   YAML file.
-4. Download WRF's static geography data, which geogrid reads, following
-   setup-wrf's README (`make data/geog`, or `scripts/download-geog.sh` from
-   either repository; it is about 30 GB once unpacked). Then run setup-wrf's
-   `scripts/run-wrf.sh` for your `DOMAIN_NAME` and any `START_DATE` with data
-   available. It runs geogrid, since your domain isn't published, and leaves
-   `wrf/{DOMAIN_NAME}/geo_em.d01.nc` in its data directory.
-5. Build the `openmethane` image from your checkout, which now holds your YAML
-   file, with `make build`. With it, run the WRF step for one day (see
-   [Using your domain](#using-your-domain) for where `geo_em.d01.nc` goes),
-   then `scripts/cmaq_preprocess/run-cmaq-preprocess.sh` with
-   `SKIP_CAMS_DOWNLOAD=true`. The CAMS download needs the domain file, which
-   doesn't exist yet. MCIP runs first and is all that's needed here; the steps
-   after it need the domain file too, so expect them to fail.
-6. Locate `mcip/{START_DATE}/d01/GRIDCRO2D_{DOMAIN_NAME}_v1` in that day's data
-   directory.
-7. Check out the [openmethane-prior repo](https://github.com/openmethane/openmethane-prior)
-  - See README.md for installation instructions / pre-requisites
-8. Run `scripts/create_prior_domain.py`, supplying all required settings and
-   paths to `geo_em.d01.nc` and `GRIDCRO2D`.
-9. The new domain should be created as `domain.{DOMAIN_NAME}.nc` in the folder
-   specified as `--output-folder`.
+### Land use and resolution
 
-### Domain area and settings
+Each domain records how much of each cell is land and how much is inland
+water, derived from geogrid's land use. They can only be derived from MODIS
+land use with lakes, so `geog_data_res` defaults to `modis_30s_lake+default`.
+`prepare` warns when a spec selects other land use, and `from-geogrid` stops on
+it.
 
-The location and shape of your domain are
+`modis_30s_lake` is about 900 m. For a nest of 1 km cells or finer, use
+`modis_15s_lake`, about 450 m. `prepare` also warns for land use coarser than 30″, such as `lowres`,
+whose fractions are smoothed rather than true areas.
+
+## Domain area and settings
+
+The location and shape of a domain are
 [`namelist.wps` settings](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/wps.html#wps-namelist-variables),
-written in the YAML file with `wrf_` in front of each name. The examples below
-are in `namelist.wps` form.
+under the same names in the spec. Key settings are:
+- the projection;
+- the grid cell size in x and y, in metres;
+- the number of grid cells in x and y;
+- the reference point. By default the grid is centred on it.
 
-Key settings are:
-- projection
-- grid cell size in x and y dimensions, in meters
-- number of grid cells in x and y dimensions
-- reference lon/lat
-  - this is optional, by default the grid is centered on the projection center
+### Projection
 
-#### Projection
+aust10km uses a Lambert conformal conic projection, the only one supported,
+with its reference point at the centre of its 467 x 443 grid:
 
-In the following example (from the `aust10km` domain) we set up a Lambert
-conformal conic projection with a center point in Australia.
-
-The `ref_lat`/`ref_lon` coordinates represent the location which corresponds
-to the `ref_x`/`ref_y` grid index coordinates. In this case `ref_x`/`ref_y` are
-the center of the grid which is 467 x 443 cells.
-
-```
- map_proj  =  'lambert',
- truelat1  = -15.,
- truelat2  = -40.,
- stand_lon = 133.302,
- ref_lat   = -27.644,
- ref_lon   = 133.302,
- ref_x     = 233.5,
- ref_y     = 221.5,
+```yaml
+    projection:
+      map_proj: lambert
+      truelat1: -15.0
+      truelat2: -40.0
+      stand_lon: 133.302
+      ref_lat: -27.644
+      ref_lon: 133.302
+      ref_x: 233.5
+      ref_y: 221.5
 ```
 
-#### Grid
+A domain that shares this projection, with only `ref_lat` and `ref_lon` moved,
+is the simplest to start from.
 
-The `aust10km` grid has grid cells 10,000m x 10,000m, and is `467` cells across
-and `443` cells tall.
+### Grid
 
-```
- e_we = 467,
- e_sn = 443,
- dx   = 10000,
- dy   = 10000,
-```
+aust10km's cells are 10,000 m x 10,000 m, and its grid is 467 x 443:
 
-Note: when the domain is used to run MCIP, cells around the domains edge will be
-removed to be used as boundary conditions. The number of cells in the boundary
-is controlled using the `BTRIM` (boundary trim) environment variable.
-
-In `aust10km`, boundary trim is set to `5`, which will be removed on both sides
-of the domain. MCIP will also remove a single cell on either side as "boundary
-thickness" (`NTHIK`) and one final cell when converting from staggered grid to
-grid center coordinates.
-
-The [CMAQ/MCIP documentation](https://github.com/USEPA/CMAQ/blob/17e5ca0f2dcbc0aecfeab11108732c4cebbd1cee/PREP/mcip/README.md?plain=1#L87)
-describes this reduction of the domain as:
-
-```
-reduce the input meteorology domain by 2*BTRIM + 2*NTHIK + 1
+```yaml
+    dx: 10000
+    dy: 10000
+    e_we: 467
+    e_sn: 443
+    btrim: 5
 ```
 
-The `BTRIM` value of `5` ends up reducing the grid size by `13` in both
-dimensions, so keep this in mind when specifying your grid size to WRF. Our
-final grid dimensions for `aust10km` are `454` x `430`.
+`e_we` and `e_sn` count WRF's staggered grid, one more than its cells. MCIP
+then removes `btrim` cells from each edge, and one more boundary cell, to give
+the CMAQ grid the rest of Open Methane works on, so the grid shrinks by
+`2·btrim + 3` in each direction: aust10km's CMAQ grid is 454 x 430.
 
 > [!WARNING]
-> On a small domain, the default trim can consume the entire grid. The `au-test`
-> domain is only 10 x 10 cells, so it sets `BOUNDARY_TRIM=1`. Set
-> `BOUNDARY_TRIM` to suit your grid size, not to the `aust10km` default.
+> On a small domain, the trim can consume the entire grid. The `au-test`
+> domain is only 10 x 10 cells, so its `btrim` is 1. `prepare` rejects a trim
+> that leaves no cells.
+
+### Nests
+
+A nest's trim isn't in the spec: `prepare` picks it so the nest's CMAQ grid
+lines up with whole cells of its parent's. `prepare` only rejects a nest with
+no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
+[WPS recommends](https://www2.mmm.ucar.edu/wrf/users/namelist_best_prac_wps.html):
+
+- leave about a third of the parent on each side of the nest;
+- keep its edges away from the parent's edges and from steep terrain;
+- place it further from the upwind boundary than the downwind one;
+- give it at least about 100 x 100 cells;
+- use a ratio of 3, 5 or 7.
 
 ## Using your domain
 
-Once the domain file exists, the pipeline needs to be pointed at it:
+> [!NOTE]
+> The WRF step doesn't read the domain file yet
+> ([#327](https://github.com/openmethane/openmethane/issues/327)), and can't
+> run nests. It also reads `num_land_cat` from its model configuration, which
+> is set for the published domains' 24 USGS land use categories, so real.exe
+> stops on a domain created with MODIS land use, which has 21.
 
-- Set `DOMAIN_NAME` and `DOMAIN_VERSION` to match the names you used.
-- Set `DOMAIN_FILE` to the path of the `domain.{DOMAIN_NAME}.nc` file produced by
-  `create_prior_domain.py`. The workflow scripts expect it inside `STORE_PATH`.
-- Set `BOUNDARY_TRIM` as discussed above.
-- Run an image built from a checkout that holds your domain's YAML file, with
-  `BUILD_LOCAL_DOCKER=true` or `OPENMETHANE_IMAGE=openmethane` after
-  `make build`. The published image only knows the published domains.
-- Put your `geo_em.d01.nc` at `${STORE_PATH}/wrf/${DOMAIN_NAME}/geo_em.d01.nc`.
-  The `wrf` command uses a file it finds there, and otherwise downloads it from
-  the data store, where a custom domain isn't. The end-to-end scripts give each
-  day its own `STORE_PATH`, so for them this is
+Once the domain file exists, point a run at it:
+
+- Set `DOMAIN_NAME` and `DOMAIN_VERSION` to match the names in the spec.
+- Set `DOMAIN_FILE` to the path of `domain.{DOMAIN_NAME}.nc`. The workflow
+  scripts expect it inside `STORE_PATH`.
+- Set `BOUNDARY_TRIM` to the domain's `btrim`, which its domain file records.
+- Add the domain's WRF geometry to this repository as
+  `src/openmethane/wrf/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}.yaml`, holding
+  the domain file's `wrf_` attributes (see aust10km's), and run an image built
+  from that checkout, with `BUILD_LOCAL_DOCKER=true` or
+  `OPENMETHANE_IMAGE=openmethane` after `make build`. The published image only
+  knows the published domains.
+- Copy `geo_em.{DOMAIN_NAME}.nc` to
+  `${STORE_PATH}/wrf/${DOMAIN_NAME}/geo_em.d01.nc`. The `wrf` command uses a
+  file it finds there, and otherwise downloads it from the data store, where a
+  custom domain isn't. The end-to-end scripts give each day its own
+  `STORE_PATH`, so for them this is
   `${DATA_ROOT}/daily/${DOMAIN_NAME}/${DOMAIN_VERSION}/${START_DATE}/wrf/${DOMAIN_NAME}/`,
   for every day.
 
@@ -178,9 +191,8 @@ which is where the end-to-end scripts fetch them from. A custom domain has to be
 placed in the expected location manually prior to running workflows.
 
 Publishing a domain there, so that it is served to everyone rather than kept
-locally, is a maintainer step done by hand. Both `geo_em.d01.nc` and the
-domain file from `create_prior_domain.py` belong under the domain's prefix, and
-the YAML file is added to this repository in a pull request:
+locally, is a maintainer step done by hand. Everything `from-geogrid` wrote for
+the domain belongs under its prefix:
 
 ```shell
 aws s3 sync data/domains/${DOMAIN_NAME}/${DOMAIN_VERSION} \
@@ -192,5 +204,4 @@ and an `aws` CLI on `PATH` -- it is not a project dependency, so install it
 separately.
 
 Before committing to a long run, do a single day on the new domain and confirm
-the MCIP output has the grid dimensions you expect. Grid geometry mistakes are
-much cheaper to find at that point than after a month of daily runs.
+the MCIP output has the grid dimensions you expect.

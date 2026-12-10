@@ -7,7 +7,8 @@ format version 1, which `openmethane.domain.create_domain` writes.
 A domain file is netCDF, following [CF-1.12](https://cfconventions.org/). Its
 grid is the CMAQ grid. Each domain's `geo_em` file, geogrid's output, is
 published beside it as `geo_em.<name>.nc`, and the domain file records its
-checksum.
+checksum. The [spec](domain-spec.md) the domain was created from is published
+beside it too, as `domain-spec.yaml`.
 
 ## Versions and older files
 
