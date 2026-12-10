@@ -88,8 +88,11 @@ LANDUSE_DATASETS = {
 DEFAULT_GEOG_DATA_RES = "modis_30s_lake+default"
 """The geography datasets a new domain uses unless its spec says otherwise"""
 
-FINEST_SUPPORTED_RESOLUTION = 30
-"""Coarser land use, in arc seconds, gives fractions that aren't true areas at our grid spacing"""
+COARSEST_SUPPORTED_RESOLUTION = 30
+"""
+The coarsest land use, in arc seconds, that gives true area fractions. Coarser
+data is interpolated by blending source cells, so its fractions are smoothed.
+"""
 
 
 def landuse_dataset(geog_data_res: str) -> str:
@@ -121,10 +124,10 @@ def geog_data_res_warnings(geog_data_res: str) -> list[str]:
             f" {MODIS_LAKES.name}. `create-domain from-geogrid` can't derive land and water"
             " from it, and will fail"
         )
-    if resolution > FINEST_SUPPORTED_RESOLUTION:
+    if resolution > COARSEST_SUPPORTED_RESOLUTION:
         warnings.append(
             f"geog_data_res {geog_data_res!r} selects land use {keyword!r}, at"
-            f" {resolution}″, which is coarser than {FINEST_SUPPORTED_RESOLUTION}″. Its land"
+            f" {resolution}″, which is coarser than {COARSEST_SUPPORTED_RESOLUTION}″. Its land"
             " and water fractions will be smoothed, not true areas"
         )
     return warnings
