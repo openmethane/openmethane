@@ -30,6 +30,7 @@ import shutil
 import f90nml
 import xarray as xr
 
+from openmethane.domain.geography import fetch_geography, link_geography, needed_archives
 from openmethane.domain.landuse import geog_data_res_warnings, land_water_from_geo_em
 from openmethane.domain.spec import DomainSpec
 from openmethane.domain.writer import ParentDomain, create_domain, write_domain
@@ -43,6 +44,9 @@ SPEC_FILE = "domain-spec.yaml"
 """The spec's name in the working folder, and beside each domain it creates"""
 
 NAMELIST_FILE = "namelist.wps"
+
+GEOGRAPHY_DIR = "geog"
+"""The working folder's links to the geography data, when it's fetched"""
 
 
 class CreateError(RuntimeError):
@@ -83,6 +87,27 @@ def prepare(spec_path: pathlib.Path, work_dir: pathlib.Path) -> DomainSpec:
     for domain in spec.domains:
         logger.info(f"{domain.id} is {domain.name} {domain.version}")
     return spec
+
+
+def link_needed_geography(work_dir: pathlib.Path, cache_path: pathlib.Path) -> pathlib.Path:
+    """
+    Fetch the geography data the spec in a working folder needs, and link it in.
+
+    Parameters
+    ----------
+    work_dir
+        The working folder `prepare` set up.
+    cache_path
+        Where geography archives are kept between runs, a folder per archive.
+
+    Returns
+    -------
+    The folder to give geogrid as its `geog_data_path`, `<work_dir>/geog`.
+    """
+    spec = DomainSpec.load(work_dir / SPEC_FILE)
+    archives = needed_archives(domain.geometry.geog_data_res for domain in spec)
+    roots = fetch_geography(archives, cache_path)
+    return link_geography(roots, work_dir / GEOGRAPHY_DIR)
 
 
 def run_geogrid(

@@ -17,14 +17,10 @@ import xarray as xr
 import yaml
 
 from openmethane.domain.create import from_geogrid, prepare, run_geogrid
-from openmethane.util.download import DownloadFailed, fetch_archive
+from openmethane.domain.geography import LOW_RES, fetch_geography
+from openmethane.util.download import DownloadFailed
 
 pytestmark = pytest.mark.wrf
-
-GEOG_LOW_RES = {
-    "url": "https://www2.mmm.ucar.edu/wrf/src/wps_files/geog_low_res_mandatory.tar.gz",
-    "sha256": "cbdbcc43554d946a38cbce658b7d563afd7a2889f2c0735b8aa3f2206c7256e7",
-}
 
 # A coastal outer domain around Sydney, and a nest at ratio 3. `lowres` is
 # MODIS with lakes at 5 arc minutes, the land use in WPS's low-resolution data.
@@ -67,14 +63,10 @@ SPEC = {
 def geog_data(pytestconfig) -> pathlib.Path:
     """WPS's low-resolution geography data, downloaded into the test cache on first use."""
     try:
-        unpacked = fetch_archive(
-            GEOG_LOW_RES["url"],
-            GEOG_LOW_RES["sha256"],
-            pytestconfig.getoption("test_cache") / "geog-low-res",
-        )
+        [root] = fetch_geography([LOW_RES], pytestconfig.getoption("test_cache") / "geog")
     except DownloadFailed as error:
         pytest.fail(f"Couldn't fetch WPS's low-resolution geography data: {error}")
-    return unpacked / "WPS_GEOG_LOW_RES"
+    return root
 
 
 @pytest.fixture

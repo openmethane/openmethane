@@ -229,6 +229,7 @@ jobs:
             wrf:
               - 'src/openmethane/wrf/**'
               - 'src/openmethane/domain/create.py'
+              - 'src/openmethane/domain/geography.py'
               - 'src/openmethane/domain/landuse.py'
               - 'src/openmethane/domain/nesting.py'
               - 'src/openmethane/domain/spec.py'
@@ -289,12 +290,12 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/fnl
           key: wrf-fnl-au-test-2022-12-07
-      # The key names the archive's hash in tests/integration/domain/test_create_domain.py
+      # The key names LOW_RES's hash in src/openmethane/domain/geography.py
       - name: Restore cached geography data
         id: geog-cache
         uses: actions/cache/restore@v6
         with:
-          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog-low-res
+          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
           key: geog-low-res-cbdbcc43554d
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
@@ -314,7 +315,7 @@ jobs:
         if: ${{ always() && steps.geog-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6
         with:
-          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog-low-res
+          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
           key: geog-low-res-cbdbcc43554d
       # pytest makes its folders readable only by the container's user
       - name: Make the test output readable

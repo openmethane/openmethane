@@ -33,8 +33,8 @@ start your own.
 
 1. `create-domain prepare SPEC WORK_DIR` checks the spec, reporting every
    problem at once, and writes `namelist.wps` for geogrid.
-2. `create-domain geogrid WORK_DIR --geog-data-path PATH` runs WPS's geogrid,
-   which reads WRF's static geography data.
+2. `create-domain geogrid WORK_DIR` runs WPS's geogrid, which reads WRF's
+   static geography data (see [Geography data](#geography-data)).
 3. `create-domain from-geogrid WORK_DIR OUTPUT_DIR` writes each domain to
    `OUTPUT_DIR/<name>/<version>/`: its domain file `domain.<name>.nc` (see
    [Domain file format](../reference/domain-format.md)), geogrid's output
@@ -49,10 +49,9 @@ version.
 scripts/docker-create-domain.sh my-domains.yaml data/domains
 ```
 
-This runs the three steps in the `openmethane` image, which has WPS. It reads
-the geography data from `data/geog/WPS_GEOG`, and downloads it there with
-`scripts/download-geog.sh` the first time, which unpacks to about 30 GB. Set
-`GEOG_DATA_PATH` to use a copy elsewhere. The working folder, with geogrid's
+This runs the three steps in the `openmethane` image, which has WPS. It keeps
+the geography data in `data/geog`, or `GEOG_CACHE`, and uses a folder of your
+own instead if you set `GEOG_DATA_PATH`. The working folder, with geogrid's
 log, is kept in `data/create-domain/`.
 
 ### With WPS installed locally
@@ -61,10 +60,22 @@ Run the three steps with `uv run create-domain` from a checkout. The geogrid
 step takes WPS's install folder from `--wps-dir` or `WPS_INSTALL_DIR`, and
 uses its `geogrid.exe` and `geogrid/GEOGRID.TBL`.
 
-Download the geography data with `scripts/download-geog.sh`, or follow
-[WPS's instructions](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html).
-The default land use, `modis_30s_lake`, is in WPS's mandatory high-resolution
-data.
+### Geography data
+
+`create-domain geogrid` downloads the geography data the spec needs into
+`data/geog`, or `--geog-cache`, the first time, and reuses it after that:
+
+| Archive | Downloaded for | Size |
+| --- | --- | --- |
+| WPS's mandatory high-resolution data | Every domain not using `lowres`. Holds `modis_30s_lake` | 2.8 GB, about 30 GB unpacked |
+| WPS's mandatory low-resolution data | `lowres` | 150 MB |
+| MODIS land use with lakes at 15″ | `modis_15s_lake` | 84 MB |
+
+The archive and its unpacked data are on disk together while it unpacks. To
+use data you already have, such as a
+[download of WPS's](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html),
+give its folder with `--geog-data-path`. It's used as it is, and nothing is
+downloaded into it.
 
 ### Land use and resolution
 
@@ -75,8 +86,7 @@ land use with lakes, so `geog_data_res` defaults to `modis_30s_lake+default`.
 it.
 
 `modis_30s_lake` is about 900 m. For a nest of 1 km cells or finer, use
-`modis_15s_lake`, about 450 m, a separate download from WPS's geography data
-page. `prepare` also warns for land use coarser than 30″, such as `lowres`,
+`modis_15s_lake`, about 450 m. `prepare` also warns for land use coarser than 30″, such as `lowres`,
 whose fractions are smoothed rather than true areas.
 
 ## Domain area and settings

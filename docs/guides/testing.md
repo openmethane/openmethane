@@ -76,7 +76,8 @@ When adding a test:
   [Test data bundles](#test-data-bundles)), not in git.
 - Put a test that contacts a third-party service in
   `tests/integration/downloads/`, so an outage fails only those. Apart from
-  the WRF test, which downloads FNL analyses its cache doesn't hold, other
+  the WRF test, which downloads FNL analyses its cache doesn't hold, and the
+  geogrid tests, which download WPS's low-resolution geography data, other
   tests read only bundles.
 - Mark the test with what it needs or costs (see [Markers](#markers)).
 
@@ -102,7 +103,7 @@ This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
 first time (see [WRF integration tests](#wrf-integration-tests)). The geogrid
 tests download WPS's low-resolution geography data, about 150 MB, into
-`data/test-cache/geog-low-res` the first time.
+`data/test-cache/geog` the first time.
 
 A single test:
 
@@ -125,7 +126,8 @@ outside the container.
 ## Markers
 
 A handful of tests do reach third-party services, and are marked `network`:
-the download tests, and the WRF test when its FNL cache is empty. Deselect them
+the download tests, the WRF test when its FNL cache is empty, and the geogrid
+tests when the test cache has no geography data. Deselect them
 to run offline, or to keep somebody else's outage from failing the suite:
 
 ```shell

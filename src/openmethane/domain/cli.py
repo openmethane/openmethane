@@ -36,6 +36,8 @@ app = cyclopts.App(
     help="Create Open Methane domains from a spec, with WPS's geogrid.",
 )
 
+DEFAULT_GEOG_CACHE = pathlib.Path("data/geog")
+
 EXIT_FAILED = 1
 EXIT_BAD_SPEC = 2
 
@@ -59,7 +61,8 @@ def prepare(spec: pathlib.Path, work_dir: pathlib.Path) -> None:
 def geogrid(
     work_dir: pathlib.Path,
     *,
-    geog_data_path: pathlib.Path,
+    geog_data_path: pathlib.Path | None = None,
+    geog_cache: pathlib.Path = DEFAULT_GEOG_CACHE,
     wps_dir: pathlib.Path | None = None,
 ) -> None:
     """
@@ -70,7 +73,10 @@ def geogrid(
     work_dir
         The working folder `prepare` set up.
     geog_data_path
-        WPS's static geography data.
+        WPS's static geography data, used as it is. Without it, the data the
+        spec needs is downloaded into --geog-cache.
+    geog_cache
+        Where downloaded geography data is kept between runs.
     wps_dir
         WPS's install folder. Defaults to WPS_INSTALL_DIR.
     """
@@ -78,6 +84,8 @@ def geogrid(
         if not os.environ.get("WPS_INSTALL_DIR"):
             raise create.CreateError("Give --wps-dir, or set WPS_INSTALL_DIR")
         wps_dir = pathlib.Path(os.environ["WPS_INSTALL_DIR"])
+    if geog_data_path is None:
+        geog_data_path = create.link_needed_geography(work_dir, geog_cache)
     create.run_geogrid(work_dir, geog_data_path, wps_dir)
 
 

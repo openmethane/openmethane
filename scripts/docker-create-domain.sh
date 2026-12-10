@@ -8,8 +8,9 @@
 # Each domain is written to OUTPUT_DIR/<name>/<version>/. Settings, from the
 # environment:
 #
-#   GEOG_DATA_PATH  WPS's static geography data. Default data/geog/WPS_GEOG,
-#                   downloaded with scripts/download-geog.sh if it's missing.
+#   GEOG_DATA_PATH  WPS's static geography data, used as it is. Without it,
+#                   the data the spec needs is downloaded into GEOG_CACHE.
+#   GEOG_CACHE      Where downloaded geography data is kept. Default data/geog.
 #   WORK_DIR        The working folder, which must not exist or be empty.
 #                   Default data/create-domain/<spec name>-<time>.
 #   OPENMETHANE_IMAGE, BUILD_LOCAL_DOCKER  As for the other docker-* scripts.
@@ -31,16 +32,21 @@ if [[ ! -f "$SPEC" ]]; then
   exit 2
 fi
 
-GEOG_DATA_PATH=${GEOG_DATA_PATH:-"data/geog/WPS_GEOG"}
-if [[ ! -d "$GEOG_DATA_PATH" ]]; then
-  if [[ "$GEOG_DATA_PATH" != "data/geog/WPS_GEOG" ]]; then
+# A folder given is mounted read-only and used as it is; otherwise geogrid
+# fetches what the spec needs into the cache.
+if [[ -n "$GEOG_DATA_PATH" ]]; then
+  if [[ ! -d "$GEOG_DATA_PATH" ]]; then
     echo "Error: the geography data folder $GEOG_DATA_PATH doesn't exist" >&2
     exit 2
   fi
-  echo "Downloading WPS's geography data into data/geog"
-  bash "$SCRIPT_DIR/download-geog.sh"
+  GEOG_MOUNT=(-v "$(realpath "$GEOG_DATA_PATH")":/app/data/geog:ro)
+  GEOG_ARGS=(--geog-data-path /app/data/geog)
+else
+  GEOG_CACHE=$(realpath -m "${GEOG_CACHE:-data/geog}")
+  mkdir -p "$GEOG_CACHE"
+  GEOG_MOUNT=(-v "$GEOG_CACHE":/app/data/geog)
+  GEOG_ARGS=(--geog-cache /app/data/geog)
 fi
-GEOG_DATA_PATH=$(realpath "$GEOG_DATA_PATH")
 
 WORK_DIR=$(realpath -m "${WORK_DIR:-"data/create-domain/$(basename "$SPEC" .yaml)-$(date +%Y%m%dT%H%M%S)"}")
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
@@ -49,7 +55,7 @@ mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 run() {
   docker run --rm \
     -v "$SPEC":/app/data/spec.yaml:ro \
-    -v "$GEOG_DATA_PATH":/app/data/geog:ro \
+    "${GEOG_MOUNT[@]}" \
     -v "$WORK_DIR":/app/data/work \
     -v "$OUTPUT_DIR":/app/data/domains \
     "$OPENMETHANE_IMAGE" create-domain "$@"
@@ -57,6 +63,6 @@ run() {
 
 echo "Creating the domains in $SPEC, working in $WORK_DIR"
 run prepare /app/data/spec.yaml /app/data/work
-run geogrid /app/data/work --geog-data-path /app/data/geog
+run geogrid /app/data/work "${GEOG_ARGS[@]}"
 run from-geogrid /app/data/work /app/data/domains
 echo "Wrote the domains to $OUTPUT_DIR"

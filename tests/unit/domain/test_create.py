@@ -336,3 +336,21 @@ def test_the_command_finds_wps_from_the_environment(
 
     assert code == 0
     assert (work_dir / "geo_em.d01.nc").is_file()
+
+
+def test_the_command_fetches_and_links_the_geography_the_spec_needs(
+    spec_path, work_dir, stub_wps, stub_fetch, tmp_path, monkeypatch
+):
+    prepare(spec_path, work_dir)
+    monkeypatch.setenv("WPS_INSTALL_DIR", str(stub_wps))
+    cache = tmp_path / "geog"
+
+    code = cli.main(["geogrid", str(work_dir), "--geog-cache", str(cache)])
+
+    assert code == 0
+    # au-test's spec uses modis_30s_lake, from the high-resolution package
+    assert [path for _, _, path in stub_fetch] == [cache / "high-res"]
+    namelist = f90nml.read(work_dir / "namelist.wps")
+    assert namelist["geogrid"]["geog_data_path"] == f"{work_dir.resolve() / 'geog'}/"
+    assert (work_dir / "geog" / "modis_landuse_20class_30s_with_lakes").is_dir()
+    assert (work_dir / "geo_em.d01.nc").is_file()
