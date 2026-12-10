@@ -214,11 +214,13 @@ def test_a_geo_em_that_isnt_the_domain_files_stops_the_run(stub_config, tmp_path
 def test_land_categories_come_from_geo_em(stub_config, tmp_path):
     config = attrs.evolve(
         stub_config,
-        domain_files={"au-test": write_domain_file(tmp_path / "modis", AU_TEST, num_land_cat=21)},
+        domain_files={
+            "au-test": write_domain_file(tmp_path / "usgs-lakes", AU_TEST, num_land_cat=28)
+        },
     )
     folder = day_folder(config.output_path, DAY)
 
     pipeline.run(config)
 
     namelist = f90nml.read(folder / "namelist.input")
-    assert namelist["physics"]["num_land_cat"] == 21
+    assert namelist["physics"]["num_land_cat"] == 28
