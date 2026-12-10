@@ -97,7 +97,7 @@ class DomainSpec:
             )
 
     @classmethod
-    def load(cls, path: pathlib.Path) -> "DomainSpec":
+    def from_file(cls, path: pathlib.Path) -> "DomainSpec":
         """Read and check a spec file."""
         try:
             content = yaml.safe_load(path.read_text())

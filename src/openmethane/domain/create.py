@@ -74,7 +74,7 @@ def prepare(spec_path: pathlib.Path, work_dir: pathlib.Path) -> DomainSpec:
     CreateError
         If the working folder isn't empty.
     """
-    spec = DomainSpec.load(spec_path)
+    spec = DomainSpec.from_file(spec_path)
     for domain in spec:
         for warning in geog_data_res_warnings(domain.geometry.geog_data_res):
             logger.warning(f"Domain {domain.geometry.name}: {warning}")
@@ -127,7 +127,7 @@ def link_needed_geography(work_dir: pathlib.Path, cache_path: pathlib.Path) -> p
     -------
     The folder to give geogrid as its `geog_data_path`, `<work_dir>/geog`.
     """
-    spec = DomainSpec.load(work_dir / SPEC_FILE)
+    spec = DomainSpec.from_file(work_dir / SPEC_FILE)
     archives = needed_archives(domain.geometry.geog_data_res for domain in spec)
     roots = fetch_geography(archives, cache_path)
     return link_geography(roots, work_dir / GEOGRAPHY_DIR)
@@ -212,7 +212,7 @@ def from_geogrid(work_dir: pathlib.Path, output_dir: pathlib.Path) -> list[pathl
     CreateError
         If a `geo_em` file is missing, or a domain's folder already holds files.
     """
-    spec = DomainSpec.load(work_dir / SPEC_FILE)
+    spec = DomainSpec.from_file(work_dir / SPEC_FILE)
     by_name = {domain.geometry.name: domain for domain in spec}
 
     built = []

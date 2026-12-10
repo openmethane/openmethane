@@ -231,7 +231,7 @@ def test_loads_a_spec_file(tmp_path):
     path = tmp_path / "spec.yaml"
     path.write_text(yaml.safe_dump({"domains": [outer(), nest()]}))
 
-    spec = DomainSpec.load(path)
+    spec = DomainSpec.from_file(path)
 
     assert [domain.geometry.name for domain in spec] == ["aust10km", "nsw2km"]
 
@@ -241,4 +241,4 @@ def test_reports_a_file_that_isnt_yaml(tmp_path):
     path.write_text("domains: [")
 
     with pytest.raises(SpecError, match="isn't valid YAML"):
-        DomainSpec.load(path)
+        DomainSpec.from_file(path)
