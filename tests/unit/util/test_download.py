@@ -206,10 +206,10 @@ def test_fetch_missing_rejects_urls_with_the_same_file_name(session, tmp_path):
         fetch_missing(urls, tmp_path, session=session)
 
 
-def tarball(files: dict[str, bytes]) -> bytes:
-    """A gzipped tarball holding each relative path with its content."""
+def tarball(files: dict[str, bytes], compression: str = "gz") -> bytes:
+    """A compressed tarball holding each relative path with its content."""
     buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+    with tarfile.open(fileobj=buffer, mode=f"w:{compression}") as tar:
         for name, content in files.items():
             info = tarfile.TarInfo(name)
             info.size = len(content)
@@ -231,6 +231,18 @@ def test_fetch_archive_unpacks_into_the_folder(server, session, tmp_path):
     assert (dest / "au-test" / "a.nc").read_bytes() == b"data"
     # Nothing is left beside it
     assert [path.name for path in dest.parent.iterdir()] == ["wrf"]
+
+
+def test_fetch_archive_unpacks_a_bzip2_tarball(server, session, tmp_path):
+    body = tarball({"landuse/index": b"index"}, compression="bz2")
+    server.replies["/landuse.tar.bz2"] = [Reply(body=body)]
+    dest = tmp_path / "cache" / "landuse"
+
+    fetch_archive(
+        server.url("/landuse.tar.bz2"), hashlib.sha256(body).hexdigest(), dest, session=session
+    )
+
+    assert (dest / "landuse" / "index").read_bytes() == b"index"
 
 
 def test_fetch_archive_reuses_a_folder_unpacked_from_the_same_archive(server, session, tmp_path):

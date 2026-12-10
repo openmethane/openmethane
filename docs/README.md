@@ -34,6 +34,7 @@ Look-up material, not meant to be read end to end.
 | [CMAQ preprocessing](reference/cmaq-preprocess.md) | The MCIP/ICON/BCON/template stage in detail. |
 | [TROPOMI data](reference/tropomi.md) | Where the satellite observations come from, which products are used, and how far back they go. |
 | [Domain file format](reference/domain-format.md) | What a domain file holds: its grid, WRF geometry, trim, land and water, and format versions. |
+| [Domain spec format](reference/domain-spec.md) | The YAML file `create-domain` creates domains from, field by field, and the checks it makes. |
 | [Outputs](reference/outputs.md) | The files a run produces and what the variables mean. |
 | [WRF outputs](reference/wrf-outputs.md) | The meteorology the WRF step publishes for CMAQ preprocessing, and when a day of it is complete. |
 | [Architecture](reference/architecture.md) | Internals of the 4D-Var inversion: data types and the transform chain. |

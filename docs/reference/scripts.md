@@ -45,7 +45,19 @@ outputs](wrf-outputs.md).
 | --- | --- |
 | `wrf run` | Runs the whole WRF step and publishes the output: downloads the FNL analyses, runs ungrib and metgrid, real.exe and wrf.exe, and averages each hour. Exits early if the output is complete; `--force` runs it anyway. Exit code 1 if a stage fails, 2 if the configuration is invalid. `uv run wrf run` from a checkout |
 | `wrf prepare`, `fetch`, `wps`, `real`, `wrf`, `average` | One stage at a time, for development. Each finds earlier stages' output in scratch |
-| `scripts/download-geog.sh` | Downloads WRF's static geography data into `data/geog/WPS_GEOG`: the high-resolution datasets, or the low-resolution ones with `--low-res`. Only geogrid reads it, which the `wrf` command doesn't run, so a WRF run doesn't need it. Kept for the domain creation tool ([#298](https://github.com/openmethane/openmethane/issues/298)) |
+
+## Domains
+
+How to create a domain is in [Creating a custom
+domain](../guides/custom-domain.md), and the spec it starts from in [Domain
+spec format](domain-spec.md).
+
+| Command | Description |
+| --- | --- |
+| `create-domain prepare SPEC WORK_DIR` | Checks a domain spec, reporting every problem, and writes `namelist.wps` for geogrid and a copy of the spec in an empty working folder. Warns of land use other than USGS with lakes, or coarser than 30″. Exit code 2 for an invalid spec |
+| `create-domain geogrid WORK_DIR` | Runs geogrid in the working folder, with WPS from `--wps-dir` or `WPS_INSTALL_DIR`. Downloads the geography data the spec needs into `--geog-cache`, default `data/geog-cache`, unless `--geog-data-path` names a folder to use as it is |
+| `create-domain from-geogrid WORK_DIR OUTPUT_DIR` | Writes each domain's file, its `geo_em` and the spec to `OUTPUT_DIR/<name>/<version>/`. Never replaces a domain already there |
+| `scripts/docker-create-domain.sh SPEC [OUTPUT_DIR]` | Runs the three steps in the `openmethane` image, writing the domains to `OUTPUT_DIR`, default `$DATA_ROOT/domains`. Keeps downloaded geography data in `GEOG_CACHE`, default `$DATA_ROOT/geog-cache`, or uses the folder `GEOG_DATA_PATH` names |
 
 ## CMAQ preprocessing
 

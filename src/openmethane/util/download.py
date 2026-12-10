@@ -201,7 +201,7 @@ def fetch_archive(
     session: requests.Session | None = None,
 ) -> pathlib.Path:
     """
-    Download a gzipped tarball, check its hash and unpack it into a folder.
+    Download a tarball, check its hash and unpack it into a folder.
 
     The folder records the hash it was unpacked from, so a folder already
     unpacked from this archive is returned without downloading anything, and
@@ -213,7 +213,7 @@ def fetch_archive(
     Parameters
     ----------
     url
-        URL of the `.tar.gz` file.
+        URL of the tarball, compressed with gzip or bzip2.
     sha256
         Its expected SHA-256, in hex.
     dest
@@ -238,7 +238,7 @@ def fetch_archive(
 
     dest.parent.mkdir(parents=True, exist_ok=True)
     unique = uuid.uuid4().hex
-    archive = dest.with_name(f"{dest.name}.{unique}.tar.gz")
+    archive = dest.with_name(f"{dest.name}.{unique}.tar")
     unpacking = dest.with_name(f"{dest.name}.{unique}.unpacking")
     try:
         download(url, archive, session=session or create_session())
@@ -246,7 +246,7 @@ def fetch_archive(
         if actual != sha256:
             raise DownloadFailed(f"{url} has SHA-256 {actual}, expected {sha256}")
 
-        with tarfile.open(archive, "r:gz") as tar:
+        with tarfile.open(archive, "r:*") as tar:
             tar.extractall(unpacking, filter="data")
         (unpacking / ARCHIVE_MARKER).write_text(f"{sha256}\n")
         if dest.exists():

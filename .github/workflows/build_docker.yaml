@@ -228,12 +228,19 @@ jobs:
           filters: |
             wrf:
               - 'src/openmethane/wrf/**'
+              - 'src/openmethane/domain/create.py'
+              - 'src/openmethane/domain/geography.py'
+              - 'src/openmethane/domain/landuse.py'
+              - 'src/openmethane/domain/nesting.py'
+              - 'src/openmethane/domain/spec.py'
+              - 'src/openmethane/domain/writer.py'
               - 'src/openmethane/util/process.py'
               - 'src/openmethane/util/download.py'
               - 'src/openmethane/util/logging.py'
               - 'src/openmethane/util/compare.py'
               - 'tests/unit/wrf/**'
               - 'tests/integration/wrf/**'
+              - 'tests/integration/domain/**'
               - 'tests/test-data/bundles.yaml'
               - 'tests/conftest.py'
               - 'Dockerfile'
@@ -273,9 +280,11 @@ jobs:
       - name: Set up data path
         id: data-path
         run: |
-          mkdir $RUNNER_TEMP/data
-          # Make the folder writable by user 1000 in the docker container
-          sudo chmod a+w $RUNNER_TEMP/data
+          mkdir -p $RUNNER_TEMP/data/test-cache
+          # Make the folders writable by user 1000 in the docker container. The
+          # test cache is made here, since restoring the geography data into it
+          # would otherwise create it as the runner's user
+          sudo chmod a+w $RUNNER_TEMP/data $RUNNER_TEMP/data/test-cache
           echo "DATA_PATH=$RUNNER_TEMP/data" >> $GITHUB_OUTPUT
       - name: Restore cached FNL analyses
         id: fnl-cache
@@ -283,6 +292,14 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/fnl
           key: wrf-fnl-au-test-2022-12-07
+      # The key names LOW_RES's and USGS_LAKES's hashes in
+      # src/openmethane/domain/geography.py
+      - name: Restore cached geography data
+        id: geog-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-333733854044
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
         run: |
@@ -297,6 +314,12 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/fnl
           key: wrf-fnl-au-test-2022-12-07
+      - name: Save geography data to the cache
+        if: ${{ always() && steps.geog-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-333733854044
       # pytest makes its folders readable only by the container's user
       - name: Make the test output readable
         if: ${{ always() }}
