@@ -36,7 +36,9 @@ app = cyclopts.App(
     help="Create Open Methane domains from a spec, with WPS's geogrid.",
 )
 
-DEFAULT_GEOG_CACHE = pathlib.Path("data/geog")
+# Not data/geog, where older tools unpacked their own copy, which a cache would
+# fail on or download beside
+DEFAULT_GEOG_CACHE = pathlib.Path("data/geog-cache")
 
 EXIT_FAILED = 1
 EXIT_BAD_SPEC = 2

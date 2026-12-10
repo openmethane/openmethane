@@ -3,22 +3,26 @@
 # Create the domains in a spec, running `create-domain prepare`, `geogrid` and
 # `from-geogrid` in the openmethane image.
 #
-#   scripts/docker-create-domain.sh SPEC OUTPUT_DIR
+#   scripts/docker-create-domain.sh SPEC [OUTPUT_DIR]
 #
-# Each domain is written to OUTPUT_DIR/<name>/<version>/. Settings, from the
+# Each domain is written to OUTPUT_DIR/<name>/<version>/, the layout of the data
+# store. OUTPUT_DIR defaults to $DATA_ROOT/domains. Settings, from the
 # environment:
 #
 #   GEOG_DATA_PATH  WPS's static geography data, used as it is. Without it,
 #                   the data the spec needs is downloaded into GEOG_CACHE.
-#   GEOG_CACHE      Where downloaded geography data is kept. Default data/geog.
+#   GEOG_CACHE      Where downloaded geography data is kept between runs.
+#                   Default $DATA_ROOT/geog-cache. Not $DATA_ROOT/geog, where
+#                   older tools unpacked their own copy.
 #   WORK_DIR        The working folder, which must not exist or be empty.
-#                   Default data/create-domain/<spec name>-<time>.
-#   OPENMETHANE_IMAGE, BUILD_LOCAL_DOCKER  As for the other docker-* scripts.
+#                   Default $DATA_ROOT/create-domain/<spec name>-<time>.
+#   DATA_ROOT, OPENMETHANE_IMAGE, BUILD_LOCAL_DOCKER  As for the other
+#                   docker-* scripts.
 
 set -Eeo pipefail
 
-if (( $# != 2 )); then
-  echo "Usage: $0 SPEC OUTPUT_DIR" >&2
+if (( $# < 1 || $# > 2 )); then
+  echo "Usage: $0 SPEC [OUTPUT_DIR]" >&2
   exit 2
 fi
 
@@ -26,7 +30,7 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 source "$SCRIPT_DIR/docker-common.sh"
 
 SPEC=$(realpath "$1")
-OUTPUT_DIR=$(realpath -m "$2")
+OUTPUT_DIR=$(realpath -m "${2:-$DATA_ROOT/domains}")
 if [[ ! -f "$SPEC" ]]; then
   echo "Error: the spec $SPEC doesn't exist" >&2
   exit 2
@@ -42,13 +46,13 @@ if [[ -n "$GEOG_DATA_PATH" ]]; then
   GEOG_MOUNT=(-v "$(realpath "$GEOG_DATA_PATH")":/app/data/geog:ro)
   GEOG_ARGS=(--geog-data-path /app/data/geog)
 else
-  GEOG_CACHE=$(realpath -m "${GEOG_CACHE:-data/geog}")
+  GEOG_CACHE=$(realpath -m "${GEOG_CACHE:-$DATA_ROOT/geog-cache}")
   mkdir -p "$GEOG_CACHE"
   GEOG_MOUNT=(-v "$GEOG_CACHE":/app/data/geog)
   GEOG_ARGS=(--geog-cache /app/data/geog)
 fi
 
-WORK_DIR=$(realpath -m "${WORK_DIR:-"data/create-domain/$(basename "$SPEC" .yaml)-$(date +%Y%m%dT%H%M%S)"}")
+WORK_DIR=$(realpath -m "${WORK_DIR:-"$DATA_ROOT/create-domain/$(basename "$SPEC" .yaml)-$(date +%Y%m%dT%H%M%S)"}")
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR"
 
 # The same paths inside the container

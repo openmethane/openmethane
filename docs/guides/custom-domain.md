@@ -46,13 +46,15 @@ version.
 ### With Docker
 
 ```shell
-scripts/docker-create-domain.sh my-domains.yaml data/domains
+scripts/docker-create-domain.sh my-domains.yaml
 ```
 
-This runs the three steps in the `openmethane` image, which has WPS. It keeps
-the geography data in `data/geog`, or `GEOG_CACHE`, and uses a folder of your
-own instead if you set `GEOG_DATA_PATH`. The working folder, with geogrid's
-log, is kept in `data/create-domain/`.
+This runs the three steps in the `openmethane` image, which has WPS. Like the
+end-to-end scripts, it keeps its data under `DATA_ROOT`: the domains in
+`$DATA_ROOT/domains`, unless a second argument names another folder, the
+geography data in `$DATA_ROOT/geog-cache`, or `GEOG_CACHE`, and the working
+folder, with geogrid's log, in `$DATA_ROOT/create-domain/`. Set
+`GEOG_DATA_PATH` to use a geography folder of your own instead.
 
 ### With WPS installed locally
 
@@ -63,7 +65,7 @@ uses its `geogrid.exe` and `geogrid/GEOGRID.TBL`.
 ### Geography data
 
 `create-domain geogrid` downloads the geography data the spec needs into
-`data/geog`, or `--geog-cache`, the first time, and reuses it after that:
+`data/geog-cache`, or `--geog-cache`, the first time, and reuses it after that:
 
 | Archive | Downloaded for | Size |
 | --- | --- | --- |

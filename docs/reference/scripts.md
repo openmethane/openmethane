@@ -55,9 +55,9 @@ spec format](domain-spec.md).
 | Command | Description |
 | --- | --- |
 | `create-domain prepare SPEC WORK_DIR` | Checks a domain spec, reporting every problem, and writes `namelist.wps` for geogrid and a copy of the spec in an empty working folder. Warns of land use other than MODIS with lakes, or coarser than 30″. Exit code 2 for an invalid spec |
-| `create-domain geogrid WORK_DIR` | Runs geogrid in the working folder, with WPS from `--wps-dir` or `WPS_INSTALL_DIR`. Downloads the geography data the spec needs into `--geog-cache`, default `data/geog`, unless `--geog-data-path` names a folder to use as it is |
+| `create-domain geogrid WORK_DIR` | Runs geogrid in the working folder, with WPS from `--wps-dir` or `WPS_INSTALL_DIR`. Downloads the geography data the spec needs into `--geog-cache`, default `data/geog-cache`, unless `--geog-data-path` names a folder to use as it is |
 | `create-domain from-geogrid WORK_DIR OUTPUT_DIR` | Writes each domain's file, its `geo_em` and the spec to `OUTPUT_DIR/<name>/<version>/`. Never replaces a domain already there |
-| `scripts/docker-create-domain.sh SPEC OUTPUT_DIR` | Runs the three steps in the `openmethane` image. Keeps downloaded geography data in `GEOG_CACHE`, default `data/geog`, or uses the folder `GEOG_DATA_PATH` names |
+| `scripts/docker-create-domain.sh SPEC [OUTPUT_DIR]` | Runs the three steps in the `openmethane` image, writing the domains to `OUTPUT_DIR`, default `$DATA_ROOT/domains`. Keeps downloaded geography data in `GEOG_CACHE`, default `$DATA_ROOT/geog-cache`, or uses the folder `GEOG_DATA_PATH` names |
 
 ## CMAQ preprocessing
 
