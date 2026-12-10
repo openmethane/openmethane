@@ -131,8 +131,18 @@ the CMAQ grid the rest of Open Methane works on, so the grid shrinks by
 > domain is only 10 x 10 cells, so its `btrim` is 1. `prepare` rejects a trim
 > that leaves no cells.
 
+### Nests
+
 A nest's trim isn't in the spec: `prepare` picks it so the nest's CMAQ grid
-lines up with whole cells of its parent's.
+lines up with whole cells of its parent's. `prepare` only rejects a nest with
+no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
+[WPS recommends](https://www2.mmm.ucar.edu/wrf/users/namelist_best_prac_wps.html):
+
+- leave about a third of the parent on each side of the nest;
+- keep its edges away from the parent's edges and from steep terrain;
+- place it further from the upwind boundary than the downwind one;
+- give it at least about 100 x 100 cells;
+- use a ratio of 3, 5 or 7.
 
 ## Using your domain
 
