@@ -70,14 +70,17 @@ uses its `geogrid.exe` and `geogrid/GEOGRID.TBL`.
 | Archive | Downloaded for | Size |
 | --- | --- | --- |
 | WPS's mandatory high-resolution data | Every domain not using `lowres` | 2.8 GB, about 30 GB unpacked |
-| WPS's mandatory low-resolution data | `lowres` | 150 MB |
-| USGS land use with lakes at 30″ | `usgs_lakes` | 21 MB |
+| WPS's mandatory low-resolution data | `lowres` | 150 MB, about 1.5 GB unpacked |
+| USGS land use with lakes at 30″ | `usgs_lakes` | 21 MB, about 890 MB unpacked |
 
 The archive and its unpacked data are on disk together while it unpacks. To
 use data you already have, such as a
 [download of WPS's](https://www2.mmm.ucar.edu/wrf/users/download/get_sources_wps_geog.html),
 give its folder with `--geog-data-path`. It's used as it is, and nothing is
-downloaded into it.
+downloaded into it, so it must also hold `landuse_30s_with_lakes`, which isn't
+in WPS's mandatory data: unpack
+[`landuse_30s_with_lakes.tar.bz2`](https://www2.mmm.ucar.edu/wrf/src/wps_files/landuse_30s_with_lakes.tar.bz2)
+into it.
 
 ### Land use and resolution
 
@@ -87,7 +90,8 @@ land use with lakes, `usgs_lakes`, so `geog_data_res` defaults to
 `usgs_lakes+default`. `prepare` warns when a spec selects other land use, and
 `from-geogrid` stops on it.
 
-`usgs_lakes` is about 900 m. `prepare` also warns for land use coarser than
+`usgs_lakes` is about 900 m, and there's no finer USGS land use with lakes, so
+a nest of 1 km cells gets about one source pixel per cell. `prepare` also warns for land use coarser than
 30″, whose fractions are smoothed rather than true areas.
 
 > [!WARNING]

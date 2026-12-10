@@ -88,6 +88,17 @@ LANDUSE_DATASETS = {
 }
 """The land use dataset each `geog_data_res` keyword selects"""
 
+MODIS_DATASETS = {
+    "default",
+    "lowres",
+    "modis_15s_lake",
+    "modis_30s_lake",
+    "modis_lakes",
+    "modis_15s",
+    "modis_30s",
+}
+"""The keywords in `LANDUSE_DATASETS` that select MODIS land use"""
+
 DEFAULT_GEOG_DATA_RES = "usgs_lakes+default"
 """The geography datasets a new domain uses unless its spec says otherwise"""
 
@@ -126,6 +137,11 @@ def geog_data_res_warnings(geog_data_res: str) -> list[str]:
             f"geog_data_res {geog_data_res!r} selects land use {keyword!r}, which isn't"
             f" {USGS_LAKES.name}. `create-domain from-geogrid` can't derive land and water"
             " from it, and will fail"
+            + (
+                ". It's MODIS, which MCIP can't process with WRF's urban canopy model"
+                if keyword in MODIS_DATASETS
+                else ""
+            )
         )
     if resolution > COARSEST_SUPPORTED_RESOLUTION:
         warnings.append(

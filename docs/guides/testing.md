@@ -103,7 +103,8 @@ This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
 first time (see [WRF integration tests](#wrf-integration-tests)). The geogrid
 tests download WPS's low-resolution geography data and USGS land use with
-lakes, about 170 MB, into `data/test-cache/geog` the first time.
+lakes, about 170 MB, into `data/test-cache/geog` the first time. Unpacked,
+they take about 2.4 GB.
 
 A single test:
 

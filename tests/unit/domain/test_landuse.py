@@ -100,21 +100,30 @@ def test_supported_land_use_has_no_warnings(geog_data_res):
     assert geog_data_res_warnings(geog_data_res) == []
 
 
+def test_warns_of_land_use_that_isnt_usgs_with_lakes():
+    warnings = geog_data_res_warnings("usgs_30s+default")
+
+    assert warnings == [
+        "geog_data_res 'usgs_30s+default' selects land use 'usgs_30s', which isn't USGS with"
+        " lakes. `create-domain from-geogrid` can't derive land and water from it, and will fail"
+    ]
+
+
 @pytest.mark.parametrize(
     ("geog_data_res", "dataset"),
     [
-        ("usgs_30s+default", "usgs_30s"),
         ("modis_30s_lake+default", "modis_30s_lake"),
         # `default` is MODIS with lakes
         ("default", "default"),
     ],
 )
-def test_warns_of_land_use_that_isnt_usgs_with_lakes(geog_data_res, dataset):
+def test_warns_that_modis_land_use_cant_be_processed(geog_data_res, dataset):
     warnings = geog_data_res_warnings(geog_data_res)
 
     assert warnings == [
         f"geog_data_res {geog_data_res!r} selects land use {dataset!r}, which isn't USGS with"
-        " lakes. `create-domain from-geogrid` can't derive land and water from it, and will fail"
+        " lakes. `create-domain from-geogrid` can't derive land and water from it, and will fail."
+        " It's MODIS, which MCIP can't process with WRF's urban canopy model"
     ]
 
 
@@ -123,7 +132,8 @@ def test_warns_of_land_use_coarser_than_30_seconds():
 
     assert warnings == [
         "geog_data_res 'lowres' selects land use 'lowres', which isn't USGS with lakes."
-        " `create-domain from-geogrid` can't derive land and water from it, and will fail",
+        " `create-domain from-geogrid` can't derive land and water from it, and will fail."
+        " It's MODIS, which MCIP can't process with WRF's urban canopy model",
         "geog_data_res 'lowres' selects land use 'lowres', at 300″, which is coarser than 30″."
         " Its land and water fractions will be smoothed, not true areas",
     ]

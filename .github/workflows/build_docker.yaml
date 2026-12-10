@@ -299,7 +299,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
-          key: geog-low-res-cbdbcc43554d-usgs-lakes-33373385404
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-333733854044
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
         run: |
@@ -319,7 +319,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
-          key: geog-low-res-cbdbcc43554d-usgs-lakes-33373385404
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-333733854044
       # pytest makes its folders readable only by the container's user
       - name: Make the test output readable
         if: ${{ always() }}
