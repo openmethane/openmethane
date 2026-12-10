@@ -29,13 +29,11 @@ import numpy as np
 import pyproj
 import xarray as xr
 
+from openmethane.domain.nesting import NTHIK, cmaq_offset, is_aligned
 from openmethane.domain.reader import DOMAIN_FORMAT_VERSION
 from openmethane.util.checksum import file_sha256
 from openmethane.util.system import get_timestamped_command, get_version
 from openmethane.wrf.geometry import DomainGeometry
-
-NTHIK = 1
-"""Boundary cells MCIP removes from each edge after `btrim`"""
 
 EARTH_RADIUS = 6370000.0
 """WRF's spherical Earth, in metres"""
@@ -223,22 +221,19 @@ def _parent_attributes(geometry: DomainGeometry, parent: ParentDomain | None, bt
         )
 
     ratio = geometry.parent_grid_ratio
-    # Only then does the nest's CMAQ grid start on a parent cell edge (#296).
-    if (btrim + NTHIK) % ratio:
+    if not is_aligned(btrim, ratio):
         raise DomainError(
             f"Domain {geometry.name}'s CMAQ grid doesn't line up with its parent's cells:"
             f" btrim + {NTHIK} ({btrim + NTHIK}) must be a multiple of the ratio ({ratio})"
         )
-    nest_cells_in = (btrim + NTHIK) // ratio
-    parent_cells_in = parent.btrim + NTHIK
     return {
         "parent_domain_name": parent.name,
         "parent_domain_version": parent.version,
         "wrf_parent_grid_ratio": ratio,
         "wrf_i_parent_start": geometry.i_parent_start,
         "wrf_j_parent_start": geometry.j_parent_start,
-        "parent_cmaq_col_offset": geometry.i_parent_start - 1 - parent_cells_in + nest_cells_in,
-        "parent_cmaq_row_offset": geometry.j_parent_start - 1 - parent_cells_in + nest_cells_in,
+        "parent_cmaq_col_offset": cmaq_offset(geometry.i_parent_start, parent.btrim, btrim, ratio),
+        "parent_cmaq_row_offset": cmaq_offset(geometry.j_parent_start, parent.btrim, btrim, ratio),
     }
 
 
