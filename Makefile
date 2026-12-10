@@ -21,8 +21,8 @@ build:  ## Build the docker container locally
 	docker build --platform=linux/amd64 -t openmethane .
 
 .PHONY: fetch-domains
-## Fetch the WRF geometry and Open Methane domain files
-fetch-domains: data/domains/aust10km/v1/geo_em.d01.nc data/domains/aust10km/v1/domain.aust10km.nc data/domains/au-test/v1/geo_em.d01.nc data/domains/au-test/v1/domain.au-test.nc
+## Fetch the published domain files and their geo_em files
+fetch-domains: data/domains/aust10km/v1/geo_em.aust10km.nc data/domains/aust10km/v1/domain.aust10km.nc data/domains/au-test/v1/geo_em.au-test.nc data/domains/au-test/v1/domain.au-test.nc
 
 .PHONY: test
 test:  ## Run the tests. The WRF test downloads 3.4 GB of FNL analyses into data/fnl the first time
@@ -52,17 +52,17 @@ docker-test: build ## Run the tests
 		openmethane \
 		make test
 
-data/domains/aust10km/v1/geo_em.d01.nc:
+data/domains/aust10km/v1/geo_em.aust10km.nc:
 	mkdir -p data/domains/aust10km/v1
-	curl -fL https://openmethane.s3.amazonaws.com/domains/aust10km/v1/geo_em.d01.nc \
-		-o data/domains/aust10km/v1/geo_em.d01.nc.part
-	mv data/domains/aust10km/v1/geo_em.d01.nc.part data/domains/aust10km/v1/geo_em.d01.nc
+	curl -fL https://openmethane.s3.amazonaws.com/domains/aust10km/v1/geo_em.aust10km.nc \
+		-o data/domains/aust10km/v1/geo_em.aust10km.nc.part
+	mv data/domains/aust10km/v1/geo_em.aust10km.nc.part data/domains/aust10km/v1/geo_em.aust10km.nc
 
-data/domains/au-test/v1/geo_em.d01.nc:
+data/domains/au-test/v1/geo_em.au-test.nc:
 	mkdir -p data/domains/au-test/v1
-	curl -fL https://openmethane.s3.amazonaws.com/domains/au-test/v1/geo_em.d01.nc \
-		-o data/domains/au-test/v1/geo_em.d01.nc.part
-	mv data/domains/au-test/v1/geo_em.d01.nc.part data/domains/au-test/v1/geo_em.d01.nc
+	curl -fL https://openmethane.s3.amazonaws.com/domains/au-test/v1/geo_em.au-test.nc \
+		-o data/domains/au-test/v1/geo_em.au-test.nc.part
+	mv data/domains/au-test/v1/geo_em.au-test.nc.part data/domains/au-test/v1/geo_em.au-test.nc
 
 data/domains/aust10km/v1/domain.aust10km.nc:
 	mkdir -p data/domains/aust10km/v1

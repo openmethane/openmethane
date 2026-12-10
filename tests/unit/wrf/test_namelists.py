@@ -2,6 +2,7 @@ import datetime
 
 import f90nml
 import pytest
+from tests.domain_files import AU_TEST, AUST10KM, USGS_LAND_CATEGORIES
 
 from openmethane.wrf.geometry import DomainGeometry, DomainSet
 from openmethane.wrf.namelists import (
@@ -55,28 +56,36 @@ def as_dict(namelist: f90nml.Namelist) -> dict:
 # the version production ran before #323, setting for setting. aust10km's
 # namelist.wps differed only in geog_data_res, which only geogrid reads.
 # A change to a fixture changes what WRF runs, so review it as a science change.
-@pytest.mark.parametrize("domain_name", ("au-test", "aust10km"))
-def test_namelist_input_is_unchanged(domain_name, file_regression):
-    domains = DomainSet.load([(domain_name, "v1")])
+@pytest.mark.parametrize("geometry", (AU_TEST, AUST10KM), ids=lambda geometry: geometry.name)
+def test_namelist_input_is_unchanged(geometry, file_regression):
+    domains = DomainSet.from_geometries([geometry])
 
-    namelist = build_wrf_namelist(domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4)
+    namelist = build_wrf_namelist(
+        domains,
+        WINDOW,
+        num_metgrid_levels=34,
+        num_metgrid_soil_levels=4,
+        num_land_cat=USGS_LAND_CATEGORIES,
+    )
 
-    file_regression.check(str(namelist), basename=f"{domain_name}_namelist", extension=".input")
+    file_regression.check(str(namelist), basename=f"{geometry.name}_namelist", extension=".input")
 
 
-@pytest.mark.parametrize("domain_name", ("au-test", "aust10km"))
-def test_namelist_wps_is_unchanged(domain_name, file_regression):
-    domains = DomainSet.load([(domain_name, "v1")])
+@pytest.mark.parametrize("geometry", (AU_TEST, AUST10KM), ids=lambda geometry: geometry.name)
+def test_namelist_wps_is_unchanged(geometry, file_regression):
+    domains = DomainSet.from_geometries([geometry])
 
     namelist = build_wps_namelist(domains, WINDOW)
 
-    file_regression.check(str(namelist), basename=f"{domain_name}_namelist", extension=".wps")
+    file_regression.check(str(namelist), basename=f"{geometry.name}_namelist", extension=".wps")
 
 
 def test_nests_get_their_own_geometry_and_boundaries():
     domains = DomainSet.from_geometries(INDEX_TEST)
 
-    namelist = build_wrf_namelist(domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4)
+    namelist = build_wrf_namelist(
+        domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4, num_land_cat=21
+    )
 
     settings = as_dict(namelist)
     assert settings["domains"]["max_dom"] == 3
@@ -92,10 +101,22 @@ def test_nests_get_their_own_geometry_and_boundaries():
     assert settings["bdy_control"]["nested"] == [False, True, True]
 
 
+def test_land_categories_are_set_once_for_every_domain():
+    domains = DomainSet.from_geometries(INDEX_TEST)
+
+    namelist = build_wrf_namelist(
+        domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4, num_land_cat=21
+    )
+
+    assert as_dict(namelist)["physics"]["num_land_cat"] == 21
+
+
 def test_every_per_domain_setting_has_a_value_for_each_domain():
     domains = DomainSet.from_geometries(INDEX_TEST)
 
-    namelist = build_wrf_namelist(domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4)
+    namelist = build_wrf_namelist(
+        domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4, num_land_cat=21
+    )
 
     settings = as_dict(namelist)
     short = {
@@ -128,7 +149,7 @@ def test_wps_lists_each_domain_and_takes_spacing_from_the_outer_one():
 
 
 def test_wps_groups_are_written_in_the_order_wps_reads_them():
-    domains = DomainSet.load([("au-test", "v1")])
+    domains = DomainSet.from_geometries([AU_TEST])
 
     namelist = build_wps_namelist(domains, WINDOW)
 
@@ -161,7 +182,9 @@ def test_wps_and_wrf_namelists_agree_on_the_geometry():
 
     wps = as_dict(build_wps_namelist(domains, WINDOW))
     wrf = as_dict(
-        build_wrf_namelist(domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4)
+        build_wrf_namelist(
+            domains, WINDOW, num_metgrid_levels=34, num_metgrid_soil_levels=4, num_land_cat=21
+        )
     )
 
     assert wps["share"]["max_dom"] == wrf["domains"]["max_dom"]
@@ -188,6 +211,7 @@ def test_an_unclassified_setting_in_the_model_configuration_is_an_error():
             WINDOW,
             num_metgrid_levels=34,
             num_metgrid_soil_levels=4,
+            num_land_cat=21,
             model_config=model_config,
         )
 
@@ -202,6 +226,7 @@ def test_a_per_domain_list_must_match_the_domains():
             WINDOW,
             num_metgrid_levels=34,
             num_metgrid_soil_levels=4,
+            num_land_cat=21,
             model_config=model_config,
         )
 
@@ -215,6 +240,7 @@ def test_the_model_configuration_passed_in_is_left_unchanged():
         WINDOW,
         num_metgrid_levels=34,
         num_metgrid_soil_levels=4,
+        num_land_cat=21,
         model_config=model_config,
     )
 
@@ -230,6 +256,7 @@ def test_a_per_domain_list_of_the_right_length_is_kept():
         WINDOW,
         num_metgrid_levels=34,
         num_metgrid_soil_levels=4,
+        num_land_cat=21,
         model_config=model_config,
     )
 

@@ -1,8 +1,9 @@
 """Build the WPS and WRF namelists for a run window.
 
 Both namelists are built from one `DomainSet`, so their geometry always agrees.
-Everything in `namelist.input` that is neither geometry nor time comes from the
-model configuration template, `model_config/namelist.input`.
+Everything in `namelist.input` that is neither geometry, time nor read from the
+input files comes from the model configuration template,
+`model_config/namelist.input`.
 """
 
 import copy
@@ -269,12 +270,13 @@ def _ordered(groups: dict) -> f90nml.Namelist:
     )
 
 
-def build_wrf_namelist(
+def build_wrf_namelist(  # noqa: PLR0913
     domains: DomainSet,
     window: RunWindow,
     *,
     num_metgrid_levels: int,
     num_metgrid_soil_levels: int,
+    num_land_cat: int,
     model_config: f90nml.Namelist | None = None,
 ) -> f90nml.Namelist:
     """
@@ -290,6 +292,9 @@ def build_wrf_namelist(
         Atmospheric and soil levels in the window's met_em files, which
         real.exe must be told. They depend on the analysis, so are read from
         met_em rather than configured.
+    num_land_cat
+        Land use categories in the domains' geo_em files, which real.exe must
+        be told. They depend on the land use dataset geogrid read.
     model_config
         The model configuration. Defaults to the template shipped with
         openmethane, from `read_model_config`.
@@ -334,6 +339,9 @@ def build_wrf_namelist(
             "parent_time_step_ratio": domains.per_domain("parent_grid_ratio"),
         }
     )
+
+    physics = namelist.setdefault("physics", f90nml.Namelist())
+    physics["num_land_cat"] = num_land_cat
 
     # The outer domain's boundaries come from wrfbdy; each nest's from its parent.
     bdy_control = namelist.setdefault("bdy_control", f90nml.Namelist())

@@ -37,7 +37,7 @@ MODULES = (
 # -B, or a checkout with no bytecode cache records the .pyc files it writes.
 CHECK_IMPORT = """
 import importlib, importlib.resources, json, os, sys
-import attrs, cyclopts, f90nml, netCDF4, numpy, requests, urllib3, yaml
+import attrs, cyclopts, f90nml, netCDF4, numpy, pyproj, requests, urllib3, xarray, yaml
 
 class RecordingEnviron(dict):
     reads = []

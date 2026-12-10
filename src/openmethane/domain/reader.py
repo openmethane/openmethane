@@ -20,6 +20,7 @@ The format is specified in `docs/reference/domain-format.md`.
 
 import logging
 import os
+import pathlib
 
 import pyproj
 import xarray as xr
@@ -93,6 +94,27 @@ def open_domain(path: str | os.PathLike) -> xr.Dataset:
         ds.close()
         raise
     return ds
+
+
+def domain_geo_em(path: str | os.PathLike) -> tuple[pathlib.Path, str]:
+    """
+    Where a domain's `geo_em` file is, beside the domain file, and its expected SHA-256.
+
+    Raises
+    ------
+    DomainFormatError
+        If the domain file names no `geo_em`, as in files older than format
+        version 1, or its format is newer than openmethane reads.
+    """
+    path = pathlib.Path(path)
+    with open_domain(path) as ds:
+        name = ds.attrs.get("geo_em_file")
+        sha256 = ds.attrs.get("geo_em_sha256")
+    if not name or not sha256:
+        raise DomainFormatError(
+            f"Domain {path} names no geo_em file: it predates domain format version 1"
+        )
+    return path.parent / str(name), str(sha256)
 
 
 def _crs_from_dataset(ds: xr.Dataset) -> pyproj.CRS:

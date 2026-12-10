@@ -4,6 +4,7 @@ import sys
 import textwrap
 
 import pytest
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.wrf.config import WrfConfig
 from openmethane.wrf.geometry import DomainSet
@@ -114,13 +115,14 @@ def stub_config(tmp_path, stub_install) -> WrfConfig:
     """
     A one-day au-test run of the stub install, with every download already done.
 
-    The FNL cache holds empty analyses and scratch holds an empty geo_em, so
-    nothing is fetched over the network.
+    The FNL cache holds empty analyses, so nothing is fetched over the network.
+    The domain file has a geo_em beside it holding only `NUM_LAND_CAT`.
     """
     config = WrfConfig(
         start_date=datetime.date(2022, 12, 7),
         end_date=datetime.date(2022, 12, 7),
-        domains=DomainSet.load([("au-test", "v1")]),
+        domains=DomainSet.from_geometries([AU_TEST]),
+        domain_files={"au-test": write_domain_file(tmp_path / "domain", AU_TEST)},
         output_path=tmp_path / "store" / "wrf" / "au-test",
         scratch_path=tmp_path / "chk" / "wrf" / "au-test",
         met_em_cache_path=tmp_path / "chk" / "wrf" / "au-test" / "metem",
@@ -133,6 +135,4 @@ def stub_config(tmp_path, stub_install) -> WrfConfig:
     for step in range(7):
         time = start + datetime.timedelta(hours=6 * step)
         (config.fnl_cache_path / time.strftime("gdas1.fnl0p25.%Y%m%d%H.f00.grib2")).touch()
-    config.scratch_path.mkdir(parents=True)
-    (config.scratch_path / "geo_em.d01.nc").touch()
     return config

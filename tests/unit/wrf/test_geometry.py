@@ -1,6 +1,8 @@
+import netCDF4
 import pytest
+from tests.domain_files import AU_TEST, AUST10KM, write_domain_file
 
-from openmethane.wrf.geometry import DomainGeometry, DomainSet, GeometryError, load_geometry
+from openmethane.wrf.geometry import DomainGeometry, DomainSet, GeometryError
 
 # The three domains of the WRF index test (#296, #325): a 40x40 outer domain at
 # 10 km and two sibling 31x31 nests at ratio 3.
@@ -61,32 +63,58 @@ def nest_of(parent: str, name: str, dx: float) -> DomainGeometry:
     )
 
 
-@pytest.mark.parametrize(
-    "name, e_we, e_sn, ref_x, geog_data_res",
-    (
-        ("aust10km", 467, 443, 233.5, "usgs_10m+default"),
-        ("au-test", 15, 15, -145.5, "usgs_30s+default"),
-    ),
-)
-def test_loads_the_geometry_of_the_domains_we_run(name, e_we, e_sn, ref_x, geog_data_res):
-    geometry = load_geometry(name, "v1")
+@pytest.mark.parametrize("geometry", (AU_TEST, AUST10KM), ids=lambda geometry: geometry.name)
+def test_reads_the_geometry_from_a_domain_file(tmp_path, geometry):
+    path = write_domain_file(tmp_path, geometry)
 
-    assert (geometry.name, geometry.version) == (name, "v1")
-    assert (geometry.e_we, geometry.e_sn, geometry.dx, geometry.dy) == (e_we, e_sn, 10000, 10000)
-    assert geometry.ref_x == ref_x
-    assert geometry.geog_data_res == geog_data_res
-    assert geometry.map_proj == "lambert"
-    assert not geometry.is_nest
+    read = DomainGeometry.from_domain_file(path)
+
+    assert read == geometry
 
 
-def test_an_unknown_domain_names_the_known_ones():
-    with pytest.raises(GeometryError, match=r"No WRF geometry for domain 'nowhere'.*aust10km v1"):
-        load_geometry("nowhere", "v1")
+def test_reads_a_nests_geometry_from_its_domain_file(tmp_path):
+    path = write_domain_file(tmp_path, TARGET)
+
+    read = DomainGeometry.from_domain_file(path)
+
+    assert read == TARGET
+    assert read.parent == "outer"
 
 
-def test_an_unknown_version_of_a_known_domain_is_an_error():
-    with pytest.raises(GeometryError, match="domain 'aust10km' version 'v2'"):
-        load_geometry("aust10km", "v2")
+def test_reads_attributes_as_python_values(tmp_path):
+    path = write_domain_file(tmp_path, AU_TEST)
+
+    read = DomainGeometry.from_domain_file(path)
+
+    assert type(read.e_we) is int
+    assert type(read.dx) is float
+
+
+def test_a_domain_file_in_an_older_format_has_no_geometry(tmp_path):
+    path = tmp_path / "domain.au-test.nc"
+    with netCDF4.Dataset(path, "w") as ds:
+        ds.setncatts({"domain_name": "au-test", "domain_version": "v1"})
+
+    with pytest.raises(GeometryError, match="no WRF geometry: it predates domain format version 1"):
+        DomainGeometry.from_domain_file(path)
+
+
+def test_a_domain_file_without_its_name_is_an_error(tmp_path):
+    path = write_domain_file(tmp_path, AU_TEST)
+    with netCDF4.Dataset(path, "a") as ds:
+        ds.delncattr("domain_name")
+
+    with pytest.raises(GeometryError, match="has no domain_name attribute"):
+        DomainGeometry.from_domain_file(path)
+
+
+def test_an_invalid_geometry_in_a_domain_file_is_an_error(tmp_path):
+    path = write_domain_file(tmp_path, AU_TEST)
+    with netCDF4.Dataset(path, "a") as ds:
+        ds.setncattr("wrf_map_proj", "conic")
+
+    with pytest.raises(GeometryError, match="map_proj"):
+        DomainGeometry.from_domain_file(path)
 
 
 def test_attributes_for_other_programs_are_ignored():
@@ -169,12 +197,12 @@ def test_a_set_needs_exactly_one_outer_domain():
     with pytest.raises(GeometryError, match="exactly one outer domain, got 0"):
         DomainSet.from_geometries([TARGET])
     with pytest.raises(GeometryError, match="exactly one outer domain, got 2"):
-        DomainSet.from_geometries([OUTER, load_geometry("au-test", "v1")])
+        DomainSet.from_geometries([OUTER, AU_TEST])
 
 
 def test_a_nest_needs_its_parent_in_the_set():
     with pytest.raises(GeometryError, match="target is nested in outer, which isn't in the run"):
-        DomainSet.from_geometries([load_geometry("au-test", "v1"), TARGET])
+        DomainSet.from_geometries([AU_TEST, TARGET])
 
 
 def test_domain_names_must_be_unique():
@@ -200,6 +228,6 @@ def test_grid_cells_are_one_less_than_the_staggered_size():
 
 def test_au_test_grid_cells_match_its_geo_em():
     # geo_em.d01.nc for au-test v1 is 14 x 14 cells
-    domains = DomainSet.load([("au-test", "v1")])
+    domains = DomainSet.from_geometries([AU_TEST])
 
     assert domains.grid_cells() == [(14, 14)]

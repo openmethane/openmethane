@@ -137,8 +137,8 @@ A few ideas recur throughout the configuration and documentation.
 and the map projection that grid sits on. Domains are versioned and identified
 by `DOMAIN_NAME` and `DOMAIN_VERSION` — for example `aust10km` `v1`, the whole
 Australian land mass in 10 km cells. Domains must be defined in a way that WRF
-and MCIP accept, so each has a WRF geometry in `src/openmethane/wrf/domains/`
-and a `geo_em.d01.nc` file made by WRF's geogrid. See
+and MCIP accept, so each domain file records its WRF geometry, and has beside
+it the `geo_em` file WRF's geogrid made. See
 [Creating a custom domain](guides/custom-domain.md).
 
 **Target.** Which environment the code is running in, set by the `TARGET`
