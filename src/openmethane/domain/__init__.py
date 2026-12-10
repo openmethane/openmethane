@@ -3,10 +3,12 @@
 The format is specified in `docs/reference/domain-format.md`.
 """
 
-from openmethane.domain.format import (
+from openmethane.domain.reader import (
     DOMAIN_FORMAT_VERSION,
     DomainFormatError,
     check_domain_format,
+    domain_bounding_box,
+    domain_crs,
     open_domain,
 )
 from openmethane.domain.writer import (
@@ -25,6 +27,8 @@ __all__ = [
     "ParentDomain",
     "check_domain_format",
     "create_domain",
+    "domain_bounding_box",
+    "domain_crs",
     "open_domain",
     "write_domain",
 ]

@@ -14,7 +14,7 @@ import requests
 import xarray as xr
 from attrs import frozen
 
-from openmethane.domain.format import open_domain
+from openmethane.domain.reader import open_domain
 from openmethane.util.logger import get_logger
 
 logger = get_logger(__name__)

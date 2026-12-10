@@ -17,7 +17,8 @@ from openmethane.domain import (
     open_domain,
     write_domain,
 )
-from openmethane.domain.writer import file_sha256
+from openmethane.domain.writer import encode_cell_index
+from openmethane.util.checksum import file_sha256
 from openmethane.wrf.geometry import DomainGeometry, load_geometry
 
 AU_TEST_BTRIM = 1
@@ -114,6 +115,7 @@ def test_records_the_format_trim_and_geo_em(geo_em_path, land_water):
     assert domain.attrs["geo_em_file"] == "geo_em.au-test.nc"
     assert domain.attrs["geo_em_sha256"] == file_sha256(geo_em_path)
     assert "domain_index" not in domain.attrs
+    assert "LANDMASK" not in domain
 
 
 def test_an_outer_domain_has_no_nesting_attributes(geo_em_path, land_water):
@@ -298,3 +300,26 @@ def test_a_written_domain_reads_back_in_the_current_format(
         np.testing.assert_array_equal(written["cell_name"], domain["cell_name"])
         np.testing.assert_array_equal(written["land_mask"], domain["land_mask"])
     assert "domain_format_version" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("index", "encoded"),
+    [
+        (0, "0"),
+        (9, "9"),
+        (10, "A"),
+        (31, "Z"),
+        (32, "10"),
+        (453, "E5"),
+        (1023, "ZZ"),
+        (1024, "100"),
+        (32**3 + 5, "1005"),
+    ],
+)
+def test_encodes_a_cell_index_in_base_32(index, encoded):
+    assert encode_cell_index(index) == encoded
+
+
+def test_refuses_a_negative_cell_index():
+    with pytest.raises(ValueError, match="can't be negative"):
+        encode_cell_index(-1)

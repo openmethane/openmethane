@@ -5,7 +5,6 @@ file that is present can be trusted and is never fetched again.
 """
 
 import concurrent.futures
-import hashlib
 import logging
 import os
 import pathlib
@@ -18,6 +17,8 @@ from collections.abc import Iterable
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
+
+from openmethane.util.checksum import file_sha256
 
 logger = logging.getLogger(__name__)
 
@@ -241,7 +242,7 @@ def fetch_archive(
     unpacking = dest.with_name(f"{dest.name}.{unique}.unpacking")
     try:
         download(url, archive, session=session or create_session())
-        actual = _sha256(archive)
+        actual = file_sha256(archive)
         if actual != sha256:
             raise DownloadFailed(f"{url} has SHA-256 {actual}, expected {sha256}")
 
@@ -257,14 +258,6 @@ def fetch_archive(
         shutil.rmtree(unpacking, ignore_errors=True)
 
     return dest
-
-
-def _sha256(path: pathlib.Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(CHUNK_BYTES), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _file_name(url: str) -> str:

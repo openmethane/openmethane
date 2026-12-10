@@ -20,7 +20,6 @@ The domain's grid is the CMAQ grid: the WRF mass grid in `geo_em` with
 is specified in `docs/reference/domain-format.md`.
 """
 
-import hashlib
 import math
 import pathlib
 import re
@@ -30,7 +29,8 @@ import numpy as np
 import pyproj
 import xarray as xr
 
-from openmethane.domain.format import DOMAIN_FORMAT_VERSION
+from openmethane.domain.reader import DOMAIN_FORMAT_VERSION
+from openmethane.util.checksum import file_sha256
 from openmethane.util.system import get_timestamped_command, get_version
 from openmethane.wrf.geometry import DomainGeometry
 
@@ -44,6 +44,7 @@ GRID_MAPPING = "lambert_conformal"
 """Name of the variable holding the CF grid mapping"""
 
 CELL_NAME_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+"""Crockford's base 32 digits, which leave out I, L, O and U so names can't be misread"""
 
 
 class DomainError(ValueError):
@@ -77,34 +78,21 @@ class LandWater:
     """The land use data the fractions came from"""
 
 
-def file_sha256(path: pathlib.Path) -> str:
-    """SHA-256 of a file's contents, as hex."""
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def encode_cell_index(value: int) -> str:
     """
-    Encode a grid index for a cell name, as openmethane-prior does.
+    Encode a grid index in base 32, using `CELL_NAME_ALPHABET`.
 
-    Published domains already carry names made this way, and results use them
-    to identify cells, so the encoding must stay as it is.
+    Results identify cells by name, so a cell's name must not change once
+    its domain is published.
     """
+    if value < 0:
+        raise ValueError(f"A grid index can't be negative, got {value}")
     base = len(CELL_NAME_ALPHABET)
-    remaining = value
-    output = ""
-    i = 1
-    while i == 1 or remaining > 0:
-        digit = remaining % (base**i)
-        if digit != 0:
-            remaining -= digit
-        remaining = remaining // (base**i)
-        i += 1
-        output = f"{CELL_NAME_ALPHABET[digit]}{output}"
-    return output
+    digits = CELL_NAME_ALPHABET[value % base]
+    while value >= base:
+        value //= base
+        digits = CELL_NAME_ALPHABET[value % base] + digits
+    return digits
 
 
 def cell_names(slug: str, n_x: int, n_y: int) -> np.ndarray:
@@ -452,16 +440,6 @@ def create_domain(  # noqa: PLR0913
                     " half the cell, so lakes are 0.",
                     "source": "WPS geogrid LANDMASK",
                     "grid_mapping": GRID_MAPPING,
-                },
-            ),
-            "LANDMASK": (
-                dims,
-                land_mask.astype(np.float32),
-                {
-                    "long_name": "land-water mask (1=land, 0=water)",
-                    "deprecated": "This variable is deprecated"
-                    " and will be removed in future versions",
-                    "superseded_by": "land_mask",
                 },
             ),
         },

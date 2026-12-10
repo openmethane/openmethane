@@ -24,7 +24,7 @@ import numpy as np
 import xarray as xr
 from scipy.spatial import cKDTree
 
-from openmethane.domain.format import open_domain
+from openmethane.domain.reader import open_domain
 from openmethane.util.cf import get_grid_mappings
 from openmethane.util.logger import get_logger
 from openmethane.util.system import get_timestamped_command, get_version

@@ -97,7 +97,6 @@ Every variable is on the grid, dimensions `(y, x)`, unless shown otherwise.
 | `inland_water_area_fraction` | float | The fraction that is lakes, reservoirs and other inland water. Part of `land_area_fraction`. CF `area_fraction`, with `area_type` `lake_and_inland_sea` |
 | `inland_water_area_type` | string, scalar | `lake_and_inland_sea`, the area type of `inland_water_area_fraction` |
 | `land_mask` | byte | WRF's `LANDMASK` from `geo_em`: 1 where land without inland water is more than half the cell, otherwise 0, so lakes are 0 |
-| `LANDMASK` | float | A copy of `land_mask`. Deprecated |
 | `inventory_mask` | | Optional. 1 for cells the national inventory covers. Only the inventory domain, aust10km, has it, added by openmethane-prior |
 
 Land without inland water, which keeps emissions off lakes and the sea, is
