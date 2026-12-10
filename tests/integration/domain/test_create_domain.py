@@ -1,7 +1,8 @@
 """Create an outer domain and a nest with the real geogrid, and check the result.
 
 Needs WPS, so it only runs in the openmethane image. The first run downloads
-WPS's low-resolution geography data, about 150 MB, so it is also `network`
+WPS's low-resolution geography data and USGS land use with lakes, about
+170 MB, so it is also `network`
 (added in tests/conftest.py for `geog_cache`). The checks are of our glue: that
 geogrid accepts the namelist, that each domain is the one the spec asked for,
 and that the land and water fractions agree with geogrid's own land mask. They
@@ -17,13 +18,13 @@ import xarray as xr
 import yaml
 
 from openmethane.domain.create import from_geogrid, link_needed_geography, prepare, run_geogrid
-from openmethane.domain.geography import LOW_RES, fetch_geography
+from openmethane.domain.geography import LOW_RES, USGS_LAKES, fetch_geography
 from openmethane.util.download import DownloadFailed
 
 pytestmark = pytest.mark.wrf
 
-# A coastal outer domain around Sydney, and a nest at ratio 3. `lowres` is
-# MODIS with lakes at 5 arc minutes, the land use in WPS's low-resolution data.
+# A coastal outer domain around Sydney, and a nest at ratio 3, with USGS land
+# use with lakes and WPS's low-resolution data for every other field.
 SPEC = {
     "domains": [
         {
@@ -42,7 +43,7 @@ SPEC = {
             "e_we": 40,
             "e_sn": 40,
             "btrim": 1,
-            "geog_data_res": "lowres",
+            "geog_data_res": "usgs_lakes+lowres",
         },
         {
             "name": "sydney3km",
@@ -53,7 +54,7 @@ SPEC = {
             "j_parent_start": 12,
             "e_we": 31,
             "e_sn": 31,
-            "geog_data_res": "lowres",
+            "geog_data_res": "usgs_lakes+lowres",
         },
     ]
 }
@@ -62,14 +63,14 @@ SPEC = {
 @pytest.fixture(scope="session")
 def geog_cache(pytestconfig) -> pathlib.Path:
     """
-    The geography cache, holding WPS's low-resolution data, which is
-    downloaded into the test cache on first use.
+    The geography cache, holding WPS's low-resolution data and USGS land use
+    with lakes, which are downloaded into the test cache on first use.
     """
     cache = pytestconfig.getoption("test_cache") / "geog"
     try:
-        fetch_geography([LOW_RES], cache)
+        fetch_geography([LOW_RES, USGS_LAKES], cache)
     except DownloadFailed as error:
-        pytest.fail(f"Couldn't fetch WPS's low-resolution geography data: {error}")
+        pytest.fail(f"Couldn't fetch the geography data: {error}")
     return cache
 
 

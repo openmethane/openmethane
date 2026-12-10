@@ -61,7 +61,7 @@ HIGH_RES = GeographyArchive(
     size=2772782816,
     root="WPS_GEOG",
 )
-"""WPS's mandatory data at high resolution, including `modis_30s_lake`. About 30 GB unpacked"""
+"""WPS's mandatory data at high resolution. About 30 GB unpacked"""
 
 LOW_RES = GeographyArchive(
     name="low-res",
@@ -72,16 +72,16 @@ LOW_RES = GeographyArchive(
 )
 """WPS's mandatory data at low resolution, which `geog_data_res = lowres` reads"""
 
-MODIS_15S_LAKE = GeographyArchive(
-    name="modis-15s-lake",
-    file="modis_landuse_20class_15s_with_lakes.tar.gz",
-    sha256="03e5173f9d8343e5d363fe59667ada5e531c8b2c0fa9f178c0ccb406b1959d37",
-    size=83851162,
+USGS_LAKES = GeographyArchive(
+    name="usgs-lakes",
+    file="landuse_30s_with_lakes.tar.bz2",
+    sha256="33373385404410ef92d9ce0cf4e32e3a2cac540af86686de9d2455ca6b9e39e5",
+    size=21037100,
     root="",
 )
-"""MODIS land use with lakes at 15″, which `modis_15s_lake` reads"""
+"""USGS land use with lakes at 30″, which `usgs_lakes` reads"""
 
-ARCHIVES = (HIGH_RES, LOW_RES, MODIS_15S_LAKE)
+ARCHIVES = (HIGH_RES, LOW_RES, USGS_LAKES)
 
 
 def needed_archives(geog_data_res: Iterable[str]) -> list[GeographyArchive]:
@@ -89,15 +89,15 @@ def needed_archives(geog_data_res: Iterable[str]) -> list[GeographyArchive]:
     The archives holding the data each domain's `geog_data_res` selects.
 
     A domain using `lowres` reads the low-resolution package, and any other
-    reads the high-resolution one. Datasets outside these archives, such as
-    USGS land use, aren't fetched.
+    reads the high-resolution one. `usgs_lakes` is in neither, and is fetched
+    on its own. Other datasets outside these packages aren't fetched.
     """
     needed = set()
     for value in geog_data_res:
         keywords = value.split("+")
         needed.add(LOW_RES if "lowres" in keywords else HIGH_RES)
-        if "modis_15s_lake" in keywords:
-            needed.add(MODIS_15S_LAKE)
+        if "usgs_lakes" in keywords:
+            needed.add(USGS_LAKES)
     return [archive for archive in ARCHIVES if archive in needed]
 
 

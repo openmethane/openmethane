@@ -77,8 +77,8 @@ When adding a test:
 - Put a test that contacts a third-party service in
   `tests/integration/downloads/`, so an outage fails only those. Apart from
   the WRF test, which downloads FNL analyses its cache doesn't hold, and the
-  geogrid tests, which download WPS's low-resolution geography data, other
-  tests read only bundles.
+  geogrid tests, which download WPS's low-resolution geography data and USGS
+  land use with lakes, other tests read only bundles.
 - Mark the test with what it needs or costs (see [Markers](#markers)).
 
 ## Running the tests
@@ -102,8 +102,8 @@ pytest -r a -v
 This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
 first time (see [WRF integration tests](#wrf-integration-tests)). The geogrid
-tests download WPS's low-resolution geography data, about 150 MB, into
-`data/test-cache/geog` the first time.
+tests download WPS's low-resolution geography data and USGS land use with
+lakes, about 170 MB, into `data/test-cache/geog` the first time.
 
 A single test:
 

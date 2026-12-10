@@ -48,31 +48,34 @@ class LandUseScheme:
     """The inland water category, 1-based as in `ISLAKE`"""
 
 
-MODIS_LAKES = LandUseScheme(
-    name="MODIS with lakes",
-    mminlu="MODIFIED_IGBP_MODIS_NOAH",
-    num_land_cat=21,
-    water=17,
-    lake=21,
+USGS_LAKES = LandUseScheme(
+    name="USGS with lakes",
+    mminlu="USGS",
+    num_land_cat=28,
+    water=16,
+    lake=28,
 )
 
-# MMINLU alone doesn't tell a scheme with lakes from one without: MODIS has 20
-# or 21 categories, USGS 24 or 28.
-SCHEMES = (MODIS_LAKES,)
+# MODIS isn't supported because MCIP can't process it: its urban canopy blend
+# for `XXXC_URB` stops on any land use but USGS (openmethane/openmethane#394).
+# MMINLU alone doesn't tell a scheme with lakes from one without: USGS has 24
+# or 28 categories.
+SCHEMES = (USGS_LAKES,)
 """The schemes land and water can be derived from"""
 
 LANDUSE_DATASETS = {
     # keyword: (scheme, resolution in arc seconds), as GEOGRID.TBL in WPS 4.5
-    # resolves LANDUSEF. `default` is modis_30s_lake.
-    "default": (MODIS_LAKES, 30),
-    "modis_15s_lake": (MODIS_LAKES, 15),
-    "modis_30s_lake": (MODIS_LAKES, 30),
-    "modis_lakes": (MODIS_LAKES, 30),
-    "lowres": (MODIS_LAKES, 300),
+    # resolves LANDUSEF. `default` is modis_30s_lake, and `lowres` MODIS at 5
+    # arc minutes with lakes.
+    "usgs_lakes": (USGS_LAKES, 30),
+    "default": (None, 30),
+    "lowres": (None, 300),
+    "modis_15s_lake": (None, 15),
+    "modis_30s_lake": (None, 30),
+    "modis_lakes": (None, 30),
     "modis_15s": (None, 15),
     "modis_30s": (None, 30),
     "usgs_30s": (None, 30),
-    "usgs_lakes": (None, 30),
     "usgs_2m": (None, 120),
     "usgs_5m": (None, 300),
     "usgs_10m": (None, 600),
@@ -85,7 +88,7 @@ LANDUSE_DATASETS = {
 }
 """The land use dataset each `geog_data_res` keyword selects"""
 
-DEFAULT_GEOG_DATA_RES = "modis_30s_lake+default"
+DEFAULT_GEOG_DATA_RES = "usgs_lakes+default"
 """The geography datasets a new domain uses unless its spec says otherwise"""
 
 COARSEST_SUPPORTED_RESOLUTION = 30
@@ -113,7 +116,7 @@ def geog_data_res_warnings(geog_data_res: str) -> list[str]:
     Why the land use `geog_data_res` selects isn't supported, if it isn't.
 
     Unsupported land use isn't refused, since geogrid can still run, but land
-    and water can only be derived from MODIS with lakes.
+    and water can only be derived from USGS with lakes.
     """
     keyword = landuse_dataset(geog_data_res)
     scheme, resolution = LANDUSE_DATASETS[keyword]
@@ -121,7 +124,7 @@ def geog_data_res_warnings(geog_data_res: str) -> list[str]:
     if scheme is None:
         warnings.append(
             f"geog_data_res {geog_data_res!r} selects land use {keyword!r}, which isn't"
-            f" {MODIS_LAKES.name}. `create-domain from-geogrid` can't derive land and water"
+            f" {USGS_LAKES.name}. `create-domain from-geogrid` can't derive land and water"
             " from it, and will fail"
         )
     if resolution > COARSEST_SUPPORTED_RESOLUTION:

@@ -28,7 +28,7 @@ def outer(**overrides) -> dict:
         "e_we": 467,
         "e_sn": 443,
         "btrim": 5,
-        "geog_data_res": "modis_30s_lake+default",
+        "geog_data_res": "usgs_lakes+default",
     } | overrides
 
 
@@ -55,7 +55,7 @@ def test_reads_an_outer_domain():
     assert domain.geometry.name == "aust10km"
     assert domain.geometry.ref_x == 233.5
     assert domain.geometry.dx == 10000
-    assert domain.geometry.geog_data_res == "modis_30s_lake+default"
+    assert domain.geometry.geog_data_res == "usgs_lakes+default"
     assert domain.btrim == 5
     assert domain.slug == "10"
     assert domain.id == "d01"
@@ -115,7 +115,7 @@ def test_the_slug_defaults_to_the_name():
     assert next(iter(spec)).slug == "aust10km"
 
 
-def test_land_use_defaults_to_modis_with_lakes():
+def test_land_use_defaults_to_usgs_with_lakes():
     entry = outer()
     del entry["geog_data_res"]
 

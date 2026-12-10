@@ -42,7 +42,7 @@ AU_TEST = {
     "e_we": 15,
     "e_sn": 15,
     "btrim": 1,
-    "geog_data_res": "modis_30s_lake+default",
+    "geog_data_res": "usgs_lakes+default",
 }
 
 # Writes one geo_em per domain in namelist.wps, or none with STUB_GEOGRID_NONE
@@ -92,27 +92,22 @@ def usgs_geo_em_path(openmethane_data):
 
 
 @pytest.fixture
-def modis_geo_em(prepared, usgs_geo_em_path):
+def usgs_lakes_geo_em(prepared, usgs_geo_em_path):
     """
-    au-test's geo_em in the working folder, its land use relabelled as MODIS
-    with lakes: USGS water as MODIS water, a lake in one cell, and the rest
-    grassland.
+    au-test's geo_em in the working folder, its land use extended to USGS with
+    lakes: the 24 USGS categories as published, and one cell's land made lake.
     """
     with xr.open_dataset(usgs_geo_em_path) as usgs:
         geo_em = usgs.load()
-    water = geo_em["LANDUSEF"].isel(land_cat=15)
-    landusef = np.zeros((1, 21, *water.shape[1:]), dtype=np.float32)
-    landusef[:, 16] = water
-    landusef[:, 9] = 1 - water
-    landusef[0, 20, 7, 7], landusef[0, 9, 7, 7] = landusef[0, 9, 7, 7], 0
+    published = geo_em["LANDUSEF"].to_numpy()
+    landusef = np.zeros((1, 28, *published.shape[2:]), dtype=np.float32)
+    landusef[:, :24] = published
+    water = landusef[0, 15, 7, 7]
+    landusef[0, :, 7, 7] = 0
+    landusef[0, 15, 7, 7], landusef[0, 27, 7, 7] = water, 1 - water
     geo_em = geo_em.drop_vars("LANDUSEF")
     geo_em["LANDUSEF"] = (("Time", "land_cat", "south_north", "west_east"), landusef)
-    geo_em.attrs |= {
-        "MMINLU": "MODIFIED_IGBP_MODIS_NOAH",
-        "NUM_LAND_CAT": np.int32(21),
-        "ISWATER": np.int32(17),
-        "ISLAKE": np.int32(21),
-    }
+    geo_em.attrs |= {"NUM_LAND_CAT": np.int32(28), "ISLAKE": np.int32(28)}
     path = prepared / "geo_em.d01.nc"
     geo_em.to_netcdf(path)
     return path
@@ -146,18 +141,20 @@ def test_prepare_writes_the_geogrid_namelist_and_the_spec(spec_path, work_dir):
     assert namelist["share"]["max_dom"] == 1
     assert namelist["geogrid"]["e_we"] == 15
     assert namelist["geogrid"]["ref_x"] == -145.5
-    assert namelist["geogrid"]["geog_data_res"] == "modis_30s_lake+default"
+    assert namelist["geogrid"]["geog_data_res"] == "usgs_lakes+default"
     assert "geog_data_path" not in namelist["geogrid"]
     assert (work_dir / SPEC_FILE).read_text() == spec_path.read_text()
 
 
 def test_prepare_warns_of_unsupported_land_use(tmp_path, work_dir, caplog):
-    spec_path = tmp_path / "lowres.yaml"
-    spec_path.write_text(yaml.safe_dump({"domains": [AU_TEST | {"geog_data_res": "lowres"}]}))
+    spec_path = tmp_path / "modis.yaml"
+    spec_path.write_text(
+        yaml.safe_dump({"domains": [AU_TEST | {"geog_data_res": "modis_30s_lake+default"}]})
+    )
 
     prepare(spec_path, work_dir)
 
-    assert [record.levelname for record in caplog.records if "lowres" in record.message] == [
+    assert [record.levelname for record in caplog.records if "modis" in record.message] == [
         "WARNING"
     ]
 
@@ -245,7 +242,7 @@ def test_geogrid_failing_raises(spec_path, work_dir, tmp_path, geog_data_path):
         run_geogrid(work_dir, geog_data_path, wps_dir)
 
 
-def test_from_geogrid_writes_each_domain_as_published(prepared, modis_geo_em, tmp_path):
+def test_from_geogrid_writes_each_domain_as_published(prepared, usgs_lakes_geo_em, tmp_path):
     output_dir = tmp_path / "domains"
 
     written = from_geogrid(prepared, output_dir)
@@ -264,18 +261,18 @@ def test_from_geogrid_writes_each_domain_as_published(prepared, modis_geo_em, tm
         assert domain["cell_name"].shape == (10, 10)
 
 
-def test_from_geogrid_derives_land_and_water_from_land_use(prepared, modis_geo_em, tmp_path):
+def test_from_geogrid_derives_land_and_water_from_land_use(prepared, usgs_lakes_geo_em, tmp_path):
     output_dir = tmp_path / "domains"
 
     [path] = from_geogrid(prepared, output_dir)
 
-    with xr.open_dataset(modis_geo_em) as geo_em, xr.open_dataset(path) as domain:
+    with xr.open_dataset(usgs_lakes_geo_em) as geo_em, xr.open_dataset(path) as domain:
         # Trimmed by btrim + 1 on each side
         landusef = geo_em["LANDUSEF"].isel(Time=0, south_north=slice(2, -2), west_east=slice(2, -2))
-        np.testing.assert_allclose(domain["land_area_fraction"], 1 - landusef.isel(land_cat=16))
-        np.testing.assert_allclose(domain["inland_water_area_fraction"], landusef.isel(land_cat=20))
-        assert domain["inland_water_area_fraction"].max() == 1
-        assert "modis_30s_lake+default" in domain["land_area_fraction"].attrs["source"]
+        np.testing.assert_allclose(domain["land_area_fraction"], 1 - landusef.isel(land_cat=15))
+        np.testing.assert_allclose(domain["inland_water_area_fraction"], landusef.isel(land_cat=27))
+        assert domain["inland_water_area_fraction"].max() > 0
+        assert "usgs_lakes+default" in domain["land_area_fraction"].attrs["source"]
 
 
 def test_from_geogrid_writes_nothing_for_unsupported_land_use(prepared, usgs_geo_em_path, tmp_path):
@@ -288,7 +285,7 @@ def test_from_geogrid_writes_nothing_for_unsupported_land_use(prepared, usgs_geo
     assert not output_dir.exists()
 
 
-def test_from_geogrid_never_replaces_a_domain(prepared, modis_geo_em, tmp_path):
+def test_from_geogrid_never_replaces_a_domain(prepared, usgs_lakes_geo_em, tmp_path):
     output_dir = tmp_path / "domains"
     (output_dir / "au-test" / "v1").mkdir(parents=True)
     (output_dir / "au-test" / "v1" / "domain.au-test.nc").write_text("published")
@@ -349,11 +346,12 @@ def test_the_command_fetches_and_links_the_geography_the_spec_needs(
     code = cli.main(["geogrid", str(work_dir), "--geog-cache", str(cache)])
 
     assert code == 0
-    # au-test's spec uses modis_30s_lake, from the high-resolution package
-    assert [path for _, _, path in stub_fetch] == [cache / "high-res"]
+    # au-test's spec uses usgs_lakes, an archive of its own, with the
+    # high-resolution package for every other field
+    assert [path for _, _, path in stub_fetch] == [cache / "high-res", cache / "usgs-lakes"]
     namelist = f90nml.read(work_dir / "namelist.wps")
     assert namelist["geogrid"]["geog_data_path"] == f"{work_dir.resolve() / 'geog'}/"
-    assert (work_dir / "geog" / "modis_landuse_20class_30s_with_lakes").is_dir()
+    assert (work_dir / "geog" / "landuse_30s_with_lakes").is_dir()
     assert (work_dir / "geo_em.d01.nc").is_file()
 
 

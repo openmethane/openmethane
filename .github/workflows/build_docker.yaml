@@ -292,13 +292,14 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/fnl
           key: wrf-fnl-au-test-2022-12-07
-      # The key names LOW_RES's hash in src/openmethane/domain/geography.py
+      # The key names LOW_RES's and USGS_LAKES's hashes in
+      # src/openmethane/domain/geography.py
       - name: Restore cached geography data
         id: geog-cache
         uses: actions/cache/restore@v6
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
-          key: geog-low-res-cbdbcc43554d
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-33373385404
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
         run: |
@@ -318,7 +319,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
-          key: geog-low-res-cbdbcc43554d
+          key: geog-low-res-cbdbcc43554d-usgs-lakes-33373385404
       # pytest makes its folders readable only by the container's user
       - name: Make the test output readable
         if: ${{ always() }}

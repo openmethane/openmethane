@@ -57,7 +57,7 @@ set to the outer domain's centre (`MOAD_CEN_LAT` in `geo_em`) plus a
 | `wrf_dx`, `wrf_dy` | float | Grid spacing, metres |
 | `btrim` | integer | MCIP's `BTRIM` for the domain |
 | `nthik` | integer | MCIP's boundary cells, 1 |
-| `wrf_geog_data_res` | string | The geography datasets geogrid used, such as `modis_30s_lake+default` |
+| `wrf_geog_data_res` | string | The geography datasets geogrid used, such as `usgs_lakes+default` |
 | `wps_version` | string | The WPS version that made `geo_em` |
 | `geo_em_file` | string | The `geo_em` file's published name, `geo_em.<name>.nc` |
 | `geo_em_sha256` | string | SHA-256 of the `geo_em` file |

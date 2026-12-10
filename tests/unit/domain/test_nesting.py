@@ -20,7 +20,7 @@ PROJECTION = {
     "truelat1": -15.0,
     "truelat2": -40.0,
     "stand_lon": 133.302,
-    "geog_data_res": "modis_30s_lake+default",
+    "geog_data_res": "usgs_lakes+default",
 }
 # A 100 x 100 cell outer domain trimmed by 5, so its CMAQ grid is 88 x 88
 OUTER = DomainGeometry(name="outer", e_we=101, e_sn=101, dx=9000, dy=9000, **PROJECTION)

@@ -3,13 +3,13 @@ import pathlib
 import pytest
 
 from openmethane.domain import geography
-from openmethane.domain.geography import HIGH_RES, LOW_RES, MODIS_15S_LAKE
+from openmethane.domain.geography import HIGH_RES, LOW_RES, USGS_LAKES
 
 # The dataset folders each stub archive unpacks to
 DATASETS = {
     HIGH_RES.name: ["albedo_modis", "modis_landuse_20class_30s_with_lakes", "topo_gmted2010_30s"],
     LOW_RES.name: ["albedo_modis", "modis_landuse_20class_5m_with_lakes"],
-    MODIS_15S_LAKE.name: ["modis_landuse_20class_15s_with_lakes"],
+    USGS_LAKES.name: ["landuse_30s_with_lakes"],
 }
 
 

@@ -3,8 +3,8 @@ Check UCAR still serves the geography data archives `create-domain` fetches
 
 The high-resolution archive is 2.8 GB, so the test asks only for each
 archive's headers. A changed archive shows as a different size here; the
-geogrid test downloads the low-resolution one, but only when its cache is
-empty.
+geogrid test downloads the low-resolution one and USGS land use with lakes,
+but only when its cache is empty.
 """
 
 import pytest

@@ -3,7 +3,7 @@ import pytest
 from openmethane.domain.geography import (
     HIGH_RES,
     LOW_RES,
-    MODIS_15S_LAKE,
+    USGS_LAKES,
     fetch_geography,
     link_geography,
     needed_archives,
@@ -13,12 +13,11 @@ from openmethane.domain.geography import (
 @pytest.mark.parametrize(
     ("geog_data_res", "archives"),
     [
-        (["modis_30s_lake+default"], [HIGH_RES]),
+        (["usgs_lakes+default"], [HIGH_RES, USGS_LAKES]),
         (["default"], [HIGH_RES]),
         (["lowres"], [LOW_RES]),
-        (["lowres", "lowres"], [LOW_RES]),
-        (["modis_30s_lake+default", "modis_15s_lake+default"], [HIGH_RES, MODIS_15S_LAKE]),
-        (["lowres", "modis_30s_lake+default"], [HIGH_RES, LOW_RES]),
+        (["usgs_lakes+lowres", "usgs_lakes+lowres"], [LOW_RES, USGS_LAKES]),
+        (["lowres", "usgs_lakes+default"], [HIGH_RES, LOW_RES, USGS_LAKES]),
     ],
 )
 def test_fetches_the_archives_the_spec_selects(geog_data_res, archives):
@@ -28,12 +27,12 @@ def test_fetches_the_archives_the_spec_selects(geog_data_res, archives):
 def test_fetches_each_archive_into_its_own_folder(stub_fetch, tmp_path):
     cache = tmp_path / "geog"
 
-    roots = fetch_geography([HIGH_RES, MODIS_15S_LAKE], cache)
+    roots = fetch_geography([HIGH_RES, USGS_LAKES], cache)
 
-    assert roots == [cache / "high-res" / "WPS_GEOG", cache / "modis-15s-lake"]
+    assert roots == [cache / "high-res" / "WPS_GEOG", cache / "usgs-lakes"]
     assert stub_fetch == [
         (HIGH_RES.url, HIGH_RES.sha256, cache / "high-res"),
-        (MODIS_15S_LAKE.url, MODIS_15S_LAKE.sha256, cache / "modis-15s-lake"),
+        (USGS_LAKES.url, USGS_LAKES.sha256, cache / "usgs-lakes"),
     ]
 
 

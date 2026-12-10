@@ -24,10 +24,10 @@ domains:
     e_we: 467
     e_sn: 443
     btrim: 5
-    geog_data_res: modis_30s_lake+default
+    geog_data_res: usgs_lakes+default
 ```
 
-That is aust10km's grid, with MODIS land use. A nest of it, for example:
+That is aust10km's grid, with USGS land use with lakes. A nest of it, for example:
 
 ```yaml
   - name: nsw2km
@@ -53,7 +53,7 @@ spec's order among siblings.
 | `version` | string | The domain's version, such as `v1` |
 | `slug` | string, optional | A short name used in each cell's name, `<slug>.<x>.<y>`. Defaults to `name` |
 | `e_we`, `e_sn` | integer | WPS's grid size: one more than the number of WRF cells west to east and south to north |
-| `geog_data_res` | string, optional | WPS's `geog_data_res`: the geography datasets geogrid reads. Defaults to `modis_30s_lake+default` |
+| `geog_data_res` | string, optional | WPS's `geog_data_res`: the geography datasets geogrid reads. Defaults to `usgs_lakes+default` |
 
 `name`, `version` and `slug` start with a letter or digit, and hold only
 letters, digits, `-` and `_`. Names and slugs are unique within a spec. Quote a
@@ -97,6 +97,8 @@ nothing if there are any. As well as the fields above, it checks that:
 - nests of the same parent don't overlap.
 
 It warns, but carries on, when `geog_data_res` selects land use that isn't
-MODIS with lakes, or is coarser than 30″, such as `lowres`. Land and water
-can only be derived from MODIS with lakes, so `create-domain from-geogrid`
-stops on other land use.
+USGS with lakes (`usgs_lakes`), or is coarser than 30″. Land and water can
+only be derived from USGS with lakes, so `create-domain from-geogrid` stops on
+other land use. See
+[Land use and resolution](../guides/custom-domain.md#land-use-and-resolution)
+for why MODIS isn't supported.

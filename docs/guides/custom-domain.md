@@ -69,9 +69,9 @@ uses its `geogrid.exe` and `geogrid/GEOGRID.TBL`.
 
 | Archive | Downloaded for | Size |
 | --- | --- | --- |
-| WPS's mandatory high-resolution data | Every domain not using `lowres`. Holds `modis_30s_lake` | 2.8 GB, about 30 GB unpacked |
+| WPS's mandatory high-resolution data | Every domain not using `lowres` | 2.8 GB, about 30 GB unpacked |
 | WPS's mandatory low-resolution data | `lowres` | 150 MB |
-| MODIS land use with lakes at 15″ | `modis_15s_lake` | 84 MB |
+| USGS land use with lakes at 30″ | `usgs_lakes` | 21 MB |
 
 The archive and its unpacked data are on disk together while it unpacks. To
 use data you already have, such as a
@@ -82,14 +82,22 @@ downloaded into it.
 ### Land use and resolution
 
 Each domain records how much of each cell is land and how much is inland
-water, derived from geogrid's land use. They can only be derived from MODIS
-land use with lakes, so `geog_data_res` defaults to `modis_30s_lake+default`.
-`prepare` warns when a spec selects other land use, and `from-geogrid` stops on
-it.
+water, derived from geogrid's land use. They can only be derived from USGS
+land use with lakes, `usgs_lakes`, so `geog_data_res` defaults to
+`usgs_lakes+default`. `prepare` warns when a spec selects other land use, and
+`from-geogrid` stops on it.
 
-`modis_30s_lake` is about 900 m. For a nest of 1 km cells or finer, use
-`modis_15s_lake`, about 450 m. `prepare` also warns for land use coarser than 30″, such as `lowres`,
-whose fractions are smoothed rather than true areas.
+`usgs_lakes` is about 900 m. `prepare` also warns for land use coarser than
+30″, whose fractions are smoothed rather than true areas.
+
+> [!WARNING]
+> Don't use MODIS land use, though it's WPS's default: `default` and `lowres`
+> on their own select it. MCIP can't process MODIS when WRF runs its urban
+> canopy model, as Open Methane's WRF runs do. It blends WRF's urban
+> Monin-Obukhov length into its own only for USGS land use, and stops on any
+> other ([#394](https://github.com/openmethane/openmethane/issues/394)). The
+> latest MCIP from the US EPA
+> [does the same](https://github.com/USEPA/CMAQ/blob/13c473c8e834ca6ee5fcff468e16b015362e83be/PREP/mcip/src/rdwrfem.f90#L1424-L1451).
 
 ## Domain area and settings
 
@@ -163,7 +171,7 @@ no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
 > ([#327](https://github.com/openmethane/openmethane/issues/327)), and can't
 > run nests. It also reads `num_land_cat` from its model configuration, which
 > is set for the published domains' 24 USGS land use categories, so real.exe
-> stops on a domain created with MODIS land use, which has 21.
+> stops on a domain created with USGS land use with lakes, which has 28.
 
 Once the domain file exists, point a run at it:
 
