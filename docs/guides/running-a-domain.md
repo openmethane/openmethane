@@ -58,9 +58,7 @@ to a change in emissions.
 
 ## 1. Choose or create a domain
 
-Existing domains, whose WRF geometry is in
-[`src/openmethane/wrf/domains`](../../src/openmethane/wrf/domains) and whose
-files are in the public data store:
+Existing domains, whose files are in the public data store:
 
 | Domain     | Coverage | Notes |
 |------------| --- | --- |
@@ -83,8 +81,8 @@ it. There is no separate bounding box to keep in step with the domain, and
 nothing to configure per domain beyond `DOMAIN_FILE` itself.
 
 The end-to-end scripts set `DOMAIN_FILE` for you, downloading
-`domain.${DOMAIN_NAME}.nc` from the public data store into the run directory. A
-custom domain has to be placed there yourself — see
+`domain.${DOMAIN_NAME}.nc` and `geo_em.${DOMAIN_NAME}.nc` from the public data
+store into the run directory. A custom domain has to be placed there yourself — see
 [Creating a custom domain](custom-domain.md#using-your-domain).
 
 Granules are downloaded whole, since the mirror offers no server-side

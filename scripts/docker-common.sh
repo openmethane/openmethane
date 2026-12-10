@@ -67,25 +67,28 @@ require_env() {
   fi
 }
 
-# Download the domain file for the configured domain, unless already present
+# Download the configured domain's file and its geo_em file, which the WRF step
+# reads from beside it, unless already present
 #
 #   fetch_domain_file "$DATA_PATH"
 fetch_domain_file() {
   local data_path="$1"
+  local url_root="https://openmethane.s3.amazonaws.com/domains/$DOMAIN_NAME/$DOMAIN_VERSION"
+  local name path
 
-  local path="$data_path/domain.$DOMAIN_NAME.nc"
-  local url="https://openmethane.s3.amazonaws.com/domains/$DOMAIN_NAME/$DOMAIN_VERSION/domain.$DOMAIN_NAME.nc"
-
-  if [[ ! -f "$path" ]]; then
-    # Downloaded beside the final path, so a failed download leaves nothing
-    # that a later run would take for the domain file
-    if ! curl -sSf -o "$path.part" "$url"; then
-      rm -f "$path.part"
-      echo "Error: couldn't download the domain file for $DOMAIN_NAME $DOMAIN_VERSION from $url" >&2
-      return 1
+  for name in "domain.$DOMAIN_NAME.nc" "geo_em.$DOMAIN_NAME.nc"; do
+    path="$data_path/$name"
+    if [[ ! -f "$path" ]]; then
+      # Downloaded beside the final path, so a failed download leaves nothing
+      # that a later run would take for the file
+      if ! curl -sSf -o "$path.part" "$url_root/$name"; then
+        rm -f "$path.part"
+        echo "Error: couldn't download $name for $DOMAIN_NAME $DOMAIN_VERSION from $url_root" >&2
+        return 1
+      fi
+      mv "$path.part" "$path"
     fi
-    mv "$path.part" "$path"
-  fi
+  done
 }
 
 # Write the env file shared by every task in a workflow

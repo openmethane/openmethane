@@ -10,6 +10,7 @@ from openmethane.domain import (
     DomainFormatError,
     domain_bounding_box,
     domain_crs,
+    domain_geo_em,
     open_domain,
 )
 
@@ -171,3 +172,26 @@ def test_refuses_a_file_in_a_newer_format(tmp_path):
 
     with pytest.raises(DomainFormatError, match="reads up to version"):
         open_domain(path)
+
+
+def test_domain_geo_em_is_beside_the_domain_file(tmp_path):
+    path = write_domain_file(
+        tmp_path / "domain.new.nc",
+        {
+            "domain_format_version": DOMAIN_FORMAT_VERSION,
+            "geo_em_file": "geo_em.new.nc",
+            "geo_em_sha256": "abc123",
+        },
+    )
+
+    geo_em, sha256 = domain_geo_em(path)
+
+    assert geo_em == tmp_path / "geo_em.new.nc"
+    assert sha256 == "abc123"
+
+
+def test_a_domain_file_in_an_older_format_names_no_geo_em(tmp_path):
+    path = write_domain_file(tmp_path / "domain.old.nc", {"domain_name": "old"})
+
+    with pytest.raises(DomainFormatError, match="names no geo_em file"):
+        domain_geo_em(path)

@@ -7,8 +7,8 @@ needs both sides changed together.
 
 ## Where the output goes
 
-Everything is under `${STORE_PATH}/wrf/${DOMAIN_NAME}/`, which is `WRF_DIR` and
-`GEO_DIR` in CMAQ preprocessing.
+Everything is under `${STORE_PATH}/wrf/<name>/`, where `<name>` is the domain
+file's `domain_name`. It is `WRF_DIR` and `GEO_DIR` in CMAQ preprocessing.
 
 | Path | What it holds |
 | --- | --- |
@@ -18,7 +18,7 @@ Everything is under `${STORE_PATH}/wrf/${DOMAIN_NAME}/`, which is `WRF_DIR` and
 | `<YYYYMMDD>00/logs/` | Each program's log |
 | `<YYYYMMDD>00/real-rsl/` | real.exe's per-rank logs |
 | `<YYYYMMDD>00/rsl.out.*`, `rsl.error.*` | wrf.exe's per-rank logs |
-| `geo_em.d01.nc` | The domain's static geography, as geogrid made it. MCIP reads it as `TERRAIN_FILE` |
+| `geo_em.d01.nc` | The domain's static geography: a copy of the `geo_em` file beside the domain file. MCIP reads it as `TERRAIN_FILE` |
 | `metem/met_em.d01.<YYYY-MM-DD_HH:MM:SS>.nc` | metgrid's output, every 6 hours. Reused by a later run of the same day |
 
 `d01` is WRF's number for the domain in a run. Every run has one domain today,

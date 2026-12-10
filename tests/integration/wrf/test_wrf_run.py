@@ -15,12 +15,17 @@ see "WRF test data" in docs/guides/testing.md.
 import datetime
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
 import netCDF4
+import numpy as np
 import pytest
+import xarray as xr
+from tests.domain_files import AU_TEST
 
+from openmethane.domain import LandWater, create_domain, write_domain
 from openmethane.wrf.compare import compare_runs
 
 # Marks every test in this module, since each runs WRF
@@ -42,7 +47,27 @@ def fnl_cache_path(root_dir) -> pathlib.Path:
 
 
 @pytest.fixture
-def wrf_environment(monkeypatch, tmp_path, fnl_cache_path):
+def domain_file(tmp_path, wrf_data) -> pathlib.Path:
+    """
+    A domain file for au-test, beside the USGS geo_em the `wrf` bundle was made
+    from, so the run's output can match the bundle's.
+    """
+    folder = tmp_path / "domain"
+    folder.mkdir()
+    geo_em = shutil.copyfile(wrf_data / "au-test" / "geo_em.d01.nc", folder / "geo_em.au-test.nc")
+    with xr.open_dataset(geo_em) as ds:
+        water = ds["LANDUSEF"].isel(Time=0).to_numpy()[int(ds.attrs["ISWATER"]) - 1]
+    land_water = LandWater(
+        land_area_fraction=1 - water,
+        inland_water_area_fraction=np.zeros_like(water),
+        source="USGS 24 categories, for tests",
+    )
+    domain = create_domain(AU_TEST, geo_em, btrim=1, slug="test", land_water=land_water)
+    return write_domain(domain, folder)
+
+
+@pytest.fixture
+def wrf_environment(monkeypatch, tmp_path, fnl_cache_path, domain_file):
     """
     Set every variable `WrfConfig.from_env` reads, for the settings the `wrf`
     bundle was made with. `WRF_INSTALL_DIR` and `WPS_INSTALL_DIR` keep the
@@ -50,8 +75,7 @@ def wrf_environment(monkeypatch, tmp_path, fnl_cache_path):
     rounding level.
     """
     monkeypatch.setenv("START_DATE", DAY.isoformat())
-    monkeypatch.setenv("DOMAIN_NAME", "au-test")
-    monkeypatch.setenv("DOMAIN_VERSION", "v1")
+    monkeypatch.setenv("DOMAIN_FILE", str(domain_file))
     monkeypatch.setenv("STORE_PATH", str(tmp_path / "store"))
     monkeypatch.setenv("CHK_PATH", str(tmp_path / "chk"))
     monkeypatch.setenv("FNL_CACHE_PATH", str(fnl_cache_path))

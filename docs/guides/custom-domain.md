@@ -171,36 +171,28 @@ no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
 ## Using your domain
 
 > [!NOTE]
-> The WRF step doesn't read the domain file yet
-> ([#327](https://github.com/openmethane/openmethane/issues/327)), and can't
-> run nests. It also reads `num_land_cat` from its model configuration, which
-> is set for the published domains' 24 USGS land use categories, so real.exe
-> stops on a domain created with USGS land use with lakes, which has 28.
+> The WRF step runs one domain, so it can't run nests yet
+> ([#327](https://github.com/openmethane/openmethane/issues/327)). MCIP stops
+> on a domain with USGS land use with lakes, which `create-domain` uses, until
+> it can read the lake category
+> ([openmethane/CMAQ#13](https://github.com/openmethane/CMAQ/issues/13)).
 
 Once the domain file exists, point a run at it:
 
 - Set `DOMAIN_NAME` and `DOMAIN_VERSION` to match the names in the spec.
-- Set `DOMAIN_FILE` to the path of `domain.{DOMAIN_NAME}.nc`. The workflow
-  scripts expect it inside `STORE_PATH`.
+- Set `DOMAIN_FILE` to the path of `domain.{DOMAIN_NAME}.nc`, with
+  `geo_em.{DOMAIN_NAME}.nc` beside it. The WRF step reads the domain's
+  geometry from the domain file and its geography from `geo_em`. The workflow
+  scripts expect both inside `STORE_PATH`.
 - Set `BOUNDARY_TRIM` to the domain's `btrim`, which its domain file records.
-- Add the domain's WRF geometry to this repository as
-  `src/openmethane/wrf/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}.yaml`, holding
-  the domain file's `wrf_` attributes (see aust10km's), and run an image built
-  from that checkout, with `BUILD_LOCAL_DOCKER=true` or
-  `OPENMETHANE_IMAGE=openmethane` after `make build`. The published image only
-  knows the published domains.
-- Copy `geo_em.{DOMAIN_NAME}.nc` to
-  `${STORE_PATH}/wrf/${DOMAIN_NAME}/geo_em.d01.nc`. The `wrf` command uses a
-  file it finds there, and otherwise downloads it from the data store, where a
-  custom domain isn't. The end-to-end scripts give each day its own
-  `STORE_PATH`, so for them this is
-  `${DATA_ROOT}/daily/${DOMAIN_NAME}/${DOMAIN_VERSION}/${START_DATE}/wrf/${DOMAIN_NAME}/`,
-  for every day.
 
-Domain files for existing domains are served from the public data store at
-`https://openmethane.s3.amazonaws.com/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}/domain.{DOMAIN_NAME}.nc`,
-which is where the end-to-end scripts fetch them from. A custom domain has to be
-placed in the expected location manually prior to running workflows.
+Domains are served from the public data store at
+`https://openmethane.s3.amazonaws.com/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}/`,
+which is where the end-to-end scripts fetch the domain file and `geo_em` from.
+For a custom domain, copy both into the run's folder before running a
+workflow: for the end-to-end scripts, that is
+`${DATA_ROOT}/daily/${DOMAIN_NAME}/${DOMAIN_VERSION}/${START_DATE}/` for every
+day.
 
 Publishing a domain there, so that it is served to everyone rather than kept
 locally, is a maintainer step done by hand. Everything `from-geogrid` wrote for

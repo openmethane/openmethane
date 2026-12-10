@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.wrf import cli, pipeline
 
@@ -19,8 +20,7 @@ def restore_root_logger():
 def production_env(monkeypatch, tmp_path):
     for name, value in {
         "START_DATE": "2022-12-07",
-        "DOMAIN_NAME": "au-test",
-        "DOMAIN_VERSION": "v1",
+        "DOMAIN_FILE": str(write_domain_file(tmp_path / "domain", AU_TEST)),
         "STORE_PATH": str(tmp_path / "store"),
         "CHK_PATH": str(tmp_path / "chk"),
         "WRF_INSTALL_DIR": str(tmp_path / "wrf"),
@@ -31,8 +31,6 @@ def production_env(monkeypatch, tmp_path):
 
 def test_an_invalid_configuration_exits_2(monkeypatch, capsys):
     monkeypatch.delenv("START_DATE", raising=False)
-    monkeypatch.setenv("DOMAIN_NAME", "au-test")
-    monkeypatch.setenv("DOMAIN_VERSION", "v1")
 
     code = cli.main(["run"])
 
