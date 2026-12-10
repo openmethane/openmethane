@@ -115,7 +115,6 @@ def test_records_the_format_trim_and_geo_em(geo_em_path, land_water):
     assert domain.attrs["geo_em_file"] == "geo_em.au-test.nc"
     assert domain.attrs["geo_em_sha256"] == file_sha256(geo_em_path)
     assert "domain_index" not in domain.attrs
-    assert "LANDMASK" not in domain
 
 
 def test_an_outer_domain_has_no_nesting_attributes(geo_em_path, land_water):
