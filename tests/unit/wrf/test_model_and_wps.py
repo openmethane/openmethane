@@ -90,7 +90,9 @@ def write_geo_em(path, num_land_cat):
 def test_land_categories_are_read_from_geo_em(tmp_path):
     files = [write_geo_em(tmp_path / f"geo_em.d0{n}.nc", 21) for n in (1, 2)]
 
-    assert land_categories(files) == 21
+    categories = land_categories(files)
+
+    assert categories == 21
 
 
 def test_geo_em_files_with_different_land_categories_are_an_error(tmp_path):

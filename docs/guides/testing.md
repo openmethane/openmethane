@@ -262,7 +262,10 @@ Upload it beside the old one, and in the same change update its `url`,
 meant to change WRF's output needs a new bundle made from its own output, and
 review as a change of input meteorology. Make it with `wrf run` and the
 settings the test sets in its `wrf_environment` fixture, including `NCPUS=1`:
-the rank count changes WRF's output at rounding level. A new `wrf` bundle
+the rank count changes WRF's output at rounding level. Its `domain_file`
+fixture makes the domain file with `create_domain` from the bundle's
+`au-test/geo_em.d01.nc`, so a new bundle keeps that file unless the change is
+meant to change the domain's geography. A new `wrf` bundle
 means making `openmethane` again from it (see
 [Open Methane test data](#open-methane-test-data)), or MCIP's inputs and outputs in
 the two bundles stop matching. The output of a failed

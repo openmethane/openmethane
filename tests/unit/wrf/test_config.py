@@ -128,6 +128,14 @@ def test_a_domain_file_with_no_geometry_is_an_error(production_env, tmp_path):
         WrfConfig.from_env(production_env | {"DOMAIN_FILE": str(old)})
 
 
+def test_a_domain_file_that_isnt_netcdf_is_an_error(production_env, tmp_path):
+    broken = tmp_path / "domain.broken.nc"
+    broken.write_text("not netCDF")
+
+    with pytest.raises(WrfConfigError, match="can't be read"):
+        WrfConfig.from_env(production_env | {"DOMAIN_FILE": str(broken)})
+
+
 def test_the_geo_em_must_be_beside_the_domain_file(production_env, domain_file):
     (domain_file.parent / "geo_em.aust10km.nc").unlink()
 

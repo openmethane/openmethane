@@ -40,6 +40,9 @@ def _read_domain(domain_file: pathlib.Path, problems: list[str]) -> DomainSet | 
     except (GeometryError, DomainFormatError) as error:
         problems.append(str(error))
         return None
+    except (OSError, ValueError) as error:
+        problems.append(f"DOMAIN_FILE {domain_file} can't be read: {error}")
+        return None
     if not geo_em.is_file():
         problems.append(f"{geo_em.name} isn't beside DOMAIN_FILE {domain_file}")
     return domains

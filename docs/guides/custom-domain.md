@@ -172,7 +172,9 @@ no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
 
 > [!NOTE]
 > The WRF step runs one domain, so it can't run nests yet
-> ([#327](https://github.com/openmethane/openmethane/issues/327)).
+> ([#327](https://github.com/openmethane/openmethane/issues/327)). MCIP stops
+> on a domain with MODIS land use, which `create-domain` uses by default
+> ([#394](https://github.com/openmethane/openmethane/issues/394)).
 
 Once the domain file exists, point a run at it:
 
