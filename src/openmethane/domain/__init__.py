@@ -9,6 +9,7 @@ from openmethane.domain.reader import (
     check_domain_format,
     domain_bounding_box,
     domain_crs,
+    domain_geo_em,
     open_domain,
 )
 from openmethane.domain.writer import (
@@ -29,6 +30,7 @@ __all__ = [
     "create_domain",
     "domain_bounding_box",
     "domain_crs",
+    "domain_geo_em",
     "open_domain",
     "write_domain",
 ]

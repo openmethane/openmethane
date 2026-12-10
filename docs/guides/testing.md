@@ -224,8 +224,10 @@ file such as the observations, its contents with `values_equal`.
 The test in `tests/integration/wrf/` runs `wrf run` with the real WRF and WPS
 programs for au-test on 2022-12-07, checks the published output against the
 [WRF output contract](../reference/wrf-outputs.md), and compares it with the
-`wrf` bundle (see below), so any change to WRF's output fails it. It takes
-about 5 minutes and needs the image. To run only it, after `make build`:
+`wrf` bundle (see below), so any change to WRF's output fails it. Its domain
+file is written by the test, beside the `geo_em.d01.nc` in the bundle, so the
+run reads the geography the bundle was made from. It takes about 5 minutes and
+needs the image. To run only it, after `make build`:
 
 ```shell
 docker run --rm -v "$PWD":/app -v /app/.venv openmethane \

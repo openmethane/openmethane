@@ -13,8 +13,9 @@ from collections.abc import Mapping
 import attrs
 import attrs.validators
 
+from openmethane.domain.reader import DomainFormatError, domain_geo_em
 from openmethane.wrf.fnl import FNL_DATASET_ROOT
-from openmethane.wrf.geometry import DomainSet, GeometryError
+from openmethane.wrf.geometry import DomainGeometry, DomainSet, GeometryError
 from openmethane.wrf.install import WrfInstall
 
 
@@ -26,6 +27,22 @@ class WrfConfigError(ValueError):
         """Each problem, in words"""
         listed = "\n".join(f"  - {problem}" for problem in problems)
         super().__init__(f"Invalid WRF configuration:\n{listed}")
+
+
+def _read_domain(domain_file: pathlib.Path, problems: list[str]) -> DomainSet | None:
+    """The domain in a domain file, or None after adding to `problems` what's wrong with it."""
+    if not domain_file.is_file():
+        problems.append(f"DOMAIN_FILE {domain_file} doesn't exist")
+        return None
+    try:
+        domains = DomainSet.from_geometries([DomainGeometry.from_domain_file(domain_file)])
+        geo_em, _ = domain_geo_em(domain_file)
+    except (GeometryError, DomainFormatError) as error:
+        problems.append(str(error))
+        return None
+    if not geo_em.is_file():
+        problems.append(f"{geo_em.name} isn't beside DOMAIN_FILE {domain_file}")
+    return domains
 
 
 def _optional_positive(instance, attribute, value):
@@ -43,6 +60,8 @@ class WrfConfig:
     """Last day to produce output for, inclusive"""
     domains: DomainSet
     """The domains that run together, numbered for WRF"""
+    domain_files: Mapping[str, pathlib.Path]
+    """Each domain's domain file, by name. Its geo_em file is beside it"""
     output_path: pathlib.Path
     """Where finished output is published, one folder per day"""
     scratch_path: pathlib.Path
@@ -76,10 +95,9 @@ class WrfConfig:
         | Variable | Meaning | Default |
         | --- | --- | --- |
         | `START_DATE` | The day to run, YYYY-MM-DD. One day is run | required |
-        | `DOMAIN_NAME` | The domain to run | required |
-        | `DOMAIN_VERSION` | Its published version | required |
-        | `STORE_PATH` | Output goes in `${STORE_PATH}/wrf/${DOMAIN_NAME}` | required |
-        | `CHK_PATH` | Scratch is `${CHK_PATH}/wrf/${DOMAIN_NAME}` | required |
+        | `DOMAIN_FILE` | The domain to run, with its `geo_em` file beside it | required |
+        | `STORE_PATH` | Output goes in `${STORE_PATH}/wrf/<domain name>` | required |
+        | `CHK_PATH` | Scratch is `${CHK_PATH}/wrf/<domain name>` | required |
         | `WRF_INSTALL_DIR` | WRF's install folder | required |
         | `WPS_INSTALL_DIR` | WPS's install folder | required |
         | `FORCE_WRF` | `true` to rerun a day whose output is complete | `false` |
@@ -93,7 +111,8 @@ class WrfConfig:
         and `WPS_INSTALL_DIR` for its own layout. Left in scratch, FNL analyses
         are downloaded again by every run; set `FNL_CACHE_PATH` to share them.
 
-        `END_DATE` is ignored, as setup-wrf ignores it: the job runs one day.
+        The domain's name is the domain file's `domain_name`. `END_DATE` is
+        ignored, as setup-wrf ignores it: the job runs one day.
 
         Parameters
         ----------
@@ -123,14 +142,12 @@ class WrfConfig:
             except ValueError:
                 problems.append(f"START_DATE must be a date as YYYY-MM-DD, got {start_text!r}")
 
-        domain_name = required("DOMAIN_NAME")
-        domain_version = required("DOMAIN_VERSION")
+        domain_file = None
         domains = None
-        if domain_name is not None and domain_version is not None:
-            try:
-                domains = DomainSet.load([(domain_name, domain_version)])
-            except GeometryError as error:
-                problems.append(str(error))
+        domain_file_text = required("DOMAIN_FILE")
+        if domain_file_text is not None:
+            domain_file = pathlib.Path(domain_file_text).absolute()
+            domains = _read_domain(domain_file, problems)
 
         store_path = required("STORE_PATH")
         chk_path = required("CHK_PATH")
@@ -156,6 +173,7 @@ class WrfConfig:
 
         # Absolute, since programs run in each window's folder and links made
         # there must not depend on where the command was started.
+        domain_name = domains.outer.name
         output_path = pathlib.Path(store_path).absolute() / "wrf" / domain_name
         scratch_path = pathlib.Path(chk_path).absolute() / "wrf" / domain_name
         if output_path.is_relative_to(scratch_path) or scratch_path.is_relative_to(output_path):
@@ -170,6 +188,7 @@ class WrfConfig:
             start_date=start_date,
             end_date=start_date,
             domains=domains,
+            domain_files={domain_name: domain_file},
             output_path=output_path,
             scratch_path=scratch_path,
             met_em_cache_path=pathlib.Path(

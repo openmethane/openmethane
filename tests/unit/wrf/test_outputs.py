@@ -1,5 +1,7 @@
 import datetime
 
+from tests.domain_files import AU_TEST
+
 from openmethane.wrf.geometry import DomainGeometry, DomainSet
 from openmethane.wrf.outputs import (
     averaged_file_name,
@@ -30,7 +32,7 @@ NEST = DomainGeometry(
 def test_names_match_the_files_mcip_reads(wrf_data):
     published = sorted(path.name for path in (wrf_data / "au-test" / "2022120700").glob("WRFOUT_*"))
 
-    names = expected_files(DomainSet.load([("au-test", "v1")]), DAY)
+    names = expected_files(DomainSet.from_geometries([AU_TEST]), DAY)
 
     assert sorted(names) == published
 

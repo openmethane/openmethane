@@ -1,9 +1,12 @@
 import datetime
 import pathlib
+import shutil
 
 import attrs
+import f90nml
 import netCDF4
 import pytest
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.util.process import ProgramFailed
 from openmethane.wrf import pipeline
@@ -134,10 +137,8 @@ def test_a_retry_on_a_new_host_reuses_published_met_em(stub_config, tmp_path, mo
     with pytest.raises(ProgramFailed):
         pipeline.run(stub_config)
     monkeypatch.delenv("STUB_FAIL")
-    # A new host starts with an empty scratch, apart from the geo_em it downloads
-    for path in sorted(stub_config.scratch_path.rglob("*"), reverse=True):
-        path.unlink() if path.is_file() or path.is_symlink() else path.rmdir()
-    (stub_config.scratch_path / "geo_em.d01.nc").touch()
+    # A new host starts with an empty scratch
+    shutil.rmtree(stub_config.scratch_path)
     before = len(stub_calls(tmp_path))
 
     pipeline.run(stub_config)
@@ -188,3 +189,36 @@ def test_restart_files_are_removed(stub_config, monkeypatch):
     pipeline.run(stub_config)
 
     assert not list(stub_config.scratch_path.glob("*/wrfrst*"))
+
+
+def test_the_geo_em_beside_the_domain_file_is_published(stub_config):
+    domain_file = stub_config.domain_files["au-test"]
+
+    pipeline.run(stub_config)
+
+    published = stub_config.output_path / "geo_em.d01.nc"
+    assert published.read_bytes() == (domain_file.parent / "geo_em.au-test.nc").read_bytes()
+
+
+def test_a_geo_em_that_isnt_the_domain_files_stops_the_run(stub_config, tmp_path):
+    geo_em = stub_config.domain_files["au-test"].parent / "geo_em.au-test.nc"
+    with netCDF4.Dataset(geo_em, "a") as ds:
+        ds.setncattr("NUM_LAND_CAT", 20)
+
+    with pytest.raises(pipeline.GeoEmMismatch, match=r"domain\.au-test\.nc was made from one with"):
+        pipeline.run(stub_config)
+
+    assert stub_calls(tmp_path) == []
+
+
+def test_land_categories_come_from_geo_em(stub_config, tmp_path):
+    config = attrs.evolve(
+        stub_config,
+        domain_files={"au-test": write_domain_file(tmp_path / "modis", AU_TEST, num_land_cat=21)},
+    )
+    folder = day_folder(config.output_path, DAY)
+
+    pipeline.run(config)
+
+    namelist = f90nml.read(folder / "namelist.input")
+    assert namelist["physics"]["num_land_cat"] == 21

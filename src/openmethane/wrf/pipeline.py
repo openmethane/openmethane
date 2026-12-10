@@ -20,18 +20,15 @@ import pathlib
 import shutil
 
 import f90nml
-import requests
 
-from openmethane.util.download import create_session, download
+from openmethane.domain.reader import domain_geo_em
+from openmethane.util.checksum import file_sha256
 from openmethane.wrf import averaging, fnl, model, namelists, outputs, wps
 from openmethane.wrf.config import WrfConfig
 from openmethane.wrf.mpi import physical_cpu_count, safe_mpi_ranks
 from openmethane.wrf.windows import RunWindow, run_windows
 
 logger = logging.getLogger(__name__)
-
-DOMAIN_URL_ROOT = "https://openmethane.s3.amazonaws.com/domains"
-"""Where published domains, and their geo_em files, are"""
 
 LOG_DIR = "logs"
 """Each window's program logs, in its working folder"""
@@ -53,8 +50,12 @@ def window_dir(config: WrfConfig, window: RunWindow) -> pathlib.Path:
     return config.scratch_path / window.name
 
 
+class GeoEmMismatch(ValueError):
+    """A domain's geo_em file isn't the one its domain file was made from."""
+
+
 def geo_em_path(config: WrfConfig, domain_id: str) -> pathlib.Path:
-    """Where a domain's geo_em file is kept in scratch."""
+    """Where a domain's geo_em file is kept in scratch, named by its WRF number as WPS expects."""
     return config.scratch_path / f"geo_em.{domain_id}.nc"
 
 
@@ -66,7 +67,7 @@ def is_complete(config: WrfConfig) -> bool:
     )
 
 
-def run(config: WrfConfig, session: requests.Session | None = None) -> bool:
+def run(config: WrfConfig) -> bool:
     """
     Run every stage for the configured period, and publish the output.
 
@@ -74,8 +75,6 @@ def run(config: WrfConfig, session: requests.Session | None = None) -> bool:
     ----------
     config
         The run's configuration.
-    session
-        HTTP session for downloads. Defaults to one from `create_session`.
 
     Returns
     -------
@@ -85,8 +84,7 @@ def run(config: WrfConfig, session: requests.Session | None = None) -> bool:
         logger.info(f"output in {config.output_path} is already complete, nothing to do")
         return False
 
-    session = session or create_session()
-    windows = prepare(config, session)
+    windows = prepare(config)
     try:
         fetch(config, windows)
         for window in windows:
@@ -102,25 +100,19 @@ def run(config: WrfConfig, session: requests.Session | None = None) -> bool:
     return True
 
 
-def prepare(config: WrfConfig, session: requests.Session) -> list[RunWindow]:
+def prepare(config: WrfConfig) -> list[RunWindow]:
     """
-    Check the install, fetch geo_em files, and set up each window's working folder.
+    Check the install, copy in geo_em files, and set up each window's working folder.
 
-    Copies the met_em files and geo_em files of an earlier run from the output
-    folder, so they are reused rather than remade.
+    Copies the met_em files of an earlier run from the output folder, so they
+    are reused rather than remade.
     """
     config.install.validate()
     config.scratch_path.mkdir(parents=True, exist_ok=True)
     _restore_from_output(config)
 
     for domain in config.domains:
-        path = geo_em_path(config, domain.id)
-        if not path.exists():
-            download(
-                f"{DOMAIN_URL_ROOT}/{domain.name}/{domain.version}/geo_em.d01.nc",
-                path,
-                session=session,
-            )
+        copy_geo_em(config.domain_files[domain.name], geo_em_path(config, domain.id))
 
     windows = windows_for(config)
     for window in windows:
@@ -136,6 +128,25 @@ def prepare(config: WrfConfig, session: requests.Session) -> list[RunWindow]:
         )
         model.link_run_files(folder, config.install)
     return windows
+
+
+def copy_geo_em(domain_file: pathlib.Path, destination: pathlib.Path) -> None:
+    """
+    Copy a domain's geo_em file from beside its domain file, checking it is the one named there.
+
+    Raises
+    ------
+    GeoEmMismatch
+        If the file's SHA-256 isn't the domain file's `geo_em_sha256`.
+    """
+    source, expected = domain_geo_em(domain_file)
+    actual = file_sha256(source)
+    if actual != expected:
+        raise GeoEmMismatch(
+            f"{source} has SHA-256 {actual},"
+            f" but {domain_file.name} was made from one with {expected}"
+        )
+    shutil.copyfile(source, destination)
 
 
 def needs_wps(config: WrfConfig, window: RunWindow) -> bool:
@@ -188,6 +199,9 @@ def run_real(config: WrfConfig, window: RunWindow) -> None:
         window,
         num_metgrid_levels=levels,
         num_metgrid_soil_levels=soil_levels,
+        num_land_cat=model.land_categories(
+            [geo_em_path(config, domain.id) for domain in config.domains]
+        ),
     ).write(folder / "namelist.input", force=True)
 
     try:
@@ -271,15 +285,10 @@ def publish(config: WrfConfig, windows: list[RunWindow], succeeded: bool) -> Non
 
 
 def _restore_from_output(config: WrfConfig) -> None:
-    """Copy published met_em and geo_em files back into scratch, if they aren't there."""
+    """Copy published met_em files back into the met_em cache, if they aren't there."""
     published_met_em = config.output_path / "metem"
     if published_met_em.is_dir():
         _copy_files(published_met_em.glob("met_em.*.nc"), config.met_em_cache_path, replace=False)
-    _copy_files(
-        (config.output_path / geo_em_path(config, domain.id).name for domain in config.domains),
-        config.scratch_path,
-        replace=False,
-    )
 
 
 def _copy_files(paths, destination: pathlib.Path, replace: bool = True) -> None:

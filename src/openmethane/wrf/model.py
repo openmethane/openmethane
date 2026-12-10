@@ -37,6 +37,21 @@ def metgrid_levels(met_em: pathlib.Path) -> tuple[int, int]:
         )
 
 
+def land_categories(geo_em_files: list[pathlib.Path]) -> int:
+    """
+    The land use categories in the domains' geo_em files, which real.exe must be told.
+
+    WRF takes one value for every domain, so the files must agree.
+    """
+    counts = {}
+    for path in geo_em_files:
+        with netCDF4.Dataset(path) as dataset:
+            counts[path.name] = int(dataset.getncattr("NUM_LAND_CAT"))
+    if len(set(counts.values())) != 1:
+        raise ValueError(f"The domains' geo_em files have different land use categories: {counts}")
+    return next(iter(counts.values()))
+
+
 def real_outputs(window_dir: pathlib.Path, domains: DomainSet) -> list[pathlib.Path]:
     """The files real.exe writes: boundaries for the outer domain, and each domain's inputs."""
     return [
