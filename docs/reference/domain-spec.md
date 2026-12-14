@@ -93,7 +93,10 @@ outer domain's, its spacing is its parent's divided by the ratio, and its trim
 is the smallest of at least 4 for which `btrim + 1` is a multiple of the ratio:
 5 for ratio 3, 4 for ratio 5, 6 for ratio 7. So its WRF grid reaches
 `(btrim + 1) / ratio` parent cells beyond its CMAQ grid on each side: 2 for
-ratio 3, and 1 for ratios 5 and 7.
+ratio 3, and 1 for ratios 5 and 7. Nests of the same parent can't overlap, so
+there must be that many parent cells between one nest's CMAQ grid and the
+next's for each of them: at least 4 between two ratio 3 nests, and 2 between two
+ratio 5 nests.
 
 ## Checks
 

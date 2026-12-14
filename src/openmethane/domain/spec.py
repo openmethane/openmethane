@@ -164,6 +164,8 @@ class DomainSpec:
             for entry in entries
         }
         problems += _grid_problems(entries)
+        if problems:
+            raise SpecError(problems)
         geometries = _geometries(entries, btrims, problems)
         if problems:
             raise SpecError(problems)
@@ -272,6 +274,8 @@ def _set_problems(entries: list[dict]) -> list[str]:
         repeated = sorted({value for value in values if values.count(value) > 1})
         if repeated:
             problems.append(f"Domain {key}s must be unique, but repeat: {', '.join(repeated)}")
+    if all("parent" in entry for entry in entries):
+        problems.append("A spec needs one outer domain, with no parent")
     names = {entry["name"] for entry in entries}
     for entry in entries:
         if "parent" in entry and entry["parent"] not in names:
@@ -341,6 +345,17 @@ def _geometries(
     cells, before its CMAQ grid.
     """
     by_name = {entry["name"]: entry for entry in entries}
+    # Every domain carries the outer domain's projection as WPS gives it. The
+    # spec counts ref_x and ref_y on the CMAQ grid, and WPS on the WRF grid.
+    projections = {}
+    for entry in entries:
+        if "parent" not in entry:
+            projection = dict(entry["projection"])
+            for key in ("ref_x", "ref_y"):
+                if key in projection:
+                    projection[key] += btrims[entry["name"]] + NTHIK
+            projections[entry["name"]] = projection
+
     geometries = []
     for entry in entries:
         # Walk up to the outer domain, multiplying the ratios
@@ -352,11 +367,8 @@ def _geometries(
             chain.append(parent)
         outer = chain[-1]
         if "parent" in outer:
-            # A loop, which DomainSet reports
-            outer = next((e for e in entries if "parent" not in e), None)
-            if outer is None:
-                problems.append("A spec needs one outer domain, with no parent")
-                return []
+            # A loop, which DomainSet reports. _set_problems found an outer domain.
+            outer = next(e for e in entries if "parent" not in e)
         ratio = 1
         for nest in chain[:-1]:
             ratio *= nest["parent_grid_ratio"]
@@ -364,7 +376,7 @@ def _geometries(
         name = entry["name"]
         margin = btrims[name] + NTHIK
         ncols, nrows = _cmaq_size(entry)
-        projection = dict(outer["projection"])
+        projection = projections[outer["name"]]
         nest_fields = {}
         if "parent" in entry:
             # The trim lines up with whole parent cells, so this divides exactly
@@ -376,12 +388,6 @@ def _geometries(
                 "i_parent_start": entry["parent_col_offset"] + 1 + parent_margin - own_margin,
                 "j_parent_start": entry["parent_row_offset"] + 1 + parent_margin - own_margin,
             }
-        else:
-            # ref_x and ref_y are counted on the CMAQ grid, and WPS counts them
-            # on the WRF grid
-            for key in ("ref_x", "ref_y"):
-                if key in projection:
-                    projection[key] += margin
 
         try:
             geometries.append(
