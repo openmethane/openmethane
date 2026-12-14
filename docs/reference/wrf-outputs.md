@@ -26,11 +26,12 @@ so it is always `d01`.
 
 ## The averaged files
 
-A complete day has **25** files per domain: one for each hour from 00Z on the
-day to 00Z on the next day, inclusive.
+A complete day has **26** files per domain: one for each hour from 23Z on the
+day before to 00Z on the next day, inclusive.
 
 | Files | Contents |
 | --- | --- |
+| 23Z on the day before, the lead-in hour | The last hour of the spin-up, averaged like the hours after it. MCIP reads it only to work out the rain in the day's first hour |
 | 00Z to 23Z | Each holds one time step: the mean of the twelve 5-minute frames starting at the labelled time. For 13Z, the mean of 13:00, 13:05, … 13:55 |
 | 00Z on the next day | One frame, so its values are instantaneous, not a mean |
 
@@ -40,7 +41,10 @@ The variables are WRF's history output, with the additions and removals in
 the labelled time, the start of the averaging period.
 
 The day's WRF run starts 12 hours earlier, at 12Z the day before, so the model
-has spun up by 00Z. Nothing from the spin-up is published.
+has spun up by 00Z. Only the lead-in hour of the spin-up is published. MCIP
+takes each hour's rain from the change in accumulated rain since the hour
+before, and `SIMULATION_START_DATE` keeps the run's real start, so MCIP needs
+the lead-in hour for 00Z.
 
 ## Vertical levels
 
@@ -59,7 +63,7 @@ covers what running on hybrid levels would take.
 
 ## When a day is complete
 
-A day is complete when all 25 averaged files exist for every domain, and no raw
+A day is complete when all 26 averaged files exist for every domain, and no raw
 `wrfout_*` file is left beside them, which would mean averaging didn't finish.
 `wrf run` exits straight away, without running anything, if every day it was
 asked for is complete, unless `FORCE_WRF=true` or `--force` is given.

@@ -34,7 +34,7 @@
     end_hour = 0
     end_minute = 0
     end_second = 0
-    history_begin_h = 12
+    history_begin_h = 11
 /
 
 &domains

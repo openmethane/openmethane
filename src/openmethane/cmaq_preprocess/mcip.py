@@ -46,15 +46,25 @@ def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
 
 
 def day_hours(date: datetime.date) -> list[datetime.datetime]:
-    """The 25 hours of WRF output MCIP reads for a day, 00Z on the day to 00Z on the next."""
+    """The 25 hours MCIP writes for a day, 00Z on the day to 00Z on the next."""
     start = datetime.datetime(date.year, date.month, date.day)
     return [start + datetime.timedelta(hours=h) for h in range(25)]
+
+
+def wrf_hours(date: datetime.date) -> list[datetime.datetime]:
+    """
+    The 26 hours of WRF output MCIP reads for a day: 23Z on the day before, then
+    `day_hours`. MCIP takes each hour's rain from the change in accumulated rain
+    since the hour before, so it needs 23Z for 00Z's.
+    """
+    hours = day_hours(date)
+    return [hours[0] - datetime.timedelta(hours=1), *hours]
 
 
 def day_wrf_files(date: datetime.date, domain: Domain, wrf_dir: pathlib.Path) -> list[str]:
     """Paths of the day's hourly WRF output for the domain."""
     day_dir = os.path.join(wrf_dir, date.strftime("%Y%m%d%H"))
-    return [os.path.join(day_dir, to_wrf_filename(domain.id, time)) for time in day_hours(date)]
+    return [os.path.join(day_dir, to_wrf_filename(domain.id, time)) for time in wrf_hours(date)]
 
 
 class HybridLevelsError(ValueError):
@@ -92,7 +102,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     mcip_bin_dir: pathlib.Path,
     mcip_run_path: pathlib.Path,
     compress_output: bool = True,
-    fix_simulation_start_date: bool = True,
     truelat2: float | None = None,
     boundary_trim: int = 5,
 ):
@@ -108,8 +117,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     :param mcip_bin_dir: directory containing the MCIP binary
     :param mcip_run_path: path to run.mcip script
     :param compress_output: if set to True, compress output using ncks
-    :param fix_simulation_start_date: if set to True, adjust the
-        SIMULATION_START_DATE attribute in wrfout files
     :param truelat2: If not None, modify the value of truelat2 in the WRF output
     :param boundary_trim: Number of meteorology "boundary" points to remove on
         each of four horizontal sides of the MCIP domain.
@@ -139,9 +146,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
 
         for src, dst in zip(wrf_files, out_paths):
             copyfile(src, dst)
-
-        if fix_simulation_start_date:
-            fix_wrf_start_dates(out_paths, date)
 
         if truelat2 is not None:
             fix_true_lat(out_paths, truelat2)
@@ -200,20 +204,6 @@ def fix_true_lat(out_paths: list[str], truelat2: float):
         command = f"ncatted -O -a TRUELAT2,global,m,f,{truelat2} {outPath} {outPath}"
         command_list = command.split(" ")
         ##
-        _stdout, stderr = run_command(command_list, verbose=True)
-        if len(stderr) > 0:
-            raise RuntimeError("Error from ncatted...")
-
-
-def fix_wrf_start_dates(out_paths: list[str], date: datetime.date):
-    print("\t\tFix up SIMULATION_START_DATE attribute with ncatted")
-    wrf_start_time = date.strftime("%Y-%m-%d_%H:%M:%S")
-    for outPath in out_paths:
-        command = (
-            f"ncatted -O -a SIMULATION_START_DATE,global,m,c,{wrf_start_time} {outPath} {outPath}"
-        )
-        command_list = command.split(" ")
-
         _stdout, stderr = run_command(command_list, verbose=True)
         if len(stderr) > 0:
             raise RuntimeError("Error from ncatted...")

@@ -17,15 +17,15 @@ NEXT_DAY = datetime.date(2022, 12, 8)
 @pytest.fixture
 def wrf_dir(tmp_path) -> pathlib.Path:
     """
-    Two days of WRF output, 25 hourly files each on sigma levels, with no data
-    in them.
+    Two days of WRF output, 26 hourly files each on sigma levels, from 23Z the
+    day before, with no data in them.
     """
     wrf_dir = tmp_path / "wrf"
     for day in (DAY, NEXT_DAY):
         day_dir = wrf_dir / day.strftime("%Y%m%d00")
         day_dir.mkdir(parents=True)
-        start = datetime.datetime(day.year, day.month, day.day)
-        for hour in range(25):
+        start = datetime.datetime(day.year, day.month, day.day) - datetime.timedelta(hours=1)
+        for hour in range(26):
             path = day_dir / to_wrf_filename(DOMAIN.id, start + datetime.timedelta(hours=hour))
             with netCDF4.Dataset(path, "w") as ds:
                 ds.HYBRID_OPT = 0
@@ -53,7 +53,6 @@ def test_runs_mcip_on_sigma_level_wrf_output(tmp_path, wrf_dir, mcip_run_path):
         mcip_bin_dir=tmp_path / "bin",
         mcip_run_path=mcip_run_path,
         compress_output=False,
-        fix_simulation_start_date=False,
     )
 
     assert (tmp_path / "ran").exists()
@@ -75,7 +74,6 @@ def test_stops_before_mcip_on_hybrid_level_wrf_output(tmp_path, wrf_dir, mcip_ru
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
             compress_output=False,
-            fix_simulation_start_date=False,
         )
 
     assert not (tmp_path / "ran").exists()
@@ -98,7 +96,6 @@ def test_stops_before_mcip_on_any_day_when_a_later_day_is_on_hybrid_levels(
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
             compress_output=False,
-            fix_simulation_start_date=False,
         )
 
     assert not (tmp_path / "ran").exists()

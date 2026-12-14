@@ -105,7 +105,7 @@ def test_every_per_domain_setting_has_a_value_for_each_domain():
     }
     assert short == {}
     assert settings["time_control"]["iofields_filename"] == ["add_remove_var.txt"] * 3
-    assert settings["time_control"]["history_begin_h"] == [12] * 3
+    assert settings["time_control"]["history_begin_h"] == [11] * 3
     assert settings["physics"]["cu_physics"] == [5] * 3
 
 

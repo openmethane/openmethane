@@ -110,13 +110,13 @@ def average_file(raw_path: pathlib.Path, averaged_path: pathlib.Path, time_text:
 def average_window(
     window_dir: pathlib.Path,
     frames_per_file: int,
-    first_kept: datetime.datetime,
+    first_written: datetime.datetime,
     run_end: datetime.datetime,
 ) -> list[pathlib.Path]:
     """
     Average every raw output file in a window's folder, and remove the raw files.
 
-    Raw files from the spin-up, before `first_kept`, are removed unaveraged.
+    Raw files from the spin-up, before `first_written`, are removed unaveraged.
     `history_begin_h` normally stops WRF writing them.
 
     Each averaged file is written under a temporary name and renamed once
@@ -129,8 +129,8 @@ def average_window(
         The window's working folder.
     frames_per_file
         Frames WRF writes to each file, `frames_per_outfile` in the namelist.
-    first_kept
-        The window's first kept hour.
+    first_written
+        The window's first written hour, its lead-in hour.
     run_end
         When the window's run ends. The file starting then holds one frame;
         every other file must hold `frames_per_file`.
@@ -148,7 +148,7 @@ def average_window(
     averaged = []
     for raw_path in sorted(window_dir.glob("wrfout_*")):
         domain_id, time = parse_raw_name(raw_path.name)
-        if time < first_kept:
+        if time < first_written:
             logger.info(f"removing {raw_path.name}, from the spin-up")
             raw_path.unlink()
             continue

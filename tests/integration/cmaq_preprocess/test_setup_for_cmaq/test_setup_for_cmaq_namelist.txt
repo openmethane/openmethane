@@ -1,7 +1,8 @@
 
  &FILENAMES
   file_gd    = "<tmpdir>/mcip/2022-12-07/d01/GRIDDESC"
-  file_mm    = "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0000Z.nc",
+  file_mm    = "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-06T2300Z.nc",
+               "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0000Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0100Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0200Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0300Z.nc",

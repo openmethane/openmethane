@@ -72,8 +72,8 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
     assert mcip["cwd"] == str(mcip_run_dir)
     namelist = (mcip_run_dir / "namelist.mcip").read_text()
     wrf_hours = re.findall(r"WRFOUT_d01_(\S+)Z\.nc", namelist)
-    assert len(wrf_hours) == 25
-    assert (wrf_hours[0], wrf_hours[-1]) == ("2022-12-07T0000", "2022-12-08T0000")
+    assert len(wrf_hours) == 26
+    assert (wrf_hours[0], wrf_hours[-1]) == ("2022-12-06T2300", "2022-12-08T0000")
     assert f'file_geo   = "{openmethane_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
     assert 'mcip_start = "2022-12-07-00:00:00.0000"' in namelist
     assert 'mcip_end   = "2022-12-08-00:00:00.0000"' in namelist

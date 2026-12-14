@@ -276,8 +276,8 @@ def build_wrf_namelist(
     for prefix, when in (("start", window.start), ("end", window.end)):
         for unit in ("year", "month", "day", "hour", "minute", "second"):
             time_control[f"{prefix}_{unit}"] = [getattr(when, unit)] * count
-    # Spin-up output is never used, so WRF doesn't write it
-    time_control["history_begin_h"] = [window.spin_up_hours] * count
+    # Spin-up output is never used, apart from the lead-in hour, so WRF doesn't write it
+    time_control["history_begin_h"] = [window.unwritten_hours] * count
 
     domain_settings = namelist.setdefault("domains", f90nml.Namelist())
     domain_settings.update(

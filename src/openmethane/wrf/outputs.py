@@ -1,8 +1,8 @@
 """Where the WRF step's output goes, and when a day's output is complete.
 
 This layout is the contract with MCIP: for each day, in
-`<output_path>/<YYYYMMDD>00/`, one averaged file per domain per hour, from 00Z
-on the day to 00Z on the next day inclusive, named
+`<output_path>/<YYYYMMDD>00/`, one averaged file per domain per hour, from the
+lead-in hour, 23Z on the day before, to 00Z on the next day inclusive, named
 `WRFOUT_<dNN>_<YYYY-MM-DD>T<HHMM>Z.nc`. Raw `wrfout_*` files left beside them
 mean averaging didn't finish.
 """
@@ -11,9 +11,10 @@ import datetime
 import pathlib
 
 from openmethane.wrf.geometry import DomainSet
+from openmethane.wrf.windows import LEAD_IN_HOURS
 
-HOURS_PER_DAY_OUTPUT = 25
-"""Averaged files per domain per day: 00Z to the next day's 00Z, inclusive"""
+HOURS_PER_DAY_OUTPUT = LEAD_IN_HOURS + 25
+"""Averaged files per domain per day: the lead-in hour, then 00Z to the next day's 00Z, inclusive"""
 
 
 def day_folder(output_path: pathlib.Path, day: datetime.date) -> pathlib.Path:
@@ -28,9 +29,11 @@ def averaged_file_name(domain_id: str, time: datetime.datetime) -> str:
 
 def expected_files(domains: DomainSet, day: datetime.date) -> list[str]:
     """Names of every averaged file a complete day has, for every domain."""
-    midnight = datetime.datetime.combine(day, datetime.time())
+    first = datetime.datetime.combine(day, datetime.time()) - datetime.timedelta(
+        hours=LEAD_IN_HOURS
+    )
     return [
-        averaged_file_name(domain.id, midnight + datetime.timedelta(hours=hour))
+        averaged_file_name(domain.id, first + datetime.timedelta(hours=hour))
         for domain in domains
         for hour in range(HOURS_PER_DAY_OUTPUT)
     ]
