@@ -2,7 +2,9 @@
 
 A domain spec is the YAML file `create-domain` creates domains from: one outer
 domain, and any nests inside it. It's published beside each domain it creates,
-as `domain-spec.yaml`, so it holds no local paths. How to use it is in
+as `domain-spec.yaml`, so it holds no local paths. If the spec leaves the outer
+domain's `btrim` to its default, the published copy has it written in, without
+the spec's comments. How to use it is in
 [Creating a custom domain](../guides/custom-domain.md).
 
 A spec gives each domain's CMAQ grid, the grid Open Methane's results are on.

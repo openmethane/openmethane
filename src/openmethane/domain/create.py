@@ -29,6 +29,7 @@ import shutil
 
 import f90nml
 import xarray as xr
+import yaml
 
 from openmethane.domain.geography import fetch_geography, link_geography, needed_archives
 from openmethane.domain.landuse import geog_data_res_warnings, land_water_from_geo_em
@@ -83,10 +84,30 @@ def prepare(spec_path: pathlib.Path, work_dir: pathlib.Path) -> DomainSpec:
         raise CreateError(f"The working folder {work_dir} isn't empty")
     work_dir.mkdir(parents=True, exist_ok=True)
     build_geogrid_namelist(spec.domains).write(work_dir / NAMELIST_FILE)
-    shutil.copyfile(spec_path, work_dir / SPEC_FILE)
+    _write_resolved_spec(spec_path, spec, work_dir / SPEC_FILE)
     for domain in spec.domains:
         logger.info(f"{domain.id} is {domain.name} {domain.version}")
     return spec
+
+
+def _write_resolved_spec(spec_path: pathlib.Path, spec: DomainSpec, path: pathlib.Path) -> None:
+    """
+    Copy a spec, writing in any outer domain trim it left to the default.
+
+    The copy is published with each domain, so it must recreate the domain
+    even if the default changes. A spec that sets every trim is copied as it
+    is, comments and all.
+    """
+    content = yaml.safe_load(spec_path.read_text())
+    unset = [
+        entry for entry in content["domains"] if "parent" not in entry and "btrim" not in entry
+    ]
+    if not unset:
+        shutil.copyfile(spec_path, path)
+        return
+    for entry in unset:
+        entry["btrim"] = spec.btrims[entry["name"]]
+    path.write_text(yaml.safe_dump(content, sort_keys=False))
 
 
 def check_geogrid_inputs(work_dir: pathlib.Path, wps_dir: pathlib.Path) -> None:
