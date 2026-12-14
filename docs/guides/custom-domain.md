@@ -24,7 +24,7 @@ DOMAIN_VERSION=v1
 ## Creating a domain
 
 The `create-domain` command creates domains from a spec, a YAML file holding
-each domain's projection and grid. One spec can create an outer domain and
+each domain's projection and CMAQ grid. One spec can create an outer domain and
 nests inside it. [Domain spec format](../reference/domain-spec.md) describes
 every field, and starts with aust10km's spec, which is the easiest place to
 start your own.
@@ -105,18 +105,16 @@ a nest of 1 km cells gets about one source pixel per cell. `prepare` also warns 
 
 ## Domain area and settings
 
-The location and shape of a domain are
-[`namelist.wps` settings](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/wps.html#wps-namelist-variables),
-under the same names in the spec. Key settings are:
-- the projection;
-- the grid cell size in x and y, in metres;
-- the number of grid cells in x and y;
-- the reference point. By default the grid is centred on it.
+A spec describes each domain's CMAQ grid, the grid Open Methane's results are
+on. `create-domain` works out the WRF grid around it. Key settings are:
+- the projection and its reference point;
+- the cell size in x and y, in metres;
+- the number of cells in x and y.
 
 ### Projection
 
 aust10km uses a Lambert conformal conic projection, the only one supported,
-with its reference point at the centre of its 467 x 443 grid:
+with its reference point at the centre of its 454 x 430 grid:
 
 ```yaml
     projection:
@@ -126,40 +124,44 @@ with its reference point at the centre of its 467 x 443 grid:
       stand_lon: 133.302
       ref_lat: -27.644
       ref_lon: 133.302
-      ref_x: 233.5
-      ref_y: 221.5
+      ref_x: 227.5
+      ref_y: 215.5
 ```
 
-A domain that shares this projection, with only `ref_lat` and `ref_lon` moved,
-is the simplest to start from.
+Without `ref_x` and `ref_y`, the grid is centred on the reference point. A
+domain that shares this projection, with only `ref_lat` and `ref_lon` moved, is
+the simplest to start from. To place a domain on aust10km's grid instead, keep
+aust10km's reference point and set `ref_x` and `ref_y` to its position
+relative to the new grid, as au-test does with `ref_x: -147.5`.
 
 ### Grid
 
-aust10km's cells are 10,000 m x 10,000 m, and its grid is 467 x 443:
+aust10km's cells are 10,000 m x 10,000 m, and its grid is 454 x 430 cells:
 
 ```yaml
     dx: 10000
     dy: 10000
-    e_we: 467
-    e_sn: 443
+    ncols: 454
+    nrows: 430
     btrim: 5
 ```
 
-`e_we` and `e_sn` count WRF's staggered grid, one more than its cells. MCIP
-then removes `btrim` cells from each edge, and one more boundary cell, to give
-the CMAQ grid the rest of Open Methane works on, so the grid shrinks by
-`2·btrim + 3` in each direction: aust10km's CMAQ grid is 454 x 430.
-
-> [!WARNING]
-> On a small domain, the trim can consume the entire grid. The `au-test`
-> domain is only 10 x 10 cells, so its `btrim` is 1. `prepare` rejects a trim
-> that leaves no cells.
+WRF runs on a grid larger by `btrim` cells, and one more boundary cell, on each
+side, which MCIP removes. `btrim` defaults to 5, which keeps the CMAQ grid
+clear of WRF's boundary zone. A smaller trim makes WRF's grid smaller, but
+leaves the edges of the CMAQ grid closer to where WRF's boundary conditions are
+applied.
 
 ### Nests
 
-A nest's trim isn't in the spec: `prepare` picks it so the nest's CMAQ grid
-lines up with whole cells of its parent's. `prepare` only rejects a nest with
-no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
+A nest's place and size are counted in its parent's CMAQ cells:
+`parent_col_offset` and `parent_row_offset` are the parent cells before it, and
+`parent_ncols` and `parent_nrows` the parent cells it covers. A nest of 31 x 31
+aust10km cells at ratio 5 is 155 x 155 cells of 2 km. `prepare` picks the
+nest's trim, and rejects a nest with no parent cell beyond it on some side, or
+whose WRF grid overlaps a sibling's.
+
+Placing it well is up to you, as
 [WPS recommends](https://www2.mmm.ucar.edu/wrf/users/namelist_best_prac_wps.html):
 
 - leave about a third of the parent on each side of the nest;
