@@ -146,6 +146,18 @@ def test_prepare_writes_the_geogrid_namelist_and_the_spec(spec_path, work_dir):
     assert (work_dir / SPEC_FILE).read_text() == spec_path.read_text()
 
 
+def test_prepare_writes_the_default_trim_into_the_spec(tmp_path, work_dir):
+    spec_path = tmp_path / "au-test.yaml"
+    entry = {key: value for key, value in AU_TEST.items() if key != "btrim"}
+    spec_path.write_text(yaml.safe_dump({"domains": [entry]}))
+    assert "btrim" not in yaml.safe_load(spec_path.read_text())["domains"][0]
+
+    prepare(spec_path, work_dir)
+
+    written = yaml.safe_load((work_dir / SPEC_FILE).read_text())
+    assert written == {"domains": [entry | {"btrim": 5}]}
+
+
 def test_prepare_warns_of_unsupported_land_use(tmp_path, work_dir, caplog):
     spec_path = tmp_path / "modis.yaml"
     spec_path.write_text(
