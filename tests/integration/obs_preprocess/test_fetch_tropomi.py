@@ -3,7 +3,7 @@
 import xarray as xr
 from scripts.obs_preprocess import fetch_tropomi
 
-from openmethane.util.domain import domain_bounding_box
+from openmethane.domain.reader import domain_bounding_box
 
 
 def test_domain_bounding_box_covers_the_real_domain(au_test_domain):

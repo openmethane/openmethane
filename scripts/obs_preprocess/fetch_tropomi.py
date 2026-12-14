@@ -33,8 +33,8 @@ from botocore.client import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from requests.adapters import HTTPAdapter, Retry
 
+from openmethane.domain.reader import domain_bounding_box
 from openmethane.fourdvar.env import env
-from openmethane.util.domain import domain_bounding_box
 
 # Load environment variables from a local .env file
 dotenv.load_dotenv()

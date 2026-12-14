@@ -1,5 +1,5 @@
 #
-# Copyright 2025 The Superpower Institute
+# Copyright 2026 The Superpower Institute
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,8 +13,86 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+"""Read domain files.
+
+The format is specified in `docs/reference/domain-format.md`.
+"""
+
+import logging
+import os
+
 import pyproj
 import xarray as xr
+
+logger = logging.getLogger(__name__)
+
+DOMAIN_FORMAT_VERSION = 1
+"""The newest domain file format openmethane reads, and the one `create_domain` writes"""
+
+
+class DomainFormatError(ValueError):
+    """A domain file is in a format this version of openmethane can't read."""
+
+
+def check_domain_format(ds: xr.Dataset, source: str | os.PathLike) -> int:
+    """
+    Check a domain's `domain_format_version` against the version openmethane writes.
+
+    Files in an older format, or with no version, which openmethane-prior's
+    `create_prior_domain.py` writes, stay readable: they carry everything
+    openmethane reads from them today. A newer version may have changed what
+    an attribute or variable means, so it is refused.
+
+    Parameters
+    ----------
+    ds
+        The open domain.
+    source
+        Where the domain came from, for messages.
+
+    Returns
+    -------
+    The file's format version, 0 for a file with none.
+
+    Raises
+    ------
+    DomainFormatError
+        If the file's format is newer than `DOMAIN_FORMAT_VERSION`.
+    """
+    version = int(ds.attrs.get("domain_format_version", 0))
+    if version > DOMAIN_FORMAT_VERSION:
+        raise DomainFormatError(
+            f"Domain {source} is in format version {version}, but this version of"
+            f" openmethane reads up to version {DOMAIN_FORMAT_VERSION}"
+        )
+    if version < DOMAIN_FORMAT_VERSION:
+        found = f"format version {version}" if version else "no domain_format_version"
+        logger.warning(
+            f"Domain {source} has {found}, older than the current format"
+            f" ({DOMAIN_FORMAT_VERSION}). It is still read, but lacks the land and water"
+            " fractions and the WRF geometry"
+        )
+    return version
+
+
+def open_domain(path: str | os.PathLike) -> xr.Dataset:
+    """
+    Open a domain file, after checking its format version.
+
+    Use as `with open_domain(path) as ds:`, like `xarray.open_dataset`.
+
+    Raises
+    ------
+    DomainFormatError
+        If the file's format is newer than this version of openmethane reads.
+    """
+    ds = xr.open_dataset(path)
+    try:
+        check_domain_format(ds, path)
+    except DomainFormatError:
+        ds.close()
+        raise
+    return ds
 
 
 def _crs_from_dataset(ds: xr.Dataset) -> pyproj.CRS:
@@ -43,7 +121,7 @@ def domain_crs(domain_file) -> pyproj.CRS:
     grid mapping variable, so the projection is built from that rather than being
     reconstructed from the domain's attributes.
     """
-    with xr.open_dataset(domain_file) as ds:
+    with open_domain(domain_file) as ds:
         return _crs_from_dataset(ds)
 
 
@@ -61,7 +139,7 @@ def domain_bounding_box(domain_file, crs: pyproj.CRS) -> list[float]:
     conversion samples along them rather than transforming the four corners,
     which would draw the box inside the domain it is meant to contain.
     """
-    with xr.open_dataset(domain_file) as ds:
+    with open_domain(domain_file) as ds:
         domain = _crs_from_dataset(ds)
         x_bounds = ds["x_bounds"].to_numpy()
         y_bounds = ds["y_bounds"].to_numpy()
