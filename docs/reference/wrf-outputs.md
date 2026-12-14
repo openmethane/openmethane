@@ -51,7 +51,9 @@ levels, and so do the inversion and its preprocessing where they turn `VGLVLS`
 into pressure, as `p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output without
 complaint but splits each column's air mass wrongly between layers, so CMAQ
 preprocessing stops before running MCIP on any file with another value. To
-remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`).
+remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`). The check
+runs only where MCIP runs, in the daily workflow. A monthly run reads the
+daily runs' MCIP output, so it needs daily runs made from sigma-level WRF.
 [openmethane/openmethane#398](https://github.com/openmethane/openmethane/issues/398)
 covers what running on hybrid levels would take.
 
