@@ -140,6 +140,25 @@ def test_a_nests_offset_survives_the_round_trip_through_wrf(ratio):
     assert (geometry.e_we - 1) % ratio == 0
 
 
+def test_a_nest_carries_its_outer_domains_wrf_reference_position():
+    content = {"domains": [outer(), nest()]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [_, domain] = list(spec)
+    assert (domain.geometry.ref_x, domain.geometry.ref_y) == (233.5, 221.5)
+
+
+def test_a_misplaced_nest_is_reported_once_in_the_specs_terms():
+    content = {"domains": [outer(btrim=0), nest(parent_grid_ratio=3, parent_col_offset=0)]}
+
+    with pytest.raises(SpecError) as raised:
+        DomainSpec.from_dict(content)
+
+    assert len(raised.value.problems) == 1
+    assert "parent_start" not in raised.value.problems[0]
+
+
 def test_a_nest_takes_its_projection_and_spacing_from_its_parents():
     content = {
         "domains": [
@@ -324,7 +343,8 @@ def test_rejects_a_negative_trim():
 
 
 def test_rejects_overlapping_siblings():
-    # 10 parent cells apart, but each WRF grid reaches 1 parent cell past its CMAQ grid
+    # The CMAQ grids are 1 parent cell apart, but each WRF grid reaches 1 parent
+    # cell past its CMAQ grid
     content = {
         "domains": [
             outer(),
