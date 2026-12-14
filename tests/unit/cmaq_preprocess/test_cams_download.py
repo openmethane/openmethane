@@ -2,6 +2,7 @@
 
 import datetime
 import http.server
+import pathlib
 import threading
 import zipfile
 
@@ -11,6 +12,7 @@ import xarray as xr
 
 from openmethane.cmaq_preprocess import cams_download
 from openmethane.cmaq_preprocess.cams_download import (
+    cut_inversion_to_domain,
     download_in_ranges,
     download_pressure_levels,
     forecasts_by_valid_time,
@@ -124,6 +126,140 @@ def test_padded_domain_bounds_widens_each_edge_by_the_padding(tmp_path):
     bounds = padded_domain_bounds(domain_file, padding=1.5)
 
     assert bounds == (-31.5, -18.5, 138.5, 151.5)
+
+
+@pytest.fixture
+def inversion_month(tmp_path):
+    """
+    Write a month of the CAMS inversion, in the layout the ADS delivers
+
+    A global grid with ascending latitude, every 6 hours of the month, with
+    CH4 packed into int16 with the given offset, as each real month is packed
+    with its own. Coarser than the real 1° grid to stay small. CH4 is
+    `ch4` everywhere, and an `extra` variable stands in for those the cut
+    leaves out.
+    """
+
+    def write(year: int, month: int, ch4: float, release: str = "v25r1") -> pathlib.Path:
+        first = np.datetime64(f"{year:04d}-{month:02d}")
+        times = np.arange(first, first + np.timedelta64(1, "M"), dtype="datetime64[D]")
+        times = (times[:, None] + np.arange(0, 24, 6).astype("timedelta64[h]")).ravel()
+        shape = (len(times), 2, 36, 72)
+        dataset = xr.Dataset(
+            {
+                "CH4": (("time", "level", "latitude", "longitude"), np.full(shape, ch4)),
+                "ps": (("time", "latitude", "longitude"), np.full(shape[:1] + shape[2:], 1e5)),
+                "hyam": ("level", [0.0, 100.0]),
+                "hybm": ("level", [1.0, 0.9]),
+                "extra": (("time", "latitude", "longitude"), np.zeros(shape[:1] + shape[2:])),
+            },
+            coords={
+                "time": times.astype("datetime64[ns]"),
+                "level": [1, 2],
+                "latitude": np.arange(-87.5, 90, 5),
+                "longitude": np.arange(-177.5, 180, 5),
+            },
+            attrs={"release": release},
+        )
+        path = tmp_path / f"{year}-{month:02d}.nc"
+        dataset.to_netcdf(
+            path,
+            encoding={
+                "CH4": {
+                    "dtype": "int16",
+                    "add_offset": ch4,
+                    "scale_factor": 1e-12,
+                    "_FillValue": np.int16(-32767),
+                }
+            },
+        )
+        return path
+
+    return write
+
+
+def test_cut_inversion_keeps_the_padded_domain(tmp_path, domain_file, inversion_month):
+    destination = tmp_path / "cut.nc"
+    december = inversion_month(2022, 12, ch4=1.8e-6)
+
+    cut_inversion_to_domain(
+        [december], domain_file, datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), destination
+    )
+
+    # The domain spans -30 to -20 and 140 to 150, padded by 3 degrees
+    with xr.open_dataset(destination) as cut:
+        assert cut["latitude"].values.tolist() == [-32.5, -27.5, -22.5, -17.5]
+        assert cut["longitude"].values.tolist() == [137.5, 142.5, 147.5, 152.5]
+        assert set(cut.data_vars) == {"CH4", "ps", "hyam", "hybm"}
+
+
+def test_cut_inversion_keeps_the_step_after_the_last_day(tmp_path, domain_file, inversion_month):
+    """The reader takes the latest CAMS step at or before each model time"""
+    destination = tmp_path / "cut.nc"
+    december = inversion_month(2022, 12, ch4=1.8e-6)
+
+    cut_inversion_to_domain(
+        [december], domain_file, datetime.date(2022, 12, 7), datetime.date(2022, 12, 8), destination
+    )
+
+    with xr.open_dataset(destination) as cut:
+        times = cut["time"].values
+    expected = np.datetime64("2022-12-07T00") + np.arange(0, 54, 6).astype("timedelta64[h]")
+    assert times.tolist() == expected.astype("datetime64[ns]").tolist()
+
+
+def test_cut_inversion_ends_at_the_last_step_of_a_month(tmp_path, domain_file, inversion_month):
+    """A month's file stops at 18:00 on its last day, and the next month isn't fetched"""
+    destination = tmp_path / "cut.nc"
+    november = inversion_month(2022, 11, ch4=1.8e-6)
+
+    cut_inversion_to_domain(
+        [november],
+        domain_file,
+        datetime.date(2022, 11, 30),
+        datetime.date(2022, 11, 30),
+        destination,
+    )
+
+    with xr.open_dataset(destination) as cut:
+        assert cut["time"].values[-1] == np.datetime64("2022-11-30T18", "ns")
+
+
+def test_cut_inversion_joins_months_each_unpacked_with_its_own_scale(
+    tmp_path, domain_file, inversion_month
+):
+    destination = tmp_path / "cut.nc"
+    november = inversion_month(2022, 11, ch4=1.8e-6)
+    december = inversion_month(2022, 12, ch4=1.9e-6)
+
+    cut_inversion_to_domain(
+        [november, december],
+        domain_file,
+        datetime.date(2022, 11, 30),
+        datetime.date(2022, 12, 1),
+        destination,
+    )
+
+    with xr.open_dataset(destination) as cut:
+        assert cut["time"].values[0] == np.datetime64("2022-11-30T00", "ns")
+        assert cut["time"].values[-1] == np.datetime64("2022-12-02T00", "ns")
+        # December's values are 1e5 steps of November's packing from its offset, so
+        # packing them with November's would overflow int16
+        np.testing.assert_allclose(cut["CH4"].sel(time="2022-11-30").values, 1.8e-6, rtol=1e-6)
+        np.testing.assert_allclose(cut["CH4"].sel(time="2022-12-01").values, 1.9e-6, rtol=1e-6)
+
+
+def test_cut_inversion_records_the_product_and_release(tmp_path, domain_file, inversion_month):
+    destination = tmp_path / "cut.nc"
+    december = inversion_month(2022, 12, ch4=1.8e-6, release="v99r9")
+
+    cut_inversion_to_domain(
+        [december], domain_file, datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), destination
+    )
+
+    with xr.open_dataset(destination) as cut:
+        assert cut.attrs["cams_product"] == "inversion"
+        assert cut.attrs["cams_release"] == "v99r9"
 
 
 def test_download_in_ranges_reassembles_the_file(tmp_path):

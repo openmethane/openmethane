@@ -16,6 +16,8 @@ build/
 develop-eggs/
 dist/
 downloads/
+# The download tests, not packaging
+!tests/integration/downloads/
 eggs/
 .eggs/
 lib/

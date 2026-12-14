@@ -187,13 +187,16 @@ def test_fetch_missing_skips_files_already_present(server, session, tmp_path):
 
 def test_fetch_missing_fails_if_any_download_fails(server, session, tmp_path):
     server.replies["/good.grib2"] = [Reply(body=b"GRIB data")]
+    # Answered, so a partial file is written before the body falls short
+    server.replies["/truncated.grib2"] = [Reply(body=b"GRIB", content_length=100)]
+    assert list(tmp_path.iterdir()) == []
 
-    with pytest.raises(DownloadFailed, match=r"missing\.grib2"):
+    with pytest.raises(DownloadFailed, match=r"truncated\.grib2"):
         fetch_missing(
-            [server.url("/good.grib2"), server.url("/missing.grib2")], tmp_path, session=session
+            [server.url("/good.grib2"), server.url("/truncated.grib2")], tmp_path, session=session
         )
 
-    assert not (tmp_path / "missing.grib2").exists()
+    assert list(tmp_path.iterdir()) == [tmp_path / "good.grib2"]
 
 
 def test_fetch_missing_rejects_urls_with_the_same_file_name(session, tmp_path):
