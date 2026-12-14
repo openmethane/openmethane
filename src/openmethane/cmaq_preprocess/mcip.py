@@ -78,7 +78,9 @@ def check_sigma_levels(wrf_files: list[str]) -> None:
                 f"WRF output {path} has HYBRID_OPT = {hybrid_opt}, not 0. MCIP, "
                 "CMAQ-Adjoint and the inversion and its preprocessing need WRF run "
                 "on sigma levels "
-                "(hybrid_opt = 0 in namelist.input). Run WRF for this day again."
+                "(hybrid_opt = 0 in namelist.input). Run WRF for this day again "
+                "with `wrf run --force` (or FORCE_WRF=true), since `wrf run` skips "
+                "days whose output is complete."
             )
 
 

@@ -50,7 +50,8 @@ default hybrid levels, and every file has the global attribute
 levels, and so do the inversion and its preprocessing where they turn `VGLVLS`
 into pressure, as `p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output without
 complaint but splits each column's air mass wrongly between layers, so CMAQ
-preprocessing stops before running MCIP on any file with another value.
+preprocessing stops before running MCIP on any file with another value. To
+remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`).
 [openmethane/openmethane#398](https://github.com/openmethane/openmethane/issues/398)
 covers what running on hybrid levels would take.
 
