@@ -47,8 +47,8 @@ has spun up by 00Z. Nothing from the spin-up is published.
 WRF runs on terrain-following sigma levels (`hybrid_opt = 0`), not WRF 4's
 default hybrid levels, and every file has the global attribute
 `HYBRID_OPT = 0`. MCIP 4.2 and CMAQ-Adjoint, both from CMAQ 5.0.2, assume sigma
-levels, and so does the inversion where it turns `VGLVLS` into pressure, as
-`p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output without
+levels, and so do the inversion and its preprocessing where they turn `VGLVLS`
+into pressure, as `p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output without
 complaint but splits each column's air mass wrongly between layers, so CMAQ
 preprocessing stops before running MCIP on any file with another value.
 [openmethane/openmethane#398](https://github.com/openmethane/openmethane/issues/398)
