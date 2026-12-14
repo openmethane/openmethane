@@ -176,7 +176,7 @@ that each model repository attaches to its GitHub releases:
 
 | Package | From | Contains |
 | --- | --- | --- |
-| `openmethane-cmaq` | [CMAQ](https://github.com/openmethane/CMAQ) | `mcip.exe`, the ICON and BCON executables and their runtime `.nml` files, under `/opt/cmaq/bin`. |
+| `openmethane-cmaq` | [CMAQ](https://github.com/openmethane/CMAQ) | `mcip.exe` (MCIP 5.5), the ICON and BCON executables and their runtime `.nml` files, under `/opt/cmaq/bin`. |
 | `openmethane-cmaq-adjoint` | [CMAQ-Adjoint](https://github.com/openmethane/CMAQ-Adjoint) | `ADJOINT_FWD` and `ADJOINT_BWD`, under `/opt/cmaq/bin`. |
 | `openmethane-wrf` | [build-wrf](https://github.com/openmethane/build-wrf) | `wrf.exe` and `real.exe` with WRF's run-time tables under `/opt/wrf`, and the WPS programs and tables under `/opt/wps`. |
 

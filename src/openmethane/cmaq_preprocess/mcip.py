@@ -58,17 +58,16 @@ def day_wrf_files(date: datetime.date, domain: Domain, wrf_dir: pathlib.Path) ->
 
 
 class HybridLevelsError(ValueError):
-    """WRF output is on hybrid levels, which MCIP 4.2 and the inversion can't use."""
+    """WRF output is on hybrid levels, which CMAQ-Adjoint and the inversion can't use."""
 
 
 def check_sigma_levels(wrf_files: list[str]) -> None:
     """
     Stop if any WRF output isn't on terrain-following sigma levels.
 
-    MCIP 4.2 processes output on WRF's hybrid levels without complaint, but
-    takes each layer's air mass from the column's alone, so splits it wrongly
-    between layers. CMAQ-Adjoint, and the pressure calculations in the
-    inversion and its preprocessing, also assume sigma levels. See docs/reference/wrf-outputs.md.
+    MCIP processes output on WRF's hybrid levels, marking it with VGTYP =
+    -9999, but CMAQ-Adjoint and the pressure calculations in the inversion and
+    its preprocessing assume sigma levels. See docs/reference/wrf-outputs.md.
     """
     for path in wrf_files:
         with netCDF4.Dataset(path) as ds:
@@ -164,7 +163,7 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
             "DATA_PATH": mcip_dir,
             "BIN_PATH": mcip_bin_dir,
             "MET_FILES": f"( {' '.join(out_paths)} )",
-            "TERRAIN_FILE": f"{geo_dir}/geo_em.{domain.id}.nc",
+            "GEO_FILE": f"{geo_dir}/geo_em.{domain.id}.nc",
             "MCIP_START_TIME": f"{date.strftime('%Y-%m-%d-%H')}:00:00.0000",
             "MCIP_END_TIME": f"{times[-1].strftime('%Y-%m-%d-%H')}:00:00.0000",
             "MCIP_BTRIM": str(boundary_trim),

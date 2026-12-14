@@ -18,7 +18,7 @@ Everything is under `${STORE_PATH}/wrf/${DOMAIN_NAME}/`, which is `WRF_DIR` and
 | `<YYYYMMDD>00/logs/` | Each program's log |
 | `<YYYYMMDD>00/real-rsl/` | real.exe's per-rank logs |
 | `<YYYYMMDD>00/rsl.out.*`, `rsl.error.*` | wrf.exe's per-rank logs |
-| `geo_em.d01.nc` | The domain's static geography, as geogrid made it. MCIP reads it as `TERRAIN_FILE` |
+| `geo_em.d01.nc` | The domain's static geography, as geogrid made it. MCIP reads it as `file_geo` |
 | `metem/met_em.d01.<YYYY-MM-DD_HH:MM:SS>.nc` | metgrid's output, every 6 hours. Reused by a later run of the same day |
 
 `d01` is WRF's number for the domain in a run. Every run has one domain today,
@@ -46,11 +46,11 @@ has spun up by 00Z. Nothing from the spin-up is published.
 
 WRF runs on terrain-following sigma levels (`hybrid_opt = 0`), not WRF 4's
 default hybrid levels, and every file has the global attribute
-`HYBRID_OPT = 0`. MCIP 4.2 and CMAQ-Adjoint, both from CMAQ 5.0.2, assume sigma
-levels, and so do the inversion and its preprocessing where they turn `VGLVLS`
-into pressure, as `p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output without
-complaint but splits each column's air mass wrongly between layers, so CMAQ
-preprocessing stops before running MCIP on any file with another value. To
+`HYBRID_OPT = 0`. CMAQ-Adjoint, from CMAQ 5.0.2, assumes sigma levels, and so do
+the inversion and its preprocessing where they turn `VGLVLS` into pressure, as
+`p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output, marking it with
+`VGTYP = -9999`, which none of those accept, so CMAQ preprocessing stops before
+running MCIP on any file with another value. To
 remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`). The check
 runs only where MCIP runs, in the daily workflow. A monthly run reads the
 daily runs' MCIP output, so it needs daily runs made from sigma-level WRF.

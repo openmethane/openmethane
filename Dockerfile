@@ -17,8 +17,8 @@ FROM segment/chamber:2 AS chamber
 
 # https://github.com/openmethane/CMAQ: MCIP, ICON and BCON
 FROM scratch AS cmaq-deb
-ADD --checksum=sha256:c4e21a26bd74363e486765726a6c8b7df46060555fab0f09f42a1d54b7231c24 \
-    https://github.com/openmethane/CMAQ/releases/download/v1.1.0/openmethane-cmaq_1.1.0_amd64.deb /
+ADD --checksum=sha256:c33db19dba4d78d8b66c5c48da167ba0c45d0f270d7b86b0f9226e9c2173256b \
+    https://github.com/openmethane/CMAQ/releases/download/v1.2.0/openmethane-cmaq_1.2.0_amd64.deb /
 
 # https://github.com/openmethane/CMAQ-Adjoint: ADJOINT_FWD and ADJOINT_BWD
 FROM scratch AS cmaq-adjoint-deb
