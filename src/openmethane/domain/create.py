@@ -92,7 +92,8 @@ def prepare(spec_path: pathlib.Path, work_dir: pathlib.Path) -> DomainSpec:
 
 def _write_resolved_spec(spec_path: pathlib.Path, spec: DomainSpec, path: pathlib.Path) -> None:
     """
-    Copy a spec, writing in any outer domain trim it left to the default.
+    Copy a spec, writing in any default values (i.e. outer domain trim) so
+    that the spec contains the full definition.
 
     The copy is published with each domain, so it must recreate the domain
     even if the default changes. A spec that sets every trim is copied as it
