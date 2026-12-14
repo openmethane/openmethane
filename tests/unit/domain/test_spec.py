@@ -314,7 +314,7 @@ def test_rejects_a_nest_without_a_parent_cell_beyond_it(offset, before, after):
         DomainSpec.from_dict(content)
 
     assert raised.value.problems == [
-        "Domain nsw2km: must have at least one of aust10km's CMAQ cells beyond it on each side,"
+        "Domain nsw2km: must have at least one of aust10km's cells beyond it on each side,"
         f" since its boundary conditions are read from them, but has {before} before it and"
         f" {after} after it by column. aust10km has 454 columns"
     ]

@@ -325,7 +325,7 @@ def _grid_problems(entries: list[dict]) -> list[str]:
             after = parent_size - offset - entry[size_key]
             if offset < 1 or after < 1:
                 problems.append(
-                    f"Domain {name}: must have at least one of {parent['name']}'s CMAQ cells"
+                    f"Domain {name}: must have at least one of {parent['name']}'s cells"
                     f" beyond it on each side, since its boundary conditions are read from"
                     f" them, but has {offset} before it and {after} after it by {axis}."
                     f" {parent['name']} has {parent_size} {axis}s"
