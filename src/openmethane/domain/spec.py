@@ -15,9 +15,12 @@
 #
 """Domain specs: the YAML file a set of domains is created from.
 
-The format is specified in `docs/reference/domain-spec.md`. A spec is checked
-in full when it's read, and every problem is reported at once, since the
-alternative is finding them one geogrid run at a time.
+The format is specified in `docs/reference/domain-spec.md`. A spec gives each
+domain's CMAQ grid, the grid every step after WRF works on, and a nest's place
+in whole parent cells. The WRF grid, which is larger by the trim, is derived
+from it. A spec is checked in full when it's read, and every problem is
+reported at once, since the alternative is finding them one geogrid run at a
+time.
 """
 
 import pathlib
@@ -27,7 +30,12 @@ import attrs
 import yaml
 
 from openmethane.domain.landuse import DEFAULT_GEOG_DATA_RES
-from openmethane.domain.nesting import domain_set_problems, nest_btrim
+from openmethane.domain.nesting import (
+    NTHIK,
+    domain_set_problems,
+    nest_btrim,
+    ratio_problems,
+)
 from openmethane.wrf.geometry import DomainGeometry, DomainSet, GeometryError
 
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
@@ -46,15 +54,31 @@ PROJECTION_FIELDS = {
     "stand_lon": float,
 }
 OPTIONAL_PROJECTION_FIELDS = {"ref_x": float, "ref_y": float}
-COMMON_FIELDS = {"name": str, "version": str, "e_we": int, "e_sn": int}
+COMMON_FIELDS = {"name": str, "version": str}
 OPTIONAL_COMMON_FIELDS = {"slug": str, "geog_data_res": str}
-OUTER_FIELDS = {"projection": dict, "dx": float, "dy": float, "btrim": int}
+OUTER_FIELDS = {"projection": dict, "dx": float, "dy": float, "ncols": int, "nrows": int}
+OPTIONAL_OUTER_FIELDS = {"btrim": int}
 NEST_FIELDS = {
     "parent": str,
     "parent_grid_ratio": int,
-    "i_parent_start": int,
-    "j_parent_start": int,
+    "parent_col_offset": int,
+    "parent_row_offset": int,
+    "parent_ncols": int,
+    "parent_nrows": int,
 }
+POSITIVE_FIELDS = (
+    "ncols",
+    "nrows",
+    "dx",
+    "dy",
+    "parent_grid_ratio",
+    "parent_ncols",
+    "parent_nrows",
+)
+
+DEFAULT_BTRIM = 5
+"""An outer domain's trim when its spec gives none: MCIP's recommendation, which
+removes WRF's 5-cell boundary zone"""
 TYPE_NAMES = {str: "a string", int: "a whole number", float: "a number", dict: "a mapping"}
 
 
@@ -74,7 +98,7 @@ class SpecDomain:
     id: str
     """WRF's name for the domain among those in the spec, such as d01"""
     btrim: int
-    """The trim: given for an outer domain, and computed for a nest"""
+    """The trim: given for an outer domain, or 5, and computed for a nest"""
     slug: str
     """The short name in cell names"""
 
@@ -128,7 +152,19 @@ class DomainSpec:
             raise SpecError(problems)
 
         problems += _set_problems(entries)
-        geometries = _geometries(entries, problems)
+        if problems:
+            raise SpecError(problems)
+
+        btrims = {
+            entry["name"]: (
+                nest_btrim(entry["parent_grid_ratio"])
+                if "parent" in entry
+                else entry.get("btrim", DEFAULT_BTRIM)
+            )
+            for entry in entries
+        }
+        problems += _grid_problems(entries)
+        geometries = _geometries(entries, btrims, problems)
         if problems:
             raise SpecError(problems)
 
@@ -137,12 +173,9 @@ class DomainSpec:
         except GeometryError as error:
             raise SpecError([str(error)]) from error
 
-        btrims = {
-            entry["name"]: entry["btrim"]
-            if "btrim" in entry
-            else nest_btrim(entry["parent_grid_ratio"])
-            for entry in entries
-        }
+        # The grid checks above make the derived geometry line up and fit, so
+        # this finds overlapping siblings, whose WRF grids reach past their
+        # CMAQ grids by the trim.
         problems = domain_set_problems(geometries, btrims)
         if problems:
             raise SpecError(problems)
@@ -178,18 +211,25 @@ def _entry_problems(index: int, entry) -> list[str]:
     label = f"Domain {entry.get('name', index + 1)}"
     is_nest = "parent" in entry
     own_fields = NEST_FIELDS if is_nest else OUTER_FIELDS
-    other_fields = OUTER_FIELDS if is_nest else NEST_FIELDS
+    other_fields = {**OUTER_FIELDS, **OPTIONAL_OUTER_FIELDS} if is_nest else NEST_FIELDS
 
     problems = []
     misplaced = sorted(set(entry) & set(other_fields))
     if is_nest and misplaced:
         problems.append(
-            f"{label}: a nest takes its projection and spacing from its parent, and its trim"
-            f" is computed, so it can't set {', '.join(misplaced)}"
+            f"{label}: a nest takes its projection and spacing from its parent, its trim is"
+            f" computed, and its size is given in parent cells, so it can't set"
+            f" {', '.join(misplaced)}"
         )
     elif misplaced:
         problems.append(f"{label}: only a nest can set {', '.join(misplaced)}")
-    known = {*COMMON_FIELDS, *OPTIONAL_COMMON_FIELDS, *own_fields, *other_fields}
+    known = {
+        *COMMON_FIELDS,
+        *OPTIONAL_COMMON_FIELDS,
+        *OUTER_FIELDS,
+        *OPTIONAL_OUTER_FIELDS,
+        *NEST_FIELDS,
+    }
     unknown = sorted(set(entry) - known)
     if unknown:
         problems.append(f"{label}: unknown settings {', '.join(unknown)}")
@@ -197,15 +237,9 @@ def _entry_problems(index: int, entry) -> list[str]:
     problems += _type_problems(label, entry, COMMON_FIELDS, required=True)
     problems += _type_problems(label, entry, OPTIONAL_COMMON_FIELDS, required=False)
     problems += _type_problems(label, entry, own_fields, required=True)
-    for key in (
-        "e_we",
-        "e_sn",
-        "dx",
-        "dy",
-        "parent_grid_ratio",
-        "i_parent_start",
-        "j_parent_start",
-    ):
+    if not is_nest:
+        problems += _type_problems(label, entry, OPTIONAL_OUTER_FIELDS, required=False)
+    for key in POSITIVE_FIELDS:
         value = entry.get(key)
         if isinstance(value, int | float) and not isinstance(value, bool) and value <= 0:
             problems.append(f"{label}: `{key}` must be positive, got {value}")
@@ -247,10 +281,64 @@ def _set_problems(entries: list[dict]) -> list[str]:
     return problems
 
 
-def _geometries(entries: list[dict], problems: list[str]) -> list[DomainGeometry]:
+def _cmaq_size(entry: dict) -> tuple[int, int]:
+    """A domain's CMAQ grid: its columns and rows, in its own cells."""
+    if "parent" in entry:
+        ratio = entry["parent_grid_ratio"]
+        return entry["parent_ncols"] * ratio, entry["parent_nrows"] * ratio
+    return entry["ncols"], entry["nrows"]
+
+
+def _grid_problems(entries: list[dict]) -> list[str]:
     """
-    Each domain's geometry. A nest's projection is its outer domain's, and
-    its spacing its parent's over the ratio.
+    Problems with the outer domain's trim, and each nest's ratio and place in
+    its parent's CMAQ grid.
+
+    A nest's boundary conditions are read from the parent's cells next to its
+    CMAQ grid, so at least one parent cell must be left on every side.
+    """
+    by_name = {entry["name"]: entry for entry in entries}
+    problems = []
+    for entry in entries:
+        if "parent" not in entry:
+            if entry.get("btrim", 0) < 0:
+                problems.append(
+                    f"Domain {entry['name']}: `btrim` must be 0 or more, got {entry['btrim']}"
+                )
+            continue
+        name = entry["name"]
+        ratio_issues = ratio_problems(name, entry["parent_grid_ratio"])
+        problems += ratio_issues
+        if ratio_issues:
+            continue
+        parent = by_name[entry["parent"]]
+        parent_cols, parent_rows = _cmaq_size(parent)
+        for axis, offset_key, size_key, parent_size in (
+            ("column", "parent_col_offset", "parent_ncols", parent_cols),
+            ("row", "parent_row_offset", "parent_nrows", parent_rows),
+        ):
+            offset = entry[offset_key]
+            after = parent_size - offset - entry[size_key]
+            if offset < 1 or after < 1:
+                problems.append(
+                    f"Domain {name}: must have at least one of {parent['name']}'s CMAQ cells"
+                    f" beyond it on each side, since its boundary conditions are read from"
+                    f" them, but has {offset} before it and {after} after it by {axis}."
+                    f" {parent['name']} has {parent_size} {axis}s"
+                )
+    return problems
+
+
+def _geometries(
+    entries: list[dict], btrims: dict[str, int], problems: list[str]
+) -> list[DomainGeometry]:
+    """
+    Each domain's WRF geometry, derived from its CMAQ grid.
+
+    The WRF grid is the CMAQ grid with `btrim + NTHIK` cells added on each
+    side. A nest's projection is its outer domain's, its spacing its parent's
+    over the ratio, and its lower-left WRF corner is its trim, in parent
+    cells, before its CMAQ grid.
     """
     by_name = {entry["name"]: entry for entry in entries}
     geometries = []
@@ -264,7 +352,7 @@ def _geometries(entries: list[dict], problems: list[str]) -> list[DomainGeometry
             chain.append(parent)
         outer = chain[-1]
         if "parent" in outer:
-            # A missing parent or a loop, which DomainSet reports
+            # A loop, which DomainSet reports
             outer = next((e for e in entries if "parent" not in e), None)
             if outer is None:
                 problems.append("A spec needs one outer domain, with no parent")
@@ -273,23 +361,42 @@ def _geometries(entries: list[dict], problems: list[str]) -> list[DomainGeometry
         for nest in chain[:-1]:
             ratio *= nest["parent_grid_ratio"]
 
+        name = entry["name"]
+        margin = btrims[name] + NTHIK
+        ncols, nrows = _cmaq_size(entry)
+        projection = dict(outer["projection"])
+        nest_fields = {}
+        if "parent" in entry:
+            # The trim lines up with whole parent cells, so this divides exactly
+            parent_margin = btrims[entry["parent"]] + NTHIK
+            own_margin = margin // entry["parent_grid_ratio"]
+            nest_fields = {
+                "parent": entry["parent"],
+                "parent_grid_ratio": entry["parent_grid_ratio"],
+                "i_parent_start": entry["parent_col_offset"] + 1 + parent_margin - own_margin,
+                "j_parent_start": entry["parent_row_offset"] + 1 + parent_margin - own_margin,
+            }
+        else:
+            # ref_x and ref_y are counted on the CMAQ grid, and WPS counts them
+            # on the WRF grid
+            for key in ("ref_x", "ref_y"):
+                if key in projection:
+                    projection[key] += margin
+
         try:
             geometries.append(
                 DomainGeometry(
-                    name=entry["name"],
+                    name=name,
                     version=entry["version"],
-                    **outer["projection"],
-                    e_we=entry["e_we"],
-                    e_sn=entry["e_sn"],
+                    **projection,
+                    e_we=ncols + 2 * margin + 1,
+                    e_sn=nrows + 2 * margin + 1,
                     dx=outer["dx"] / ratio,
                     dy=outer["dy"] / ratio,
                     geog_data_res=entry.get("geog_data_res", DEFAULT_GEOG_DATA_RES),
-                    parent=entry.get("parent"),
-                    parent_grid_ratio=entry.get("parent_grid_ratio", 1),
-                    i_parent_start=entry.get("i_parent_start", 1),
-                    j_parent_start=entry.get("j_parent_start", 1),
+                    **nest_fields,
                 )
             )
         except ValueError as error:
-            problems.append(f"Domain {entry['name']}: {error}")
+            problems.append(f"Domain {name}: {error}")
     return geometries
