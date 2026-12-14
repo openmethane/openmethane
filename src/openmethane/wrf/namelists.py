@@ -138,7 +138,7 @@ SINGLE_VALUED = {
         "sst_skin",
         "num_land_cat",
     },
-    "dynamics": {"w_damping", "base_temp", "damp_opt"},
+    "dynamics": {"hybrid_opt", "w_damping", "base_temp", "damp_opt"},
     "bdy_control": {"spec_bdy_width", "spec_zone", "relax_zone"},
     "namelist_quilt": {"nio_tasks_per_group", "nio_groups"},
 }

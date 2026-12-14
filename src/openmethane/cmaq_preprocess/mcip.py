@@ -31,6 +31,8 @@ import os
 import pathlib
 from shutil import copyfile
 
+import netCDF4
+
 from openmethane.cmaq_preprocess.read_config_cmaq import Domain
 from openmethane.cmaq_preprocess.utils import (
     compress_nc_file,
@@ -41,6 +43,30 @@ from openmethane.cmaq_preprocess.utils import (
 
 def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
     return f"WRFOUT_{domain}_{time.strftime('%Y-%m-%dT%H%M')}Z.nc"
+
+
+class HybridLevelsError(ValueError):
+    """WRF output is on hybrid levels, which MCIP 4.2 and the inversion can't use."""
+
+
+def check_sigma_levels(wrf_files: list[str]) -> None:
+    """
+    Stop if any WRF output isn't on terrain-following sigma levels.
+
+    MCIP 4.2 processes output on WRF's hybrid levels without complaint, but
+    takes each layer's air mass from the column's alone, so splits it wrongly
+    between layers. CMAQ-Adjoint and the inversion's pressure calculations
+    also assume sigma levels. See docs/reference/wrf-outputs.md.
+    """
+    for path in wrf_files:
+        with netCDF4.Dataset(path) as ds:
+            hybrid_opt = getattr(ds, "HYBRID_OPT", None)
+        if hybrid_opt != 0:
+            raise HybridLevelsError(
+                f"WRF output {path} has HYBRID_OPT = {hybrid_opt}, not 0. MCIP, "
+                "CMAQ-Adjoint and the inversion need WRF run on sigma levels "
+                "(hybrid_opt = 0 in namelist.input). Run WRF for this day again."
+            )
 
 
 def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
@@ -98,9 +124,12 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
         if len(out_paths) == 0:
             raise FileNotFoundError(f"No WRF output found in {wrf_dir / yyyymmddhh}")
 
-        for src, dst in zip(wrf_files, out_paths):
+        for src in wrf_files:
             if not os.path.exists(src):
                 raise AssertionError(f"WRF output {src} not found")
+        check_sigma_levels(wrf_files)
+
+        for src, dst in zip(wrf_files, out_paths):
             copyfile(src, dst)
 
         if fix_simulation_start_date:
