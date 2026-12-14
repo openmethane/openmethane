@@ -24,7 +24,7 @@ DOMAIN_VERSION=v1
 ## Creating a domain
 
 The `create-domain` command creates domains from a spec, a YAML file holding
-each domain's projection and CMAQ grid. One spec can create an outer domain and
+each domain's projection and grid. One spec can create an outer domain and
 nests inside it. [Domain spec format](../reference/domain-spec.md) describes
 every field, and starts with aust10km's spec, which is the easiest place to
 start your own.
@@ -105,8 +105,8 @@ a nest of 1 km cells gets about one source pixel per cell. `prepare` also warns 
 
 ## Domain area and settings
 
-A spec describes each domain's CMAQ grid, the grid Open Methane's results are
-on. `create-domain` works out the WRF grid around it. Key settings are:
+A spec defines each domain's grid: the cells Open Methane's results are
+produced for. Key settings are:
 - the projection and its reference point;
 - the cell size in x and y, in metres;
 - the number of cells in x and y.
@@ -146,20 +146,20 @@ aust10km's cells are 10,000 m x 10,000 m, and its grid is 454 x 430 cells:
     btrim: 5
 ```
 
-WRF runs on a grid larger by `btrim` cells, and one more boundary cell, on each
-side, which MCIP removes. `btrim` defaults to 5, which keeps the CMAQ grid
-clear of WRF's boundary zone. A smaller trim makes WRF's grid smaller, but
-leaves the edges of the CMAQ grid closer to where WRF's boundary conditions are
-applied.
+The meteorology is modelled on a larger grid, with a margin of `btrim` cells,
+and one more boundary cell, on each side. `btrim` defaults to 5, which keeps
+the grid clear of where the meteorological model's boundary conditions are
+applied. A smaller margin is quicker to model, but leaves the edges of the grid
+closer to those boundary conditions.
 
 ### Nests
 
-A nest's place and size are counted in its parent's CMAQ cells:
+A nest's place and size are counted in its parent's cells:
 `parent_col_offset` and `parent_row_offset` are the parent cells before it, and
 `parent_ncols` and `parent_nrows` the parent cells it covers. A nest of 31 x 31
 aust10km cells at ratio 5 is 155 x 155 cells of 2 km. `prepare` picks the
-nest's trim, and rejects a nest with no parent cell beyond it on some side, or
-whose WRF grid overlaps a sibling's.
+nest's margin, and rejects a nest with no parent cell beyond it on some side, or
+that overlaps a sibling, margins included.
 
 Placing it well is up to you, as
 [WPS recommends](https://www2.mmm.ucar.edu/wrf/users/namelist_best_prac_wps.html):
