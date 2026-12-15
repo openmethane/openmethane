@@ -85,19 +85,46 @@ def test_a_tolerance_of_none_skips_values_but_not_attributes(tmp_path):
     assert differences == ["variable T2 attribute units: 'C' != 'K'"]
 
 
-def test_spread_fraction_scales_by_the_spread_or_the_magnitude_of_a_constant_field():
-    assert spread_fraction(numpy.array([1.0, 3.0]), numpy.array([1.0, 3.0])) == 0.0
+def test_spread_fraction_scales_by_the_standard_deviation():
     # Standard deviation 1, RMS difference 0.5
-    assert spread_fraction(numpy.array([1.5, 3.5]), numpy.array([1.0, 3.0])) == 0.5
-    # A constant field scales by its magnitude, and an all-zero one by 1
-    assert spread_fraction(numpy.array([4.0, 4.0]), numpy.array([2.0, 2.0])) == 1.0
-    assert spread_fraction(numpy.array([0.5, 0.5]), numpy.array([0.0, 0.0])) == 0.5
-    # NaN matches only NaN
-    assert (
-        spread_fraction(numpy.array([numpy.nan, 1.0, 3.0]), numpy.array([numpy.nan, 1.0, 3.0]))
-        == 0.0
+    actual, expected = numpy.array([1.5, 3.5]), numpy.array([1.0, 3.0])
+
+    fraction = spread_fraction(actual, expected)
+
+    assert fraction == 0.5
+
+
+def test_spread_fraction_scales_a_constant_field_by_its_magnitude_or_by_1():
+    constant, zeros = numpy.array([2.0, 2.0]), numpy.array([0.0, 0.0])
+
+    of_constant = spread_fraction(numpy.array([4.0, 4.0]), constant)
+    of_zeros = spread_fraction(numpy.array([0.5, 0.5]), zeros)
+
+    assert of_constant == 1.0
+    assert of_zeros == 0.5
+
+
+def test_spread_fraction_counts_nan_as_matching_only_nan():
+    expected = numpy.array([numpy.nan, 1.0, 3.0])
+
+    matching = spread_fraction(numpy.array([numpy.nan, 1.0, 3.0]), expected)
+    unmatched = spread_fraction(numpy.array([1.0, 1.0, 3.0]), expected)
+
+    assert matching == 0.0
+    assert numpy.isnan(unmatched)
+
+
+def test_a_tolerance_fails_a_nan_only_one_file_holds(tmp_path):
+    write_netcdf(tmp_path / "actual.nc", [numpy.nan, 1.0, 2.0])
+    write_netcdf(tmp_path / "expected.nc", [0.0, 1.0, 2.0])
+
+    differences = compare_netcdf(
+        tmp_path / "actual.nc", tmp_path / "expected.nc", tolerances={"T2": 0.3}
     )
-    assert numpy.isnan(spread_fraction(numpy.array([numpy.nan, 1.0]), numpy.array([1.0, 1.0])))
+
+    assert differences == [
+        "variable T2 values: RMS difference nan of the spread, over 0.3; 1 of 3 differ"
+    ]
 
 
 def write_grouped_netcdf(path, values, units="K") -> None:

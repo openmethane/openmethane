@@ -279,8 +279,9 @@ jobs:
         run: uv run --locked --only-group dev ruff format --check --diff .
 
   # Run WRF for a real au-test day: the integration test checks the output
-  # contract and compares the output with the `wrf` test data bundle, so any
-  # change to WRF's output is caught. Runs when WRF paths change, and always on
+  # contract and compares the output with the `wrf` test data bundle, so a
+  # change to WRF's output beyond the differences between CPUs is caught. Runs
+  # when WRF paths change, and always on
   # main, tags and manual runs.
   test-wrf:
     timeout-minutes: 30
