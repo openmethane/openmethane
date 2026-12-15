@@ -1,7 +1,7 @@
 import netCDF4
 import numpy
 
-from openmethane.wrf.compare import compare_namelists, compare_runs, is_log
+from openmethane.wrf.compare import CPU_TOLERANCES, compare_namelists, compare_runs, is_log
 
 
 def write_netcdf(path, values, units="K", title="WRF", zlib=False) -> None:
@@ -53,3 +53,16 @@ def test_compares_two_output_folders(tmp_path):
     report = compare_runs(tmp_path / "actual", tmp_path / "expected", ignore=["main.sh"])
 
     assert report == {"(layout)": ["only in expected: 2022120700/WRFOUT_d02.nc"]}
+
+
+def test_cpu_tolerances_allow_rounding_differences_in_named_variables(tmp_path):
+    for run in ("actual", "expected"):
+        (tmp_path / run).mkdir()
+    write_netcdf(tmp_path / "actual" / "WRFOUT_d01.nc", [290.0, 300.001, 310.0])
+    write_netcdf(tmp_path / "expected" / "WRFOUT_d01.nc", [290.0, 300.0, 310.0])
+
+    exact = compare_runs(tmp_path / "actual", tmp_path / "expected")
+    tolerant = compare_runs(tmp_path / "actual", tmp_path / "expected", tolerances=CPU_TOLERANCES)
+
+    assert list(exact) == ["WRFOUT_d01.nc"]
+    assert tolerant == {}

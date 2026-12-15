@@ -1,7 +1,7 @@
 import netCDF4
 import numpy
 
-from openmethane.util.compare import compare_netcdf, values_equal
+from openmethane.util.compare import compare_netcdf, spread_fraction, values_equal
 
 
 def write_netcdf(path, values, units="K", title="WRF", zlib=False) -> None:
@@ -53,6 +53,51 @@ def test_ignores_the_global_attributes_it_is_given(tmp_path):
     differences = compare_netcdf(tmp_path / "a.nc", tmp_path / "b.nc", ["history", "TITLE"])
 
     assert differences == []
+
+
+def test_tolerances_allow_values_to_differ_by_a_fraction_of_their_spread(tmp_path):
+    write_netcdf(tmp_path / "actual.nc", [0.0, 1.0, 2.0, 3.1])
+    write_netcdf(tmp_path / "expected.nc", [0.0, 1.0, 2.0, 3.0])
+
+    within = compare_netcdf(
+        tmp_path / "actual.nc", tmp_path / "expected.nc", tolerances={"T2": 0.05}
+    )
+    over = compare_netcdf(tmp_path / "actual.nc", tmp_path / "expected.nc", tolerances={"T2": 0.04})
+    exact = compare_netcdf(tmp_path / "actual.nc", tmp_path / "expected.nc")
+
+    # The RMS difference is 0.05, and the spread (standard deviation) 1.118
+    assert within == []
+    assert over == [
+        "variable T2 values: RMS difference 0.0447 of the spread, over 0.04; "
+        "1 of 4 differ, largest by 0.1 (relative 0.0333)"
+    ]
+    assert exact == ["variable T2 values: 1 of 4 differ, largest by 0.1 (relative 0.0333)"]
+
+
+def test_a_tolerance_of_none_skips_values_but_not_attributes(tmp_path):
+    write_netcdf(tmp_path / "actual.nc", [5.0, 6.0], units="C")
+    write_netcdf(tmp_path / "expected.nc", [1.0, 2.0])
+
+    differences = compare_netcdf(
+        tmp_path / "actual.nc", tmp_path / "expected.nc", tolerances={"T2": None}
+    )
+
+    assert differences == ["variable T2 attribute units: 'C' != 'K'"]
+
+
+def test_spread_fraction_scales_by_the_spread_or_the_magnitude_of_a_constant_field():
+    assert spread_fraction(numpy.array([1.0, 3.0]), numpy.array([1.0, 3.0])) == 0.0
+    # Standard deviation 1, RMS difference 0.5
+    assert spread_fraction(numpy.array([1.5, 3.5]), numpy.array([1.0, 3.0])) == 0.5
+    # A constant field scales by its magnitude, and an all-zero one by 1
+    assert spread_fraction(numpy.array([4.0, 4.0]), numpy.array([2.0, 2.0])) == 1.0
+    assert spread_fraction(numpy.array([0.5, 0.5]), numpy.array([0.0, 0.0])) == 0.5
+    # NaN matches only NaN
+    assert (
+        spread_fraction(numpy.array([numpy.nan, 1.0, 3.0]), numpy.array([numpy.nan, 1.0, 3.0]))
+        == 0.0
+    )
+    assert numpy.isnan(spread_fraction(numpy.array([numpy.nan, 1.0]), numpy.array([1.0, 1.0])))
 
 
 def write_grouped_netcdf(path, values, units="K") -> None:

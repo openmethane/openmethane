@@ -3,11 +3,12 @@
 For netCDF files, reports every difference in format, dimensions,
 attributes, compression and values, by variable or attribute. Values are
 compared exactly, with NaN equal to NaN, since the programs whose output is
-compared are deterministic for the same inputs and process count.
+compared are deterministic for the same inputs and process count. A caller can
+name variables whose values are compared with a tolerance, or not at all.
 """
 
 import pathlib
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 import netCDF4
 import numpy
@@ -75,6 +76,7 @@ def compare_netcdf(
     actual: pathlib.Path,
     expected: pathlib.Path,
     ignored_attributes: Iterable[str] = GLOBAL_ATTRIBUTES_IGNORED,
+    tolerances: Mapping[str, float | None] | None = None,
 ) -> list[str]:
     """
     Differences between two netCDF files, the one being checked and the one
@@ -86,19 +88,44 @@ def compare_netcdf(
     way, `ignored_attributes` included, and their differences are named with
     the group's path. Differing values are reported with the largest absolute
     and relative difference.
+
+    `tolerances` names variables, in any group, whose values may differ: by
+    up to the given fraction of the expected values' spread, as the RMS
+    difference (see `spread_fraction`), or by any amount for None. Their
+    dtype, dimensions, attributes and compression are still compared exactly.
     """
     differences = []
     with netCDF4.Dataset(actual) as a, netCDF4.Dataset(expected) as b:
         if a.data_model != b.data_model:
             differences.append(f"format: {a.data_model} != {b.data_model}")
-        differences.extend(_compare_group(a, b, set(ignored_attributes)))
+        differences.extend(_compare_group(a, b, set(ignored_attributes), dict(tolerances or {})))
     return differences
+
+
+def spread_fraction(actual: numpy.ndarray, expected: numpy.ndarray) -> float:
+    """
+    The RMS difference between two arrays of the same shape, as a fraction of
+    the expected values' spread: their standard deviation, or for a constant
+    field their largest magnitude, or 1 if they are all zero.
+
+    NaN if either holds a non-finite value where the other doesn't hold the
+    same one.
+    """
+    actual, expected = numpy.asarray(actual, "f8"), numpy.asarray(expected, "f8")
+    same = (actual == expected) | (numpy.isnan(actual) & numpy.isnan(expected))
+    difference = numpy.where(same, 0.0, actual - expected)
+    if not numpy.isfinite(difference).all():
+        return float("nan")
+    finite = expected[numpy.isfinite(expected)]
+    scale = (finite.std() or numpy.abs(finite).max()) if finite.size else 0.0
+    return float(numpy.sqrt(numpy.mean(difference**2)) / (scale or 1.0))
 
 
 def _compare_group(
     a: netCDF4.Dataset | netCDF4.Group,
     b: netCDF4.Dataset | netCDF4.Group,
     ignored_attributes: set[str],
+    tolerances: dict[str, float | None],
 ) -> list[str]:
     """Differences between two groups and their subgroups, named with the group's path."""
     # The root group's differences are reported as they always were, unprefixed
@@ -123,7 +150,9 @@ def _compare_group(
             continue
         differences.extend(
             f"{prefix}{difference}"
-            for difference in _compare_variable(name, a.variables[name], b.variables[name])
+            for difference in _compare_variable(
+                name, a.variables[name], b.variables[name], tolerances
+            )
         )
 
     for name in sorted(set(a.groups) | set(b.groups)):
@@ -133,11 +162,18 @@ def _compare_group(
                 f"group {path}: only in {'actual' if name in a.groups else 'expected'}"
             )
             continue
-        differences.extend(_compare_group(a.groups[name], b.groups[name], ignored_attributes))
+        differences.extend(
+            _compare_group(a.groups[name], b.groups[name], ignored_attributes, tolerances)
+        )
     return differences
 
 
-def _compare_variable(name: str, a: netCDF4.Variable, b: netCDF4.Variable) -> list[str]:
+def _compare_variable(
+    name: str,
+    a: netCDF4.Variable,
+    b: netCDF4.Variable,
+    tolerances: dict[str, float | None],
+) -> list[str]:
     differences = []
     if a.dtype != b.dtype:
         differences.append(f"variable {name} dtype: {a.dtype} != {b.dtype}")
@@ -150,12 +186,28 @@ def _compare_variable(name: str, a: netCDF4.Variable, b: netCDF4.Variable) -> li
         value_b = b.getncattr(attribute) if attribute in b.ncattrs() else None
         if not _equal(value_a, value_b):
             differences.append(f"variable {name} attribute {attribute}: {value_a!r} != {value_b!r}")
-    if a.shape == b.shape and a.dtype == b.dtype:
+    if (
+        a.shape == b.shape
+        and a.dtype == b.dtype
+        and not (name in tolerances and tolerances[name] is None)
+    ):
         a.set_auto_mask(False)
         b.set_auto_mask(False)
-        values_a, values_b = a[:], b[:]
-        if not _equal(numpy.asarray(values_a), numpy.asarray(values_b)):
-            differences.append(f"variable {name} values: {_describe_values(values_a, values_b)}")
+        values_a, values_b = numpy.asarray(a[:]), numpy.asarray(b[:])
+        if _equal(values_a, values_b):
+            return differences
+        description = _describe_values(values_a, values_b)
+        tolerance = tolerances.get(name)
+        if tolerance is None:
+            differences.append(f"variable {name} values: {description}")
+        else:
+            fraction = spread_fraction(values_a, values_b)
+            # Written to fail on NaN, from a non-finite value only one file holds
+            if not fraction <= tolerance:
+                differences.append(
+                    f"variable {name} values: RMS difference {fraction:.3g} of the spread, "
+                    f"over {tolerance:g}; {description}"
+                )
     return differences
 
 

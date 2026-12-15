@@ -219,7 +219,10 @@ file such as the observations, its contents with `values_equal`.
 The test in `tests/integration/wrf/` runs `wrf run` with the real WRF and WPS
 programs for au-test on 2022-12-07, checks the published output against the
 [WRF output contract](../reference/wrf-outputs.md), and compares it with the
-`wrf` bundle (see below), so any change to WRF's output fails it. It takes
+`wrf` bundle (see below). WRF's output differs at rounding level between CPUs,
+so the values of the fields named in `CPU_TOLERANCES`
+(`src/openmethane/wrf/compare.py`) may differ by a fraction of their spread;
+everything else must match exactly. It takes
 about 5 minutes and needs the image. To run only it, after `make build`:
 
 ```shell

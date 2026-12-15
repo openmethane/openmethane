@@ -303,6 +303,10 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/fnl
           key: wrf-fnl-au-test-2022-12-07
+      # WRF's output depends on the CPU's vendor at rounding level, which the
+      # test allows for, so record the CPU to match a failure against
+      - name: Show the runner's CPU
+        run: lscpu
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
         run: |
