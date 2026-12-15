@@ -52,7 +52,7 @@ WRF runs on terrain-following sigma levels (`hybrid_opt = 0`), not WRF 4's
 default hybrid levels, and every file has the global attribute
 `HYBRID_OPT = 0`. CMAQ-Adjoint, from CMAQ 5.0.2, assumes sigma levels, and so do
 the inversion and its preprocessing where they turn `VGLVLS` into pressure, as
-`p = η·(p_s − p_top) + p_top`. MCIP processes hybrid output, marking it with
+`p = σ·(p_s − p_top) + p_top`. MCIP processes hybrid output, marking it with
 `VGTYP = -9999`, which none of those accept, so CMAQ preprocessing stops before
 running MCIP on any file with another value. To
 remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`). The check

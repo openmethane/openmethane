@@ -143,10 +143,8 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     for idate, date in enumerate(dates):
         print("date =", date)
 
-        ##
         mcip_dir = nested_dir(domain, date, met_dir)
         os.makedirs(mcip_dir, exist_ok=True)
-        ##
         times = day_hours(date)
         wrf_files = day_wrf_files(date, domain, wrf_dir)
 
@@ -194,7 +192,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
             print("MCIP failed with environment:")
             print(environment)
             raise
-        ##
 
         for outPath in out_paths:
             os.unlink(outPath)
@@ -214,7 +211,6 @@ def fix_true_lat(out_paths: list[str], truelat2: float):
     for outPath in out_paths:
         command = f"ncatted -O -a TRUELAT2,global,m,f,{truelat2} {outPath} {outPath}"
         command_list = command.split(" ")
-        ##
         _stdout, stderr = run_command(command_list, verbose=True)
         if len(stderr) > 0:
             raise RuntimeError("Error from ncatted...")
