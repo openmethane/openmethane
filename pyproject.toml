@@ -30,6 +30,7 @@ dependencies = [
 
 [project.scripts]
 wrf = "openmethane.wrf.cli:main"
+create-domain = "openmethane.domain.cli:main"
 
 [dependency-groups]
 tests = [
