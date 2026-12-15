@@ -74,9 +74,9 @@
 /
 
 &dynamics
-    ! Terrain-following sigma levels, not WRF 4's default hybrid levels: MCIP
-    ! 4.2, CMAQ-Adjoint and the inversion's pressure calculations all assume
-    ! sigma levels. See docs/reference/wrf-outputs.md
+    ! Terrain-following sigma levels, not WRF 4's default hybrid levels:
+    ! CMAQ-Adjoint and the inversion's pressure calculations assume sigma
+    ! levels. See docs/reference/wrf-outputs.md
     hybrid_opt = 0
     w_damping = 0
     diff_opt = 1

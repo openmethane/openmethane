@@ -6,7 +6,12 @@ import pathlib
 import netCDF4
 import pytest
 
-from openmethane.cmaq_preprocess.mcip import HybridLevelsError, run_mcip, to_wrf_filename
+from openmethane.cmaq_preprocess.mcip import (
+    HybridLevelsError,
+    MissingWrfOutputError,
+    run_mcip,
+    to_wrf_filename,
+)
 from openmethane.cmaq_preprocess.read_config_cmaq import Domain
 
 DOMAIN = Domain(1, "au-test", "v1", "LamCon_34S_150E", "au-test_v1")
@@ -89,6 +94,29 @@ def test_stops_before_mcip_on_any_day_when_a_later_day_is_on_hybrid_levels(
     with pytest.raises(HybridLevelsError, match=r"WRFOUT_d01_2022-12-08T0600Z\.nc"):
         run_mcip(
             dates=[DAY, NEXT_DAY],
+            domain=DOMAIN,
+            met_dir=tmp_path / "mcip",
+            wrf_dir=wrf_dir,
+            geo_dir=tmp_path / "geo",
+            mcip_bin_dir=tmp_path / "bin",
+            mcip_run_path=mcip_run_path,
+            compress_output=False,
+        )
+
+    assert not (tmp_path / "ran").exists()
+
+
+def test_stops_before_mcip_on_wrf_output_without_the_lead_in_hour(tmp_path, wrf_dir, mcip_run_path):
+    # Output published before the WRF step kept 23Z the day before
+    lead_in_file = wrf_dir / "2022120700" / "WRFOUT_d01_2022-12-06T2300Z.nc"
+    lead_in_file.unlink()
+    assert not (tmp_path / "ran").exists()
+
+    with pytest.raises(
+        MissingWrfOutputError, match=r"2022-12-06T2300Z\.nc not found.*wrf run --force"
+    ):
+        run_mcip(
+            dates=[DAY],
             domain=DOMAIN,
             met_dir=tmp_path / "mcip",
             wrf_dir=wrf_dir,

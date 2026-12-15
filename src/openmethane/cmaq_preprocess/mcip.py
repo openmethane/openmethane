@@ -67,6 +67,10 @@ def day_wrf_files(date: datetime.date, domain: Domain, wrf_dir: pathlib.Path) ->
     return [os.path.join(day_dir, to_wrf_filename(domain.id, time)) for time in wrf_hours(date)]
 
 
+class MissingWrfOutputError(FileNotFoundError):
+    """A day's WRF output is missing a file MCIP reads."""
+
+
 class HybridLevelsError(ValueError):
     """WRF output is on hybrid levels, which CMAQ-Adjoint and the inversion can't use."""
 
@@ -128,7 +132,12 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
         wrf_files = day_wrf_files(date, domain, wrf_dir)
         for src in wrf_files:
             if not os.path.exists(src):
-                raise AssertionError(f"WRF output {src} not found")
+                raise MissingWrfOutputError(
+                    f"WRF output {src} not found. MCIP reads 26 files a day, from 23Z "
+                    "the day before. Output published before the WRF step kept that "
+                    "hour has 25, so run WRF for this day again with `wrf run --force` "
+                    "(or FORCE_WRF=true)."
+                )
         check_sigma_levels(wrf_files)
 
     for idate, date in enumerate(dates):
@@ -190,9 +199,11 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
         for outPath in out_paths:
             os.unlink(outPath)
         if compress_output:
-            files_to_compress = glob.glob(os.path.join(mcip_dir, "MET*_*")) + glob.glob(
-                os.path.join(mcip_dir, "GRID*_*")
-            )
+            files_to_compress = [
+                path
+                for pattern in ("MET*_*", "GRID*_*", "LUFRAC_CRO_*", "SOI_CRO_*", "MOSAIC_CRO_*")
+                for path in glob.glob(os.path.join(mcip_dir, pattern))
+            ]
 
             for fname in files_to_compress:
                 compress_nc_file(fname)
