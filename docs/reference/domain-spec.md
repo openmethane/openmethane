@@ -63,7 +63,9 @@ spec's order among siblings.
 
 `name`, `version` and `slug` start with a letter or digit, and hold only
 letters, digits, `-` and `_`. Names and slugs are unique within a spec. Quote a
-slug that is a number, such as `"10"`.
+slug that is a number, such as `"10"`. A domain's name and version, joined as
+`<name>_<version>`, are its MCIP grid name, so together they have at most 16
+characters.
 
 ### The outer domain
 

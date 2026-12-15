@@ -246,6 +246,33 @@ def test_rejects_identifiers_that_arent_url_safe(key, value):
         DomainSpec.from_dict(content)
 
 
+def test_rejects_a_name_and_version_too_long_for_an_mcip_grid_name():
+    content = {"domains": [outer(name="aust10km-lakes", version="v2")]}
+
+    with pytest.raises(
+        SpecError,
+        match=r"Domain aust10km-lakes: `name` and `version` make the MCIP grid name"
+        r" 'aust10km-lakes_v2', which has 17 characters, but MCIP takes at most 16",
+    ):
+        DomainSpec.from_dict(content)
+
+
+def test_rejects_a_nest_whose_name_and_version_are_too_long_for_an_mcip_grid_name():
+    content = {"domains": [outer(), nest(name="nsw2km-lakes", version="v2-1")]}
+
+    with pytest.raises(SpecError, match="Domain nsw2km-lakes: `name` and `version` make"):
+        DomainSpec.from_dict(content)
+
+
+def test_accepts_a_name_and_version_that_fill_an_mcip_grid_name():
+    content = {"domains": [outer(name="aust10km-lake", version="v2")]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [domain] = list(spec)
+    assert len(f"{domain.geometry.name}_{domain.geometry.version}") == 16
+
+
 def test_rejects_an_unquoted_numeric_slug():
     content = {"domains": [outer(slug=10)]}
 
