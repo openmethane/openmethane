@@ -38,7 +38,7 @@ The suite has four kinds of test:
 | --- | --- | --- | --- |
 | Unit tests | Our Python, with stub programs where a program would run | Our code's output, and the arguments and environment it gives each program | `tests/unit/` |
 | Stage tests | One stage of a workflow on the `wrf` and `openmethane` test data bundles, with stub programs where it runs any | The arguments and environment the stage gives each program, and the stage's output, against regression fixtures where it has them. For our own stages, the output's values are checked against the stage's inputs, and the output is compared with the bundle's recording of it that the next stage's tests read: exactly, apart from attributes that record when a file was made, unless the test notes a tolerance. Bias correction and post-processing have no recording, since no test reads their output, and the downloads' output isn't compared with theirs. 4D-Var, on the linear model, is checked by comparing its gradient with central differences of its cost, and by the inversion converging | `tests/integration/` folders named for the stage |
-| Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change. For the adjoint, 4D-Var's gradient is also compared with central differences of its cost, to check its sensitivities are what `map_sense` takes them to be | `tests/integration/wrf/`, the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/`, the contract test in `test_gradient.py` in `tests/integration/fourdvar/` |
+| Contract tests | A real program, run on inputs as our code prepares them: WRF (marked `wrf`), MCIP, ICON and BCON (`cmaq`), and the adjoint forward and backward (`adjoint`) | The program accepts and uses the inputs we prepare, and writes its output where and in the format we expect. The output's values are compared with recordings in the bundles, so we see when they change. For the adjoint, 4D-Var's gradient is also compared with central differences of its cost, to check its sensitivities are what `map_sense` takes them to be | `tests/integration/wrf/`, `tests/integration/domain/` (geogrid), the contract test in `test_setup_for_cmaq.py` in `tests/integration/cmaq_preprocess/`, `tests/integration/adjoint/`, the contract test in `test_gradient.py` in `tests/integration/fourdvar/` |
 | Download tests | Our code that fetches TropOMI, CAMS and FNL, against the services themselves (marked `network`) | The services still answer our requests as the code expects. The CAMS inversion and FNL files are large, so their tests fetch only the first bytes or the headers | `tests/integration/downloads/` |
 
 In CI, the download tests have a job of their own. Its failure shows on a pull
@@ -76,8 +76,9 @@ When adding a test:
   [Test data bundles](#test-data-bundles)), not in git.
 - Put a test that contacts a third-party service in
   `tests/integration/downloads/`, so an outage fails only those. Apart from
-  the WRF test, which downloads FNL analyses its cache doesn't hold, other
-  tests read only bundles.
+  the WRF test, which downloads FNL analyses its cache doesn't hold, and the
+  geogrid tests, which download WPS's low-resolution geography data and USGS
+  land use with lakes, other tests read only bundles.
 - Mark the test with what it needs or costs (see [Markers](#markers)).
 
 ## Running the tests
@@ -100,7 +101,10 @@ pytest -r a -v
 
 This runs everything, including the WRF integration test, which takes about 5
 minutes and downloads the day's FNL analyses, about 3.4 GB, into `data/fnl` the
-first time (see [WRF integration tests](#wrf-integration-tests)).
+first time (see [WRF integration tests](#wrf-integration-tests)). The geogrid
+tests download WPS's low-resolution geography data and USGS land use with
+lakes, about 170 MB, into `data/test-cache/geog` the first time. Unpacked,
+they take about 2.4 GB.
 
 A single test:
 
@@ -123,7 +127,8 @@ outside the container.
 ## Markers
 
 A handful of tests do reach third-party services, and are marked `network`:
-the download tests, and the WRF test when its FNL cache is empty. Deselect them
+the download tests, the WRF test when its FNL cache is empty, and the geogrid
+tests when the test cache has no geography data. Deselect them
 to run offline, or to keep somebody else's outage from failing the suite:
 
 ```shell
