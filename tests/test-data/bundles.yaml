@@ -22,8 +22,8 @@ wrf:
     inputs: GDAS/FNL 0.25° analyses from GDEX, 2022-12-06 12Z to 2022-12-08 00Z
 
 openmethane:
-  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261214.tar.gz
-  sha256: c94fdc299fa520de35150aae1e8af5581c6e7d71dcacdf7eb78c17055d7016a0
+  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261215.tar.gz
+  sha256: 952af9c1e7396fadc0481832a089b175617d8a9b29df614cd2bfa5e7b802015b
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
@@ -32,14 +32,15 @@ openmethane:
       tests/test-data/record_gradient.py in the 2022-12-07 daily run, as in
       "Open Methane test data" in docs/guides/testing.md. The EAC4 and
       forecasts CAMS cuts and the legacy 2022-12-08 observations carried over
-      from openmethane-test-data.20261203
-    commit: a870e64
+      from openmethane-test-data.20261214
+    commit: de57aab (MCIP 5.5, from openmethane-cmaq 1.2.0)
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
       END_DATE=2022-12-07 (2022-12-08 for the second daily run and the
       monthly run) NCPUS=1 TZ=UTC LC_ALL=C
-    wrf: wrf-test-data.20261214.tar.gz, identical to the daily run's WRF output
+    wrf: wrf-test-data.20261215.tar.gz, identical to the daily run's WRF output
     prior: >-
       openmethane-prior 1.7.4; NOPTA (502) and data.gov.au (504) were down, so
       the NOPTA wells and titles and the NPI facilities came from the
-      2026-12-02 runs that made daily-test-data.20261202, in every run
+      2026-12-02 runs that made daily-test-data.20261202, in every run,
+      as for openmethane-test-data.20261214

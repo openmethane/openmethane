@@ -45,6 +45,8 @@ OUTPUTS = {
         "MET_CRO_2D",
         "MET_CRO_3D",
         "MET_DOT_3D",
+        "LUFRAC_CRO",
+        "SOI_CRO",
     ),
     "ICON_CH4only": ("INIT_CONC_1",),
     "BCON_CH4only": ("BNDY_CONC_1",),
