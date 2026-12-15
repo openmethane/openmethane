@@ -1,39 +1,39 @@
 DENS:
-  max: 1.13928
-  mean: 0.661283
-  min: 0.0920444
+  max: 1.13929
+  mean: 0.659065
+  min: 0.0918884
   nonfinite: 0
-  std: 0.348131
+  std: 0.348888
 DENSA_J:
   max: 10018.3
   mean: 9908.11
-  min: 9710.96
+  min: 9710.94
   nonfinite: 0
-  std: 54.6394
+  std: 54.6409
 JACOBF:
-  max: 119021.0
-  mean: 27487.8
-  min: 8775.79
+  max: 119077.0
+  mean: 27654.1
+  min: 8775.54
   nonfinite: 0
-  std: 27209.4
+  std: 27315.0
 JACOBM:
-  max: 108272.0
-  mean: 25596.4
-  min: 8729.39
+  max: 108444.0
+  mean: 25763.2
+  min: 8729.14
   nonfinite: 0
-  std: 24373.9
+  std: 24507.0
 PRES:
-  max: 99237.2
-  mean: 53755.6
-  min: 5479.33
+  max: 99237.3
+  mean: 53557.1
+  min: 5461.37
   nonfinite: 0
-  std: 32833.2
+  std: 32894.8
 QC:
-  max: 7.91523e-05
-  mean: 3.47059e-09
+  max: 8.92681e-05
+  mean: 4.22476e-09
   min: 0.0
   nonfinite: 0
-  std: 3.77501e-07
+  std: 4.37064e-07
 QG:
   max: 0.0
   mean: 0.0
@@ -47,11 +47,11 @@ QI:
   nonfinite: 0
   std: 0.0
 QR:
-  max: 0.000186251
-  mean: 1.36167e-08
+  max: 0.00019876
+  mean: 1.60941e-08
   min: 0.0
   nonfinite: 0
-  std: 1.08479e-06
+  std: 1.24473e-06
 QS:
   max: 0.0
   mean: 0.0
@@ -59,17 +59,17 @@ QS:
   nonfinite: 0
   std: 0.0
 QV:
-  max: 0.0116261
-  mean: 0.0036454
-  min: 9.96231e-07
+  max: 0.0116289
+  mean: 0.0036283
+  min: 9.94208e-07
   nonfinite: 0
-  std: 0.00373075
+  std: 0.00373291
 TA:
-  max: 310.886
-  mean: 260.184
-  min: 192.609
+  max: 310.882
+  mean: 259.931
+  min: 192.737
   nonfinite: 0
-  std: 39.2274
+  std: 39.3153
 TFLAG:
   max: 2022340.0
   mean: 1066370.0
@@ -77,20 +77,20 @@ TFLAG:
   nonfinite: 0
   std: 957305.0
 WHAT_JD:
-  max: 1.04352
-  mean: 0.00341179
-  min: -0.650715
+  max: 1.04188
+  mean: 0.00484947
+  min: -0.651819
   nonfinite: 0
-  std: 0.0688424
+  std: 0.069253
 ZF:
-  max: 20410.7
-  mean: 7189.03
-  min: 51.7386
+  max: 20471.2
+  mean: 7234.45
+  min: 51.7371
   nonfinite: 0
-  std: 6458.59
+  std: 6512.21
 ZH:
-  max: 19973.2
-  mean: 6883.29
-  min: 25.8123
+  max: 20033.9
+  mean: 6926.61
+  min: 25.8115
   nonfinite: 0
-  std: 6315.84
+  std: 6368.38

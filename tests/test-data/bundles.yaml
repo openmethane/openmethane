@@ -9,41 +9,35 @@
 # docs/guides/testing.md for how to replace one.
 
 wrf:
-  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261127.tar.gz
-  sha256: 03afa4dba1e8c754e381a211c1c53598698f31e7100b1d52b9afa13bc97abec7
+  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261214.tar.gz
+  sha256: 593e2534be5bd5c61ea7bb6679e58f5c4bda9a8f8c4b935a0ca721243aa14099
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: wrf run
-    image: ghcr.io/openmethane/openmethane 1.7.1
+    image: openmethane, built at a870e64 (WRF on sigma levels, hybrid_opt = 0)
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07 NCPUS=1
     inputs: GDAS/FNL 0.25° analyses from GDEX, 2022-12-06 12Z to 2022-12-08 00Z
-    note: >-
-      namelist.wps was then edited to drop SST from fg_name, matching #347,
-      which changed no other output
 
 openmethane:
-  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261203.tar.gz
-  sha256: 530809926a38c939d6dbdcb64e554d9c6c5c3a12ac607077fd6d13c7d9e7d9d4
+  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261214.tar.gz
+  sha256: c94fdc299fa520de35150aae1e8af5581c6e7d71dcacdf7eb78c17055d7016a0
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
-      scripts/docker-e2e-daily.sh for 2022-12-07, then
-      tests/test-data/record_gradient.py in that run, and
-      scripts/docker-e2e-monthly.sh over 2022-12-07 to 2022-12-08, as in
-      "Open Methane test data" in docs/guides/testing.md. The daily runs are
-      those that made daily-test-data.20261202: 2022-12-07 at 417cad4,
-      2022-12-08 at 239d496 (the code the daily workflow runs hasn't changed
-      since). The monthly run is new, at 6114bd3. The EAC4 and forecasts
-      CAMS cuts and the legacy 2022-12-08 observations carried over from
-      daily-test-data.20261128
-    commit: 6114bd3
+      scripts/docker-e2e-daily.sh for 2022-12-07 and 2022-12-08,
+      scripts/docker-e2e-monthly.sh over 2022-12-07 to 2022-12-08, then
+      tests/test-data/record_gradient.py in the 2022-12-07 daily run, as in
+      "Open Methane test data" in docs/guides/testing.md. The EAC4 and
+      forecasts CAMS cuts and the legacy 2022-12-08 observations carried over
+      from openmethane-test-data.20261203
+    commit: a870e64
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
-      END_DATE=2022-12-07 (2022-12-08 for the monthly run) NCPUS=1 TZ=UTC
-      LC_ALL=C
-    wrf: wrf-test-data.20261127.tar.gz, identical to the daily run's WRF output
+      END_DATE=2022-12-07 (2022-12-08 for the second daily run and the
+      monthly run) NCPUS=1 TZ=UTC LC_ALL=C
+    wrf: wrf-test-data.20261214.tar.gz, identical to the daily run's WRF output
     prior: >-
-      openmethane-prior 1.7.4; NOPTA was down (502), so its wells and titles
-      came from the 2026-05-25 snapshot the runs for daily-test-data.20261201
-      used, in every run
+      openmethane-prior 1.7.4; NOPTA (502) and data.gov.au (504) were down, so
+      the NOPTA wells and titles and the NPI facilities came from the
+      2026-12-02 runs that made daily-test-data.20261202, in every run

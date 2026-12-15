@@ -7,7 +7,7 @@ model_coverage:
 model_vis:
   max: 0.0511112
   mean: 0.0301355
-  min: 1.86097e-05
+  min: 1.90405e-05
   nonfinite: 0
   std: 0.0157698
 offset_term:
@@ -41,8 +41,8 @@ value:
   nonfinite: 0
   std: 5.82075
 weight_grid:
-  max: 0.0490256
-  mean: 0.00814598
-  min: 1.75264e-15
+  max: 0.0490114
+  mean: 0.00813723
+  min: 9.09232e-13
   nonfinite: 0
-  std: 0.00992732
+  std: 0.00991759

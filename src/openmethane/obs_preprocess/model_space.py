@@ -103,7 +103,10 @@ class ModelSpace:
         self.edate = int(date_range[1].strftime("%Y%m%d"))
 
         # Only works on one type of vertical projection
-        assert self.gridmeta["VGTYP"] == 7, "Invalid VGTYP"
+        assert self.gridmeta["VGTYP"] == 7, (
+            "VGTYP must be 7 (sigma levels): the inversion needs WRF run on sigma levels "
+            "(hybrid_opt = 0), see docs/reference/wrf-outputs.md"
+        )
 
         # record dimensional data
         self.ncol = self.gridmeta["NCOLS"]
