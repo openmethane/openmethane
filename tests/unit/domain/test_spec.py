@@ -2,6 +2,7 @@ import pytest
 import yaml
 
 from openmethane.domain.landuse import DEFAULT_GEOG_DATA_RES
+from openmethane.domain.nesting import cmaq_offset
 from openmethane.domain.spec import DomainSpec, SpecError
 
 PROJECTION = {
@@ -11,13 +12,13 @@ PROJECTION = {
     "truelat1": -15.0,
     "truelat2": -40.0,
     "stand_lon": 133.302,
-    "ref_x": 233.5,
-    "ref_y": 221.5,
+    "ref_x": 227.5,
+    "ref_y": 215.5,
 }
 
 
 def outer(**overrides) -> dict:
-    """aust10km's geometry, as a spec gives it"""
+    """aust10km's CMAQ grid, as a spec gives it"""
     return {
         "name": "aust10km",
         "version": "v1",
@@ -25,24 +26,24 @@ def outer(**overrides) -> dict:
         "projection": dict(PROJECTION),
         "dx": 10000,
         "dy": 10000,
-        "e_we": 467,
-        "e_sn": 443,
+        "ncols": 454,
+        "nrows": 430,
         "btrim": 5,
         "geog_data_res": "usgs_lakes+default",
     } | overrides
 
 
 def nest(**overrides) -> dict:
-    """A nest of aust10km at ratio 5, clear of its edges"""
+    """A nest of aust10km at ratio 5, clear of its edges, 31 parent cells square"""
     return {
         "name": "nsw2km",
         "version": "v1",
         "parent": "aust10km",
         "parent_grid_ratio": 5,
-        "i_parent_start": 350,
-        "j_parent_start": 120,
-        "e_we": 166,
-        "e_sn": 166,
+        "parent_col_offset": 344,
+        "parent_row_offset": 114,
+        "parent_ncols": 31,
+        "parent_nrows": 31,
     } | overrides
 
 
@@ -53,12 +54,109 @@ def test_reads_an_outer_domain():
 
     [domain] = list(spec)
     assert domain.geometry.name == "aust10km"
-    assert domain.geometry.ref_x == 233.5
     assert domain.geometry.dx == 10000
     assert domain.geometry.geog_data_res == "usgs_lakes+default"
     assert domain.btrim == 5
     assert domain.slug == "10"
     assert domain.id == "d01"
+
+
+def test_an_outer_domains_wrf_grid_is_its_cmaq_grid_and_the_trim():
+    content = {"domains": [outer()]}
+
+    spec = DomainSpec.from_dict(content)
+
+    # aust10km's published WRF grid
+    [domain] = list(spec)
+    assert (domain.geometry.e_we, domain.geometry.e_sn) == (467, 443)
+    assert (domain.geometry.ref_x, domain.geometry.ref_y) == (233.5, 221.5)
+
+
+def test_a_reference_point_outside_the_grid_is_kept():
+    # au-test is a window on aust10km's grid, sharing its reference point
+    content = {
+        "domains": [
+            outer(
+                ncols=10,
+                nrows=10,
+                btrim=1,
+                projection=PROJECTION | {"ref_x": -147.5, "ref_y": -32.5},
+            )
+        ]
+    }
+
+    spec = DomainSpec.from_dict(content)
+
+    # au-test's published WRF grid
+    [domain] = list(spec)
+    assert (domain.geometry.e_we, domain.geometry.e_sn) == (15, 15)
+    assert (domain.geometry.ref_x, domain.geometry.ref_y) == (-145.5, -30.5)
+
+
+def test_without_a_reference_position_the_grid_is_centred():
+    projection = {key: value for key, value in PROJECTION.items() if key not in ("ref_x", "ref_y")}
+    content = {"domains": [outer(projection=projection)]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [domain] = list(spec)
+    assert (domain.geometry.ref_x, domain.geometry.ref_y) == (None, None)
+
+
+def test_the_trim_defaults_to_5():
+    entry = outer()
+    del entry["btrim"]
+
+    spec = DomainSpec.from_dict({"domains": [entry]})
+
+    [domain] = list(spec)
+    assert domain.btrim == 5
+    assert domain.geometry.e_we == 454 + 2 * 6 + 1
+
+
+def test_a_nests_wrf_grid_is_placed_by_its_cmaq_grid():
+    content = {"domains": [outer(), nest()]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [_, domain] = list(spec)
+    # 31 parent cells at ratio 5, plus btrim 4 and the boundary cell on each side
+    assert (domain.geometry.e_we, domain.geometry.e_sn) == (166, 166)
+    assert (domain.geometry.i_parent_start, domain.geometry.j_parent_start) == (350, 120)
+    # The writer's offset, from the WRF grid, is the one the spec gave
+    assert cmaq_offset(domain.geometry.i_parent_start, 5, domain.btrim, 5) == 344
+    assert cmaq_offset(domain.geometry.j_parent_start, 5, domain.btrim, 5) == 114
+
+
+@pytest.mark.parametrize("ratio", [3, 5, 7, 9])
+def test_a_nests_offset_survives_the_round_trip_through_wrf(ratio):
+    content = {"domains": [outer(), nest(parent_grid_ratio=ratio, parent_col_offset=1)]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [_, domain] = list(spec)
+    geometry = domain.geometry
+    assert cmaq_offset(geometry.i_parent_start, 5, domain.btrim, ratio) == 1
+    assert (geometry.e_we - 1) % ratio == 0
+
+
+def test_a_nest_carries_its_outer_domains_wrf_reference_position():
+    content = {"domains": [outer(), nest()]}
+
+    spec = DomainSpec.from_dict(content)
+
+    [_, domain] = list(spec)
+    assert (domain.geometry.ref_x, domain.geometry.ref_y) == (233.5, 221.5)
+
+
+def test_a_misplaced_nest_is_reported_once_in_the_specs_terms():
+    content = {"domains": [outer(btrim=0), nest(parent_grid_ratio=3, parent_col_offset=0)]}
+
+    with pytest.raises(SpecError) as raised:
+        DomainSpec.from_dict(content)
+
+    assert len(raised.value.problems) == 1
+    assert "parent_start" not in raised.value.problems[0]
 
 
 def test_a_nest_takes_its_projection_and_spacing_from_its_parents():
@@ -69,10 +167,10 @@ def test_a_nest_takes_its_projection_and_spacing_from_its_parents():
             nest(
                 name="sydney400m",
                 parent="nsw2km",
-                i_parent_start=40,
-                j_parent_start=40,
-                e_we=76,
-                e_sn=76,
+                parent_col_offset=35,
+                parent_row_offset=35,
+                parent_ncols=13,
+                parent_nrows=13,
             ),
         ]
     }
@@ -86,9 +184,9 @@ def test_a_nest_takes_its_projection_and_spacing_from_its_parents():
     assert geometries["sydney400m"].ref_lat == PROJECTION["ref_lat"]
 
 
-@pytest.mark.parametrize(("ratio", "e_we", "btrim"), [(3, 166, 5), (5, 166, 4), (7, 162, 6)])
-def test_a_nests_trim_is_the_smallest_that_lines_it_up_with_its_parent(ratio, e_we, btrim):
-    content = {"domains": [outer(), nest(parent_grid_ratio=ratio, e_we=e_we, e_sn=e_we)]}
+@pytest.mark.parametrize(("ratio", "btrim"), [(3, 5), (5, 4), (7, 6)])
+def test_a_nests_trim_is_the_smallest_that_lines_it_up_with_its_parent(ratio, btrim):
+    content = {"domains": [outer(), nest(parent_grid_ratio=ratio)]}
 
     spec = DomainSpec.from_dict(content)
 
@@ -125,7 +223,7 @@ def test_land_use_defaults_to_usgs_with_lakes():
 
 
 def test_reports_every_problem_at_once():
-    content = {"domains": [outer(btrim="5", extra=1), nest(dx=2000, e_we=0)]}
+    content = {"domains": [outer(btrim="5", extra=1), nest(dx=2000, parent_ncols=0)]}
 
     with pytest.raises(SpecError) as raised:
         DomainSpec.from_dict(content)
@@ -133,9 +231,9 @@ def test_reports_every_problem_at_once():
     assert raised.value.problems == [
         "Domain aust10km: unknown settings extra",
         "Domain aust10km: `btrim` must be a whole number, got '5'",
-        "Domain nsw2km: a nest takes its projection and spacing from its parent, and its trim"
-        " is computed, so it can't set dx",
-        "Domain nsw2km: `e_we` must be positive, got 0",
+        "Domain nsw2km: a nest takes its projection and spacing from its parent, its trim is"
+        " computed, and its size is given in parent cells, so it can't set dx",
+        "Domain nsw2km: `parent_ncols` must be positive, got 0",
     ]
 
 
@@ -206,15 +304,75 @@ def test_rejects_projections_other_than_lambert():
         DomainSpec.from_dict(content)
 
 
-def test_rejects_a_misplaced_nest():
-    content = {"domains": [outer(), nest(i_parent_start=4)]}
+@pytest.mark.parametrize(
+    ("offset", "before", "after"), [(0, 0, 423), (423, 423, 0), (430, 430, -7)]
+)
+def test_rejects_a_nest_without_a_parent_cell_beyond_it(offset, before, after):
+    content = {"domains": [outer(), nest(parent_col_offset=offset)]}
 
-    with pytest.raises(SpecError, match="must have at least one of aust10km's CMAQ cells"):
+    with pytest.raises(SpecError) as raised:
+        DomainSpec.from_dict(content)
+
+    assert raised.value.problems == [
+        "Domain nsw2km: must have at least one of aust10km's cells beyond it on each side,"
+        f" since its boundary conditions are read from them, but has {before} before it and"
+        f" {after} after it by column. aust10km has 454 columns"
+    ]
+
+
+def test_accepts_a_nest_with_one_parent_cell_beyond_it():
+    content = {"domains": [outer(), nest(parent_col_offset=1, parent_row_offset=398)]}
+
+    spec = DomainSpec.from_dict(content)
+
+    assert [domain.geometry.name for domain in spec] == ["aust10km", "nsw2km"]
+
+
+def test_rejects_a_nest_setting_its_size_in_its_own_cells():
+    content = {"domains": [outer(), nest(ncols=155)]}
+
+    with pytest.raises(SpecError, match="its size is given in parent cells, so it can't set ncols"):
         DomainSpec.from_dict(content)
 
 
+def test_rejects_a_negative_trim():
+    content = {"domains": [outer(btrim=-1)]}
+
+    with pytest.raises(SpecError, match="`btrim` must be 0 or more, got -1"):
+        DomainSpec.from_dict(content)
+
+
+def test_rejects_overlapping_siblings():
+    # The CMAQ grids are 1 parent cell apart, but each WRF grid reaches 1 parent
+    # cell past its CMAQ grid
+    content = {
+        "domains": [
+            outer(),
+            nest(parent_col_offset=10, parent_ncols=31),
+            nest(name="vic2km", parent_col_offset=42, parent_ncols=31),
+        ]
+    }
+
+    with pytest.raises(SpecError, match="Domains nsw2km and vic2km overlap in their parent"):
+        DomainSpec.from_dict(content)
+
+
+def test_accepts_siblings_whose_wrf_grids_dont_overlap():
+    content = {
+        "domains": [
+            outer(),
+            nest(parent_col_offset=10, parent_ncols=31),
+            nest(name="vic2km", parent_col_offset=43, parent_ncols=31),
+        ]
+    }
+
+    spec = DomainSpec.from_dict(content)
+
+    assert [domain.geometry.name for domain in spec] == ["aust10km", "nsw2km", "vic2km"]
+
+
 def test_rejects_an_even_ratio():
-    content = {"domains": [outer(), nest(parent_grid_ratio=4, e_we=165, e_sn=165)]}
+    content = {"domains": [outer(), nest(parent_grid_ratio=4)]}
 
     with pytest.raises(SpecError, match="parent_grid_ratio must be odd and at least 3, got 4"):
         DomainSpec.from_dict(content)
