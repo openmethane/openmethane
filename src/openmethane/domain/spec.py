@@ -45,6 +45,12 @@ Names, versions and slugs. They're used in URLs, file names such as
 escaping and have no dots.
 """
 
+MAX_GRID_NAME_LENGTH = 16
+"""
+The longest `<name>_<version>`. The workflow uses it as the MCIP grid name,
+and MCIP, ICON and BCON hold grid names of at most 16 characters.
+"""
+
 PROJECTION_FIELDS = {
     "map_proj": str,
     "ref_lat": float,
@@ -245,13 +251,7 @@ def _entry_problems(index: int, entry) -> list[str]:
         value = entry.get(key)
         if isinstance(value, int | float) and not isinstance(value, bool) and value <= 0:
             problems.append(f"{label}: `{key}` must be positive, got {value}")
-    for key in ("name", "version", "slug"):
-        value = entry.get(key)
-        if isinstance(value, str) and not IDENTIFIER.fullmatch(value):
-            problems.append(
-                f"{label}: `{key}` {value!r} must start with a letter or digit, and hold only"
-                " letters, digits, `-` and `_`"
-            )
+    problems += _identifier_problems(label, entry)
 
     projection = entry.get("projection")
     if not is_nest and isinstance(projection, dict):
@@ -263,6 +263,28 @@ def _entry_problems(index: int, entry) -> list[str]:
             problems.append(f"{label}: unknown settings {', '.join(unknown)}")
         if projection.get("map_proj", "lambert") != "lambert":
             problems.append(f"{label}: only the `lambert` map projection is supported")
+    return problems
+
+
+def _identifier_problems(label: str, entry: dict) -> list[str]:
+    """Problems with a domain's name, version and slug."""
+    problems = []
+    for key in ("name", "version", "slug"):
+        value = entry.get(key)
+        if isinstance(value, str) and not IDENTIFIER.fullmatch(value):
+            problems.append(
+                f"{label}: `{key}` {value!r} must start with a letter or digit, and hold only"
+                " letters, digits, `-` and `_`"
+            )
+    name, version = entry.get("name"), entry.get("version")
+    if isinstance(name, str) and isinstance(version, str):
+        grid_name = f"{name}_{version}"
+        if len(grid_name) > MAX_GRID_NAME_LENGTH:
+            problems.append(
+                f"{label}: `name` and `version` make the MCIP grid name {grid_name!r}, which"
+                f" has {len(grid_name)} characters, but MCIP takes at most"
+                f" {MAX_GRID_NAME_LENGTH}"
+            )
     return problems
 
 
