@@ -22,7 +22,7 @@ from openmethane.domain.spec import SpecError
 from openmethane.util.checksum import file_sha256
 from openmethane.util.process import ProgramFailed
 
-# au-test v1's geometry, as a spec gives it
+# au-test v1's CMAQ grid, as a spec gives it
 AU_TEST = {
     "name": "au-test",
     "version": "v1",
@@ -34,13 +34,13 @@ AU_TEST = {
         "truelat1": -15.0,
         "truelat2": -40.0,
         "stand_lon": 133.302,
-        "ref_x": -145.5,
-        "ref_y": -30.5,
+        "ref_x": -147.5,
+        "ref_y": -32.5,
     },
     "dx": 10000,
     "dy": 10000,
-    "e_we": 15,
-    "e_sn": 15,
+    "ncols": 10,
+    "nrows": 10,
     "btrim": 1,
     "geog_data_res": "usgs_lakes+default",
 }
@@ -146,6 +146,18 @@ def test_prepare_writes_the_geogrid_namelist_and_the_spec(spec_path, work_dir):
     assert (work_dir / SPEC_FILE).read_text() == spec_path.read_text()
 
 
+def test_prepare_writes_the_default_trim_into_the_spec(tmp_path, work_dir):
+    spec_path = tmp_path / "au-test.yaml"
+    entry = {key: value for key, value in AU_TEST.items() if key != "btrim"}
+    spec_path.write_text(yaml.safe_dump({"domains": [entry]}))
+    assert "btrim" not in yaml.safe_load(spec_path.read_text())["domains"][0]
+
+    prepare(spec_path, work_dir)
+
+    written = yaml.safe_load((work_dir / SPEC_FILE).read_text())
+    assert written == {"domains": [entry | {"btrim": 5}]}
+
+
 def test_prepare_warns_of_unsupported_land_use(tmp_path, work_dir, caplog):
     spec_path = tmp_path / "modis.yaml"
     spec_path.write_text(
@@ -169,9 +181,9 @@ def test_prepare_refuses_a_working_folder_with_files(spec_path, work_dir):
 
 def test_prepare_writes_nothing_for_an_invalid_spec(tmp_path, work_dir):
     spec_path = tmp_path / "bad.yaml"
-    spec_path.write_text(yaml.safe_dump({"domains": [AU_TEST | {"btrim": 7}]}))
+    spec_path.write_text(yaml.safe_dump({"domains": [AU_TEST | {"btrim": -1}]}))
 
-    with pytest.raises(SpecError, match="leaves no cells"):
+    with pytest.raises(SpecError, match="must be 0 or more"):
         prepare(spec_path, work_dir)
 
     assert not work_dir.exists()

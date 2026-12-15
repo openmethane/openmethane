@@ -40,8 +40,8 @@ SPEC = {
             },
             "dx": 10000,
             "dy": 10000,
-            "e_we": 40,
-            "e_sn": 40,
+            "ncols": 35,
+            "nrows": 35,
             "btrim": 1,
             "geog_data_res": "usgs_lakes+lowres",
         },
@@ -50,10 +50,10 @@ SPEC = {
             "version": "v1",
             "parent": "sydney10km",
             "parent_grid_ratio": 3,
-            "i_parent_start": 15,
-            "j_parent_start": 12,
-            "e_we": 31,
-            "e_sn": 31,
+            "parent_col_offset": 14,
+            "parent_row_offset": 11,
+            "parent_ncols": 6,
+            "parent_nrows": 6,
             "geog_data_res": "usgs_lakes+lowres",
         },
     ]
@@ -91,14 +91,13 @@ def test_creates_a_nest_lined_up_with_its_parent(spec_path, geog_cache, tmp_path
     outer_path, nest_path = from_geogrid(work_dir, output_dir)
 
     with xr.open_dataset(outer_path) as outer, xr.open_dataset(nest_path) as nest:
-        assert outer.sizes["x"] == 39 - 2 * 2
-        assert nest.sizes["x"] == 30 - 2 * 6
+        assert outer.sizes["x"] == 35
+        assert nest.sizes["x"] == 6 * 3
+        assert nest.attrs["parent_cmaq_col_offset"] == 14
+        assert nest.attrs["parent_cmaq_row_offset"] == 11
         ratio = nest.attrs["wrf_parent_grid_ratio"]
         blocks = nest.sizes["x"] // ratio
-        for axis, offset in (
-            ("x", nest.attrs["parent_cmaq_col_offset"]),
-            ("y", nest.attrs["parent_cmaq_row_offset"]),
-        ):
+        for axis, offset in (("x", 14), ("y", 11)):
             # Every ratio-th nest cell edge is the parent cell edge the offset
             # names. Each domain's grid is placed from its own single-precision
             # centre in geo_em, which is good to about a metre and a half.

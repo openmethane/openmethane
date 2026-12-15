@@ -105,18 +105,15 @@ a nest of 1 km cells gets about one source pixel per cell. `prepare` also warns 
 
 ## Domain area and settings
 
-The location and shape of a domain are
-[`namelist.wps` settings](https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/wps.html#wps-namelist-variables),
-under the same names in the spec. Key settings are:
-- the projection;
-- the grid cell size in x and y, in metres;
-- the number of grid cells in x and y;
-- the reference point. By default the grid is centred on it.
+A spec defines each domain's grid: the cells Open Methane's results are
+produced for. Key settings are:
+- the projection and its reference point;
+- the cell size in x and y, in metres;
+- the number of cells in x and y.
 
 ### Projection
 
-aust10km uses a Lambert conformal conic projection, the only one supported,
-with its reference point at the centre of its 467 x 443 grid:
+aust10km uses a Lambert conformal conic projection, the only one supported:
 
 ```yaml
     projection:
@@ -126,40 +123,42 @@ with its reference point at the centre of its 467 x 443 grid:
       stand_lon: 133.302
       ref_lat: -27.644
       ref_lon: 133.302
-      ref_x: 233.5
-      ref_y: 221.5
 ```
 
-A domain that shares this projection, with only `ref_lat` and `ref_lon` moved,
-is the simplest to start from.
+`ref_lat` and `ref_lon` are the latitude and longitude of the grid's centre.
+For a domain in Australia, keep aust10km's `truelat1`, `truelat2` and
+`stand_lon`. To place the grid other than centred on that point, for example on
+another domain's cells, see
+[Positioning the grid](../reference/domain-spec.md#positioning-the-grid).
 
 ### Grid
 
-aust10km's cells are 10,000 m x 10,000 m, and its grid is 467 x 443:
+aust10km's cells are 10,000 m x 10,000 m, and its grid is 454 x 430 cells:
 
 ```yaml
     dx: 10000
     dy: 10000
-    e_we: 467
-    e_sn: 443
+    ncols: 454
+    nrows: 430
     btrim: 5
 ```
 
-`e_we` and `e_sn` count WRF's staggered grid, one more than its cells. MCIP
-then removes `btrim` cells from each edge, and one more boundary cell, to give
-the CMAQ grid the rest of Open Methane works on, so the grid shrinks by
-`2·btrim + 3` in each direction: aust10km's CMAQ grid is 454 x 430.
-
-> [!WARNING]
-> On a small domain, the trim can consume the entire grid. The `au-test`
-> domain is only 10 x 10 cells, so its `btrim` is 1. `prepare` rejects a trim
-> that leaves no cells.
+The meteorology is modelled on a larger grid, with a margin of `btrim` cells,
+and one more boundary cell, on each side. `btrim` defaults to 5, which keeps
+the grid clear of where the meteorological model's boundary conditions are
+applied. A smaller margin is quicker to model, but leaves the edges of the grid
+closer to those boundary conditions.
 
 ### Nests
 
-A nest's trim isn't in the spec: `prepare` picks it so the nest's CMAQ grid
-lines up with whole cells of its parent's. `prepare` only rejects a nest with
-no parent CMAQ cell beyond it on some side. Placing it well is up to you, as
+A nest's place and size are counted in its parent's cells:
+`parent_col_offset` and `parent_row_offset` are the parent cells before it, and
+`parent_ncols` and `parent_nrows` the parent cells it covers. A nest of 31 x 31
+aust10km cells at ratio 5 is 155 x 155 cells of 2 km. `prepare` picks the
+nest's margin, and rejects a nest with no parent cell beyond it on some side, or
+that overlaps a sibling, margins included.
+
+Placing it well is up to you, as
 [WPS recommends](https://www2.mmm.ucar.edu/wrf/users/namelist_best_prac_wps.html):
 
 - leave about a third of the parent on each side of the nest;

@@ -77,6 +77,15 @@ def cmaq_offset(parent_start: int, parent_btrim: int, btrim: int, ratio: int) ->
     return parent_start - 1 - (parent_btrim + NTHIK) + (btrim + NTHIK) // ratio
 
 
+def ratio_problems(name: str, ratio: int) -> list[str]:
+    """Problems with a nest's `parent_grid_ratio`, which must be odd and at least 3."""
+    # WRF allows even ratios, but they lose the centre cell, and odd ratios
+    # give the best results.
+    if ratio < 3 or ratio % 2 == 0:
+        return [f"Domain {name}: parent_grid_ratio must be odd and at least 3, got {ratio}"]
+    return []
+
+
 def trim_problems(geometry: DomainGeometry, btrim: int) -> list[str]:
     """Problems with a domain's trim, which must be 0 or more and leave cells."""
     if btrim < 0:
@@ -108,12 +117,10 @@ def nest_problems(
     """
     name = nest.name
     ratio = nest.parent_grid_ratio
-    # WRF allows even ratios, but they lose the centre cell, and odd ratios
-    # give the best results.
-    if ratio < 3 or ratio % 2 == 0:
-        return [f"Domain {name}: parent_grid_ratio must be odd and at least 3, got {ratio}"]
+    problems = ratio_problems(name, ratio)
+    if problems:
+        return problems
 
-    problems = []
     for setting, size in (("e_we", nest.e_we), ("e_sn", nest.e_sn)):
         # So the nest's far edge lands on a parent grid point
         if (size - 1) % ratio:
