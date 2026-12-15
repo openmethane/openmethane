@@ -209,7 +209,10 @@ class ObsStationary(ObsSimple):
         }
 
     def add_visibility(self, proportion, model_space):
-        assert model_space.gridmeta["VGTYP"] == 7, "invalid VGTYP"
+        assert model_space.gridmeta["VGTYP"] == 7, (
+            "VGTYP must be 7 (sigma levels): the inversion needs WRF run on sigma levels "
+            "(hybrid_opt = 0), see docs/reference/wrf-outputs.md"
+        )
         return {k: v for k, v in proportion.items()}
 
 
@@ -330,7 +333,10 @@ class ObsInstantRay(ObsSimple):
         return result
 
     def add_visibility(self, proportion, model_space):
-        assert model_space.gridmeta["VGTYP"] == 7, "invalid VGTYP"
+        assert model_space.gridmeta["VGTYP"] == 7, (
+            "VGTYP must be 7 (sigma levels): the inversion needs WRF run on sigma levels "
+            "(hybrid_opt = 0), see docs/reference/wrf-outputs.md"
+        )
         return {k: v for k, v in proportion.items()}
 
 

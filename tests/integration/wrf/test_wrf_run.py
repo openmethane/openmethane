@@ -82,6 +82,7 @@ def test_publishes_the_reference_day_in_the_layout_mcip_reads(wrf_environment, w
     for name, hour in zip(expected, hours):
         with netCDF4.Dataset(day / name) as ours:
             assert ours.dimensions["Time"].size == 1, name
+            assert ours.HYBRID_OPT == 0, name
             assert netCDF4.chartostring(ours["Times"][:])[0] == f"{hour:%Y-%m-%d_%H:%M:%S}", name
 
     differences = compare_runs(output_path, wrf_data / "au-test")

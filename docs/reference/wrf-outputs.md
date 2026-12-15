@@ -42,6 +42,21 @@ the labelled time, the start of the averaging period.
 The day's WRF run starts 12 hours earlier, at 12Z the day before, so the model
 has spun up by 00Z. Nothing from the spin-up is published.
 
+## Vertical levels
+
+WRF runs on terrain-following sigma levels (`hybrid_opt = 0`), not WRF 4's
+default hybrid levels, and every file has the global attribute
+`HYBRID_OPT = 0`. MCIP 4.2 and CMAQ-Adjoint, both from CMAQ 5.0.2, assume sigma
+levels, and so do the inversion and its preprocessing where they turn `VGLVLS`
+into pressure, as `p = σ·(p_s − p_top) + p_top`. MCIP processes hybrid output without
+complaint but splits each column's air mass wrongly between layers, so CMAQ
+preprocessing stops before running MCIP on any file with another value. To
+remake such a day, run `wrf run --force` (or set `FORCE_WRF=true`). The check
+runs only where MCIP runs, in the daily workflow. A monthly run reads the
+daily runs' MCIP output, so it needs daily runs made from sigma-level WRF.
+[openmethane/openmethane#398](https://github.com/openmethane/openmethane/issues/398)
+covers what running on hybrid levels would take.
+
 ## When a day is complete
 
 A day is complete when all 25 averaged files exist for every domain, and no raw
