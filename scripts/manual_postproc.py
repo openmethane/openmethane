@@ -18,7 +18,8 @@ logger = get_logger(__name__)
     "-f",
     "--posterior-file",
     help="Path to posterior multipliers",
-    type=click.File(),
+    # a path, not click.File: netCDF4.Dataset opens it by name
+    type=click.Path(exists=True, file_okay=True, dir_okay=False),
 )
 @click.option(
     "-p",
