@@ -113,8 +113,7 @@ produced for. Key settings are:
 
 ### Projection
 
-aust10km uses a Lambert conformal conic projection, the only one supported,
-with its reference point at the centre of its 454 x 430 grid:
+aust10km uses a Lambert conformal conic projection, the only one supported:
 
 ```yaml
     projection:
@@ -124,15 +123,13 @@ with its reference point at the centre of its 454 x 430 grid:
       stand_lon: 133.302
       ref_lat: -27.644
       ref_lon: 133.302
-      ref_x: 227.5
-      ref_y: 215.5
 ```
 
-Without `ref_x` and `ref_y`, the grid is centred on the reference point. A
-domain that shares this projection, with only `ref_lat` and `ref_lon` moved, is
-the simplest to start from. To place a domain on aust10km's grid instead, keep
-aust10km's reference point and set `ref_x` and `ref_y` to its position
-relative to the new grid, as au-test does with `ref_x: -147.5`.
+`ref_lat` and `ref_lon` are the latitude and longitude of the grid's centre.
+For a domain in Australia, keep aust10km's `truelat1`, `truelat2` and
+`stand_lon`. To place the grid other than centred on that point, for example on
+another domain's cells, see
+[Positioning the grid](../reference/domain-spec.md#positioning-the-grid).
 
 ### Grid
 
