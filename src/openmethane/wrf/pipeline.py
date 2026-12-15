@@ -223,7 +223,7 @@ def average(config: WrfConfig, window: RunWindow) -> None:
     frame_counts = set(frames) if isinstance(frames, list) else {frames}
     if len(frame_counts) != 1:
         raise averaging.AveragingError(f"frames_per_outfile differs between domains: {frames}")
-    averaging.average_window(folder, frame_counts.pop(), window.first_kept, window.end)
+    averaging.average_window(folder, frame_counts.pop(), window.first_written, window.end)
 
 
 def publish(config: WrfConfig, windows: list[RunWindow], succeeded: bool) -> None:

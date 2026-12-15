@@ -35,13 +35,14 @@ def test_names_match_the_files_mcip_reads(wrf_data):
     assert sorted(names) == published
 
 
-def test_a_day_has_25_files_per_domain():
+def test_a_day_has_26_files_per_domain_from_the_lead_in_hour():
     names = expected_files(DomainSet.from_geometries([OUTER, NEST]), DAY)
 
-    assert len(names) == 50
-    assert names[0] == "WRFOUT_d01_2022-12-07T0000Z.nc"
-    assert names[24] == "WRFOUT_d01_2022-12-08T0000Z.nc"
-    assert names[25] == "WRFOUT_d02_2022-12-07T0000Z.nc"
+    assert len(names) == 52
+    assert names[0] == "WRFOUT_d01_2022-12-06T2300Z.nc"
+    assert names[1] == "WRFOUT_d01_2022-12-07T0000Z.nc"
+    assert names[25] == "WRFOUT_d01_2022-12-08T0000Z.nc"
+    assert names[26] == "WRFOUT_d02_2022-12-06T2300Z.nc"
 
 
 def test_averaged_file_name():
@@ -91,4 +92,4 @@ def test_raw_output_left_over_makes_the_day_incomplete(tmp_path):
 def test_a_day_with_no_folder_is_missing_everything(tmp_path):
     domains = DomainSet.from_geometries([OUTER])
 
-    assert len(missing_files(tmp_path, domains, DAY)) == 25
+    assert len(missing_files(tmp_path, domains, DAY)) == 26

@@ -40,6 +40,12 @@ LAI:
   min: 0.735309
   nonfinite: 0
   std: 0.350114
+LH:
+  max: 248.004
+  mean: 51.8933
+  min: 0.505269
+  nonfinite: 0
+  std: 54.6168
 MOLI:
   max: 1.25
   mean: -0.0073674
@@ -64,12 +70,6 @@ Q2:
   min: 0.00743829
   nonfinite: 0
   std: 0.000959674
-QFX:
-  max: 248.004
-  mean: 51.8933
-  min: 0.505269
-  nonfinite: 0
-  std: 54.6168
 RADYNI:
   max: 0.312418
   mean: 0.0361821
@@ -113,6 +113,12 @@ SLTYP:
   nonfinite: 0
   std: 2.45854
 SNOCOV:
+  max: 0.0
+  mean: 0.0
+  min: 0.0
+  nonfinite: 0
+  std: 0.0
+SNOWH:
   max: 0.0
   mean: 0.0
   min: 0.0
@@ -179,11 +185,11 @@ WBAR:
   nonfinite: 0
   std: 0.232654
 WDIR10:
-  max: 359.99
-  mean: 174.761
-  min: 0.0391846
+  max: 359.976
+  mean: 142.733
+  min: 0.0136108
   nonfinite: 0
-  std: 158.577
+  std: 153.161
 WR:
   max: 2.37459e-05
   mean: 3.01781e-08
@@ -197,7 +203,7 @@ WSPD10:
   nonfinite: 0
   std: 1.12103
 WSTAR:
-  max: 3.63136
+  max: 3.63135
   mean: 1.06258
   min: 0.0
   nonfinite: 0

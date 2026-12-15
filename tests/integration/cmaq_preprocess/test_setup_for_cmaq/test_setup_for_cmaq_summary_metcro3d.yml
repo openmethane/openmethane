@@ -1,3 +1,9 @@
+CFRAC_3D:
+  max: 1.0
+  mean: 0.000105483
+  min: 0.0
+  nonfinite: 0
+  std: 0.00882547
 DENS:
   max: 1.13929
   mean: 0.659065

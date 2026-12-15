@@ -1,8 +1,8 @@
 
  &FILENAMES
   file_gd    = "<tmpdir>/mcip/2022-12-07/d01/GRIDDESC"
-  file_hdr   = "<tmpdir>/mcip/2022-12-07/d01/mmheader.au-test_v1"
-  file_mm    = "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0000Z.nc",
+  file_mm    = "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-06T2300Z.nc",
+               "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0000Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0100Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0200Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T0300Z.nc",
@@ -27,21 +27,19 @@
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T2200Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-07T2300Z.nc",
                "<tmpdir>/mcip/2022-12-07/d01/WRFOUT_d01_2022-12-08T0000Z.nc",
-  file_ter   = "<openmethane_data>/domains/au-test/v1/geo_em.d01.nc"
-  makegrid   = .T.
+  file_geo   = "<openmethane_data>/domains/au-test/v1/geo_em.d01.nc"
+  ioform     =  1
  &END
 
  &USERDEFS
   lpv        =  0
   lwout      =  0
-  luvcout    =  1
-  lsat       =  0
+  luvbout    =  1
   mcip_start = "2022-12-07-00:00:00.0000"
   mcip_end   = "2022-12-08-00:00:00.0000"
   intvl      =  60
   coordnam   = "LamCon_34S_150E"
   grdnam     = "au-test_v1"
-  ctmlays    =  -1.0
   btrim      =  1
   lprt_col   =  0
   lprt_row   =  0

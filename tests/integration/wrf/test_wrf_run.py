@@ -61,7 +61,8 @@ def wrf_environment(monkeypatch, tmp_path, fnl_cache_path):
 
 
 def test_publishes_the_reference_day_in_the_layout_mcip_reads(wrf_environment, wrf_data, tmp_path):
-    hours = [datetime.datetime(2022, 12, 7) + datetime.timedelta(hours=h) for h in range(25)]
+    # The lead-in hour, 23Z the day before, then 00Z to 00Z the day after
+    hours = [datetime.datetime(2022, 12, 6, 23) + datetime.timedelta(hours=h) for h in range(26)]
     expected = [f"WRFOUT_d01_{hour:%Y-%m-%dT%H%M}Z.nc" for hour in hours]
     output_path = tmp_path / "store" / "wrf" / "au-test"
 

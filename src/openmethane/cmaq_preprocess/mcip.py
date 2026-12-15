@@ -46,29 +46,42 @@ def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
 
 
 def day_hours(date: datetime.date) -> list[datetime.datetime]:
-    """The 25 hours of WRF output MCIP reads for a day, 00Z on the day to 00Z on the next."""
+    """The 25 hours MCIP writes for a day, 00Z on the day to 00Z on the next."""
     start = datetime.datetime(date.year, date.month, date.day)
     return [start + datetime.timedelta(hours=h) for h in range(25)]
+
+
+def wrf_hours(date: datetime.date) -> list[datetime.datetime]:
+    """
+    The 26 hours of WRF output MCIP reads for a day: 23Z on the day before, then
+    `day_hours`. MCIP takes each hour's rain from the change in accumulated rain
+    since the hour before, so it needs 23Z for 00Z's.
+    """
+    hours = day_hours(date)
+    return [hours[0] - datetime.timedelta(hours=1), *hours]
 
 
 def day_wrf_files(date: datetime.date, domain: Domain, wrf_dir: pathlib.Path) -> list[str]:
     """Paths of the day's hourly WRF output for the domain."""
     day_dir = os.path.join(wrf_dir, date.strftime("%Y%m%d%H"))
-    return [os.path.join(day_dir, to_wrf_filename(domain.id, time)) for time in day_hours(date)]
+    return [os.path.join(day_dir, to_wrf_filename(domain.id, time)) for time in wrf_hours(date)]
+
+
+class MissingWrfOutputError(FileNotFoundError):
+    """A day's WRF output is missing a file MCIP reads."""
 
 
 class HybridLevelsError(ValueError):
-    """WRF output is on hybrid levels, which MCIP 4.2 and the inversion can't use."""
+    """WRF output is on hybrid levels, which CMAQ-Adjoint and the inversion can't use."""
 
 
 def check_sigma_levels(wrf_files: list[str]) -> None:
     """
     Stop if any WRF output isn't on terrain-following sigma levels.
 
-    MCIP 4.2 processes output on WRF's hybrid levels without complaint, but
-    takes each layer's air mass from the column's alone, so splits it wrongly
-    between layers. CMAQ-Adjoint, and the pressure calculations in the
-    inversion and its preprocessing, also assume sigma levels. See docs/reference/wrf-outputs.md.
+    MCIP processes output on WRF's hybrid levels, marking it with VGTYP =
+    -9999, but CMAQ-Adjoint and the pressure calculations in the inversion and
+    its preprocessing assume sigma levels. See docs/reference/wrf-outputs.md.
     """
     for path in wrf_files:
         with netCDF4.Dataset(path) as ds:
@@ -93,7 +106,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     mcip_bin_dir: pathlib.Path,
     mcip_run_path: pathlib.Path,
     compress_output: bool = True,
-    fix_simulation_start_date: bool = True,
     truelat2: float | None = None,
     boundary_trim: int = 5,
 ):
@@ -109,8 +121,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     :param mcip_bin_dir: directory containing the MCIP binary
     :param mcip_run_path: path to run.mcip script
     :param compress_output: if set to True, compress output using ncks
-    :param fix_simulation_start_date: if set to True, adjust the
-        SIMULATION_START_DATE attribute in wrfout files
     :param truelat2: If not None, modify the value of truelat2 in the WRF output
     :param boundary_trim: Number of meteorology "boundary" points to remove on
         each of four horizontal sides of the MCIP domain.
@@ -122,7 +132,12 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
         wrf_files = day_wrf_files(date, domain, wrf_dir)
         for src in wrf_files:
             if not os.path.exists(src):
-                raise AssertionError(f"WRF output {src} not found")
+                raise MissingWrfOutputError(
+                    f"WRF output {src} not found. MCIP reads 26 files a day, from 23Z "
+                    "the day before. Output published before the WRF step kept that "
+                    "hour has 25, so run WRF for this day again with `wrf run --force` "
+                    "(or FORCE_WRF=true)."
+                )
         check_sigma_levels(wrf_files)
 
     for idate, date in enumerate(dates):
@@ -138,9 +153,6 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
 
         for src, dst in zip(wrf_files, out_paths):
             copyfile(src, dst)
-
-        if fix_simulation_start_date:
-            fix_wrf_start_dates(out_paths, date)
 
         if truelat2 is not None:
             fix_true_lat(out_paths, truelat2)
@@ -162,7 +174,7 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
             "DATA_PATH": mcip_dir,
             "BIN_PATH": mcip_bin_dir,
             "MET_FILES": f"( {' '.join(out_paths)} )",
-            "TERRAIN_FILE": f"{geo_dir}/geo_em.{domain.id}.nc",
+            "GEO_FILE": f"{geo_dir}/geo_em.{domain.id}.nc",
             "MCIP_START_TIME": f"{date.strftime('%Y-%m-%d-%H')}:00:00.0000",
             "MCIP_END_TIME": f"{times[-1].strftime('%Y-%m-%d-%H')}:00:00.0000",
             "MCIP_BTRIM": str(boundary_trim),
@@ -184,9 +196,11 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
         for outPath in out_paths:
             os.unlink(outPath)
         if compress_output:
-            files_to_compress = glob.glob(os.path.join(mcip_dir, "MET*_*")) + glob.glob(
-                os.path.join(mcip_dir, "GRID*_*")
-            )
+            files_to_compress = [
+                path
+                for pattern in ("MET*_*", "GRID*_*", "LUFRAC_CRO_*", "SOI_CRO_*", "MOSAIC_CRO_*")
+                for path in glob.glob(os.path.join(mcip_dir, pattern))
+            ]
 
             for fname in files_to_compress:
                 compress_nc_file(fname)
@@ -197,20 +211,6 @@ def fix_true_lat(out_paths: list[str], truelat2: float):
     for outPath in out_paths:
         command = f"ncatted -O -a TRUELAT2,global,m,f,{truelat2} {outPath} {outPath}"
         command_list = command.split(" ")
-        _stdout, stderr = run_command(command_list, verbose=True)
-        if len(stderr) > 0:
-            raise RuntimeError("Error from ncatted...")
-
-
-def fix_wrf_start_dates(out_paths: list[str], date: datetime.date):
-    print("\t\tFix up SIMULATION_START_DATE attribute with ncatted")
-    wrf_start_time = date.strftime("%Y-%m-%d_%H:%M:%S")
-    for outPath in out_paths:
-        command = (
-            f"ncatted -O -a SIMULATION_START_DATE,global,m,c,{wrf_start_time} {outPath} {outPath}"
-        )
-        command_list = command.split(" ")
-
         _stdout, stderr = run_command(command_list, verbose=True)
         if len(stderr) > 0:
             raise RuntimeError("Error from ncatted...")

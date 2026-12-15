@@ -16,6 +16,7 @@ import attrs.validators
 from openmethane.wrf.fnl import FNL_DATASET_ROOT
 from openmethane.wrf.geometry import DomainSet, GeometryError
 from openmethane.wrf.install import WrfInstall
+from openmethane.wrf.windows import LEAD_IN_HOURS
 
 
 class WrfConfigError(ValueError):
@@ -53,8 +54,8 @@ class WrfConfig:
     """Where downloaded FNL analyses are kept, shared between runs"""
     install: WrfInstall
     """Where the WRF and WPS programs are"""
-    num_hours_spin_up: int = attrs.field(default=12, validator=attrs.validators.ge(0))
-    """Hours each window runs before its first kept hour"""
+    num_hours_spin_up: int = attrs.field(default=12, validator=attrs.validators.ge(LEAD_IN_HOURS))
+    """Hours each window runs before its first kept hour, the last of them kept as its lead-in"""
     num_hours_per_run: int = attrs.field(default=24, validator=attrs.validators.gt(0))
     """Hours of output kept from each window"""
     mpi_ranks: int | None = attrs.field(default=None, validator=_optional_positive)

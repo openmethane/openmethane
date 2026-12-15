@@ -59,7 +59,6 @@ def setup_for_cmaq(config: CMAQConfig):
             mcip_bin_dir=config.cmaq_bin_dir,
             mcip_run_path=config.cmaq_scripts_dir / "run.mcip",
             compress_output=True,
-            fix_simulation_start_date=True,
             truelat2=None,
             boundary_trim=config.boundary_trim,
         )

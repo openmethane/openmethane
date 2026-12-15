@@ -14,6 +14,13 @@ import attrs
 ANALYSIS_INTERVAL_HOURS = 6
 """Hours between FNL analyses, and so between met_em files"""
 
+LEAD_IN_HOURS = 1
+"""
+Hours of spin-up output kept before the first kept hour. MCIP takes each hour's
+rain from the change in accumulated rain since the hour before, so it reads
+the hour before 00Z to work out 00Z's.
+"""
+
 
 @attrs.frozen
 class RunWindow:
@@ -34,6 +41,16 @@ class RunWindow:
     @property
     def spin_up_hours(self) -> int:
         return int((self.first_kept - self.start) / datetime.timedelta(hours=1))
+
+    @property
+    def first_written(self) -> datetime.datetime:
+        """The first hour whose output is written: the lead-in before the first kept hour"""
+        return self.first_kept - datetime.timedelta(hours=LEAD_IN_HOURS)
+
+    @property
+    def unwritten_hours(self) -> int:
+        """Hours from the start before WRF writes output, `history_begin_h`"""
+        return self.spin_up_hours - LEAD_IN_HOURS
 
     def analysis_times(self) -> list[datetime.datetime]:
         """The times of the analyses, and so the met_em files, the window needs."""
@@ -66,13 +83,14 @@ def run_windows(
     hours_per_run
         Hours kept from each window.
     hours_spin_up
-        Hours each window starts before its first kept hour.
+        Hours each window starts before its first kept hour. At least
+        `LEAD_IN_HOURS`, which come from the spin-up.
     """
     if end_date < start_date:
         raise ValueError(f"end_date {end_date} is before start_date {start_date}")
-    if hours_per_run <= 0 or hours_spin_up < 0:
+    if hours_per_run <= 0 or hours_spin_up < LEAD_IN_HOURS:
         raise ValueError(
-            f"hours_per_run must be positive and hours_spin_up not negative,"
+            f"hours_per_run must be positive and hours_spin_up at least {LEAD_IN_HOURS},"
             f" got {hours_per_run} and {hours_spin_up}"
         )
 

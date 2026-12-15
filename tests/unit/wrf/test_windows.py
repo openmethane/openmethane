@@ -19,6 +19,9 @@ def test_one_day_is_one_window_with_spin_up():
     ]
     assert windows[0].name == "2022120700"
     assert windows[0].spin_up_hours == 12
+    # The last hour of spin-up is written, for MCIP's first hour of rain
+    assert windows[0].first_written == datetime.datetime(2022, 12, 6, 23)
+    assert windows[0].unwritten_hours == 11
 
 
 def test_each_day_is_its_own_window():
@@ -33,7 +36,7 @@ def test_each_day_is_its_own_window():
 
 def test_a_period_that_isnt_whole_windows_runs_past_the_end():
     windows = run_windows(
-        datetime.date(2022, 12, 7), datetime.date(2022, 12, 8), hours_per_run=36, hours_spin_up=0
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 8), hours_per_run=36, hours_spin_up=1
     )
 
     assert [window.end for window in windows] == [
@@ -63,6 +66,16 @@ def test_rejects_an_end_before_the_start():
             datetime.date(2022, 12, 6),
             hours_per_run=24,
             hours_spin_up=12,
+        )
+
+
+def test_rejects_spin_up_too_short_for_the_lead_in_hour():
+    with pytest.raises(ValueError, match="hours_spin_up at least 1"):
+        run_windows(
+            datetime.date(2022, 12, 7),
+            datetime.date(2022, 12, 7),
+            hours_per_run=24,
+            hours_spin_up=0,
         )
 
 
