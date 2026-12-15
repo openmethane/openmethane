@@ -134,6 +134,12 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
           key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
+      # A restored cache belongs to the runner's user, so let the container's
+      # user add any bundle the cache doesn't hold
+      - name: Make the test data cache writable
+        run: |
+          mkdir -p ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
+          sudo chmod -R a+w ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
       - name: Run pytest unit tests
         run: |
           docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
@@ -165,6 +171,12 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
           key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
+      # A restored cache belongs to the runner's user, so let the container's
+      # user add any bundle the cache doesn't hold
+      - name: Make the test data cache writable
+        run: |
+          mkdir -p ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
+          sudo chmod -R a+w ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
       # Every integration test the WRF job (-m wrf) does not run
       - name: Run pytest integration tests
         run: |
@@ -195,11 +207,19 @@ jobs:
         with:
           sparse-checkout: tests/test-data/bundles.yaml
           sparse-checkout-cone-mode: false
-      - name: Cache test data bundles
-        uses: actions/cache@v6
+      # Restore only: this job fetches only some bundles, so a cache it saved
+      # would leave the others out for every later run
+      - name: Restore cached test data bundles
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
           key: test-bundles-${{ hashFiles('tests/test-data/bundles.yaml') }}
+      # A restored cache belongs to the runner's user, so let the container's
+      # user add any bundle the cache doesn't hold
+      - name: Make the test data cache writable
+        run: |
+          mkdir -p ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
+          sudo chmod -R a+w ${{ steps.data-path.outputs.DATA_PATH }}/test-cache
       - name: Run the download tests
         run: |
           docker run --rm -v ${{ steps.data-path.outputs.DATA_PATH }}:/app/data \
