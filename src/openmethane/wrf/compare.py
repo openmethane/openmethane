@@ -33,11 +33,15 @@ NAMELIST_IGNORED = {"geog_data_path"}
 # that includes every static field, and the ice, snow and graupel that don't
 # form.
 
-MODEL_STATE = (
-    "MU", "P", "PH", "PSFC", "QVAPOR", "SMOIS", "T", "THM", "TSLB", "U", "V",
-)  # fmt: skip
-"""Prognostic fields: CPU differences reach 0.001 of the spread, hybrid levels 0.012 or more,
-except PSFC (0.0008), which moves with MU"""
+SMOOTH_STATE = ("PH", "PSFC", "SMOIS", "T", "THM")
+"""Prognostic fields whose CPU differences reach 0.00003 of the spread. Their
+spread is mostly vertical structure (40 K for T), so a looser tolerance would
+let a real change through: 0.001 allows 0.04 K RMS in T. Hybrid levels reach
+0.014 in T and 0.07 in PH."""
+
+MODEL_STATE = ("MU", "P", "QVAPOR", "TSLB", "U", "V")
+"""Prognostic fields whose CPU differences reach 0.001 of the spread (P), and
+hybrid levels 0.012 (MU) to 0.31 (P)"""
 
 PHYSICS_OUTPUT = (
     "ACLWDNB", "ACLWDNBC", "ACLWUPB", "ACLWUPBC", "ACLWUPT", "ACLWUPTC",
@@ -60,7 +64,10 @@ show: MOLI, from RMOL, differs by 0.002 of its spread, and the simulated
 observations by 0.007 ppb RMS."""
 
 CPU_TOLERANCES: dict[str, float | None] = (
-    dict.fromkeys(MODEL_STATE, 0.01) | dict.fromkeys(PHYSICS_OUTPUT, 0.3) | dict.fromkeys(UNSTABLE)
+    dict.fromkeys(SMOOTH_STATE, 0.001)
+    | dict.fromkeys(MODEL_STATE, 0.01)
+    | dict.fromkeys(PHYSICS_OUTPUT, 0.3)
+    | dict.fromkeys(UNSTABLE)
 )
 """How much each variable's values may differ between CPUs, for `compare_runs`"""
 
