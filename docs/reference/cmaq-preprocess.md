@@ -99,34 +99,39 @@ runs already produced MCIP output.
 
 > [!NOTE]
 > MCIP trims cells from the edge of the domain to use as boundary conditions,
-> as many as the `btrim` attribute of the domain file named by `DOMAIN_FILE`.
-> The output grid is therefore smaller than the WRF grid — see
-> [Creating a custom domain](../guides/custom-domain.md#grid) for the arithmetic.
-
-### Domain files without `btrim`
-
-Domain files from before domain format version 1 have no `btrim`. For those,
-or when `DOMAIN_FILE` isn't set, MCIP's trim comes from the deprecated
-`BOUNDARY_TRIM`, or is 5 if that isn't set either, and a warning is logged.
-CMAQ preprocessing will soon require a `DOMAIN_FILE` with `btrim`. If both
-give a trim and they differ, this step stops.
-
-To add `btrim` to an existing domain file, without making it again, use NCO's
-`ncatted` with the trim you use now (your `BOUNDARY_TRIM`, or 5 if you don't
-set it):
-
-```shell
-ncatted -O -h -a btrim,global,o,i,5 domain.aust10km.nc
-```
-
-A different trim changes MCIP's grid. This doesn't bring the file up to
-format version 1, which the WRF step needs.
+> with the boundary width taken from the `btrim` attribute of the domain file
+> named by `DOMAIN_FILE`. The output grid is therefore smaller than the WRF
+> grid — see [Creating a custom domain](../guides/custom-domain.md#grid) for
+> the arithmetic.
 
 This step invokes the csh run scripts in `scripts/cmaq/` (`run.mcip`, `run.icon`,
 `run.bcon`), with arguments assembled in
 `src/openmethane/cmaq_preprocess/run_scripts.py`. When MCIP, ICON or BCON fail,
 the error comes from those scripts, and the generated script plus its log in the
 run directory is the place to look.
+
+#### Domain files without `btrim`
+
+Domain files from before domain format version 1 have no `btrim`, and CMAQ
+preprocessing logs a warning when it runs with one, or with no `DOMAIN_FILE`.
+To update a domain, either:
+
+1. Make it again with `create-domain`, as in
+   [Creating a custom domain](../guides/custom-domain.md#creating-a-domain).
+   This brings it up to the current format, which the WRF step also needs.
+2. Add `btrim` to the existing domain file with NCO's `ncatted`, using the
+   trim you use now: your `BOUNDARY_TRIM`, or 5 if you don't set it. A
+   different trim changes MCIP's grid. The file stays in its older format, so
+   the WRF step still refuses it.
+
+   ```shell
+   ncatted -O -h -a btrim,global,o,i,5 domain.aust10km.nc
+   ```
+
+Until then, the boundary width comes from the deprecated `BOUNDARY_TRIM`
+environment variable, or is 5 if it isn't set. `BOUNDARY_TRIM` will be removed
+in a future release. If it is set and differs from the domain file's `btrim`,
+this step stops.
 
 ### Template generation
 

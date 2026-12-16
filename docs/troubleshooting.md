@@ -77,14 +77,13 @@ These are csh scripts in `scripts/cmaq/`, so:
 
 ### The CMAQ grid is too small, or `BOUNDARY_TRIM` is deprecated
 
-MCIP trims cells from every edge for boundary conditions, as many as the
-domain file's `btrim`. Domain files from before domain format version 1 don't
-record it, so the trim comes from `BOUNDARY_TRIM`, or is 5 if that isn't set,
-and a warning says so. A trim of 5 can leave a small domain with few cells or
-none: `au-test` needs 1.
-Add `btrim` to the domain file, as in
-[Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim),
-or fetch or remake the domain.
+MCIP trims cells from every edge for boundary conditions, with the boundary
+width taken from the domain file's `btrim`. Domain files from before domain
+format version 1 don't record it, so the width comes from `BOUNDARY_TRIM`, or
+is 5 if that isn't set, and a warning says so. A width of 5 can leave a small
+domain with few cells or none: `au-test` needs 1. Make the domain again with
+`create-domain`, or add `btrim` to its domain file, as in
+[Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim).
 
 If CMAQ preprocessing stops because `BOUNDARY_TRIM` differs from the domain
 file's `btrim`, unset `BOUNDARY_TRIM`.
