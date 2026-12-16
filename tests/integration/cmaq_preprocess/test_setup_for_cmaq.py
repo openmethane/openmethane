@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 from scripts.cmaq_preprocess import setup_for_cmaq
 from tests.domain_files import AU_TEST, write_domain_file
 
@@ -103,6 +104,23 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
     assert (mcip_run_dir / "GRIDDESC").is_file()
     for path in CMAQ_OUTPUTS.values():
         assert (cmaq_dir / path).is_file()
+
+
+def test_command_takes_the_trim_from_domain_file(tmp_path, wrf_data, au_test_config, stub_programs):
+    mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+    au_test_config(
+        DOMAIN_FILE=domain_file,
+        MET_DIR=tmp_path / "mcip",
+        CTM_DIR=tmp_path / "cmaq",
+        WRF_DIR=wrf_data / "au-test",
+    )
+
+    result = CliRunner().invoke(setup_for_cmaq.main, [])
+
+    assert result.exit_code == 0, result.output
+    namelist = (mcip_run_dir / "namelist.mcip").read_text()
+    assert re.search(r"btrim\s*=\s*2\n", namelist)
 
 
 def test_gives_mcip_boundary_trim_without_a_domain_file(

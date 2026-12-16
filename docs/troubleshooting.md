@@ -75,11 +75,13 @@ These are csh scripts in `scripts/cmaq/`, so:
 - Read the generated script and its log in the run directory. The error is
   usually in there and more specific than what surfaces in Python.
 
-### CMAQ preprocessing warns that `BOUNDARY_TRIM` is deprecated
+### The CMAQ grid is too small, or `BOUNDARY_TRIM` is deprecated
 
 MCIP trims cells from every edge for boundary conditions, as many as the
 domain file's `btrim`. Domain files from before domain format version 1 don't
-record it, so the trim comes from `BOUNDARY_TRIM`, or is 5 if that isn't set.
+record it, so the trim comes from `BOUNDARY_TRIM`, or is 5 if that isn't set,
+and a warning says so. A trim of 5 can leave a small domain with few cells or
+none: `au-test` needs 1.
 Add `btrim` to the domain file, as in
 [Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim),
 or fetch or remake the domain.
