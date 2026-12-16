@@ -4,13 +4,15 @@ Used to show that the WRF step's output is unchanged, such as against the
 `wrf` test data. Every difference is reported by file, and by variable or
 attribute within a file, using `openmethane.util.compare.compare_netcdf`.
 WRF is deterministic for the same binary, inputs, namelist and MPI rank count,
-so nothing is compared with a tolerance.
+on one CPU. On another, its output differs at rounding level, and the
+differences grow in some fields over a run, so `CPU_TOLERANCES` lets the
+values of those fields differ by about as much.
 """
 
 import fnmatch
 import os
 import pathlib
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 import f90nml
 
@@ -19,6 +21,55 @@ from openmethane.util.compare import compare_netcdf
 NAMELISTS = ("namelist.wps", "namelist.input")
 NAMELIST_IGNORED = {"geog_data_path"}
 """Namelist settings that depend on where a run was, not what it did"""
+
+# The same WRF binary gives different last bits on AMD and Intel CPUs, through
+# glibc's vectorised maths (libmvec), whose SSE4.1 variants use approximate
+# reciprocals whose results differ by vendor. Each tolerance below is the RMS
+# difference over a file as a fraction of the field's spread (see
+# `openmethane.util.compare.spread_fraction`). They were set from au-test on
+# 2022-12-07 run on AMD, and with SSE4.1 hidden from glibc, against the
+# bundle made on Intel, and from the bundle made on hybrid levels as a change
+# that must fail. Variables not named here must match exactly; on this day
+# that includes every static field, and the ice, snow and graupel that don't
+# form.
+
+SMOOTH_STATE = ("PH", "PSFC", "SMOIS", "T", "THM")
+"""Prognostic fields whose CPU differences reach 0.00003 of the spread. Their
+spread is mostly vertical structure (40 K for T), so a looser tolerance would
+let a real change through: 0.001 allows 0.04 K RMS in T. Hybrid levels reach
+0.014 in T and 0.07 in PH."""
+
+MODEL_STATE = ("MU", "P", "QVAPOR", "TSLB", "U", "V")
+"""Prognostic fields whose CPU differences reach 0.001 of the spread (P), and
+hybrid levels 0.012 (MU) to 0.31 (P)"""
+
+PHYSICS_OUTPUT = (
+    "ACLWDNB", "ACLWDNBC", "ACLWUPB", "ACLWUPBC", "ACLWUPT", "ACLWUPTC",
+    "ACSWDNB", "ACSWDNBC", "ACSWDNT", "ACSWDNTC", "ACSWUPB", "ACSWUPBC",
+    "ACSWUPT", "ACSWUPTC", "CLDFRA", "EL_PBL", "GLW", "HFX", "LH", "LWDNB",
+    "LWDNBC", "LWUPB", "LWUPBC", "LWUPT", "LWUPTC", "OLR", "PBLH", "Q2",
+    "QCLOUD", "QNDROP", "QNRAIN", "QRAIN", "RAINC", "RAINNC", "RS", "SWDNB",
+    "SWDNBC", "SWDNT", "SWDNTC", "SWDOWN", "SWUPB", "SWUPBC", "SWUPT",
+    "SWUPTC", "T2", "TKE_PBL", "TSK", "U10", "U10E", "UST", "V10", "V10E",
+    "W", "ZNT",
+)  # fmt: skip
+"""Diagnosed fields, which switch on thresholds or follow cloud, so CPU
+differences grow to 0.06 of the spread (PBLH). W is here because its CPU
+differences reach 0.008."""
+
+UNSTABLE = ("CANWAT", "RA", "RMOL")
+"""Fields whose CPU differences reach 0.55 to 0.64 of their spread, as much as
+a real change. Their values aren't compared. In MCIP's output they barely
+show: MOLI, from RMOL, differs by 0.002 of its spread, and the simulated
+observations by 0.007 ppb RMS."""
+
+CPU_TOLERANCES: dict[str, float | None] = (
+    dict.fromkeys(SMOOTH_STATE, 0.001)
+    | dict.fromkeys(MODEL_STATE, 0.01)
+    | dict.fromkeys(PHYSICS_OUTPUT, 0.3)
+    | dict.fromkeys(UNSTABLE)
+)
+"""How much each variable's values may differ between CPUs, for `compare_runs`"""
 
 LOG_PATTERNS = ("*.log", "*.log.*", "rsl.*", "logs/*", "real-rsl/*")
 """Files that differ between runs by name or content without the output differing"""
@@ -57,7 +108,10 @@ def compare_namelists(actual: pathlib.Path, expected: pathlib.Path) -> list[str]
 
 
 def compare_runs(
-    actual: pathlib.Path, expected: pathlib.Path, ignore: Iterable[str] = ()
+    actual: pathlib.Path,
+    expected: pathlib.Path,
+    ignore: Iterable[str] = (),
+    tolerances: Mapping[str, float | None] | None = None,
 ) -> dict[str, list[str]]:
     """
     Compare two WRF output folders.
@@ -69,6 +123,10 @@ def compare_runs(
         `${STORE_PATH}/wrf/au-test`.
     ignore
         Glob patterns of relative paths to leave out, beyond logs.
+    tolerances
+        Variables whose values may differ in netCDF files, as for
+        `openmethane.util.compare.compare_netcdf`, such as `CPU_TOLERANCES`.
+        By default every value must match exactly.
 
     Returns
     -------
@@ -101,7 +159,7 @@ def compare_runs(
         elif pathlib.PurePosixPath(path).name in NAMELISTS:
             differences = compare_namelists(a, b)
         elif path.endswith(".nc"):
-            differences = compare_netcdf(a, b)
+            differences = compare_netcdf(a, b, tolerances=tolerances)
         else:
             differences = [] if a.read_bytes() == b.read_bytes() else ["contents differ"]
         if differences:

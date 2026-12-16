@@ -8,8 +8,10 @@ The test runs `wrf run` as production does, configured from the environment,
 then checks the output twice: its layout and structure against the contract in
 docs/reference/wrf-outputs.md, which say why MCIP would break, and its values
 against the reference output in the `wrf` bundle (`wrf_data`), which say that
-anything changed. A change meant to change WRF's output needs a new bundle;
-see "WRF test data" in docs/guides/testing.md.
+anything changed. The values may differ by `CPU_TOLERANCES`, since WRF's
+output differs at rounding level between CPUs, but anything else must match.
+A change meant to change WRF's output needs a new bundle; see "WRF test data"
+in docs/guides/testing.md.
 """
 
 import datetime
@@ -21,7 +23,7 @@ import sys
 import netCDF4
 import pytest
 
-from openmethane.wrf.compare import compare_runs
+from openmethane.wrf.compare import CPU_TOLERANCES, compare_runs
 
 # Marks every test in this module, since each runs WRF
 pytestmark = [pytest.mark.wrf, pytest.mark.slow]
@@ -86,7 +88,7 @@ def test_publishes_the_reference_day_in_the_layout_mcip_reads(wrf_environment, w
             assert ours.HYBRID_OPT == 0, name
             assert netCDF4.chartostring(ours["Times"][:])[0] == f"{hour:%Y-%m-%d_%H:%M:%S}", name
 
-    differences = compare_runs(output_path, wrf_data / "au-test")
+    differences = compare_runs(output_path, wrf_data / "au-test", tolerances=CPU_TOLERANCES)
     assert not differences, "differs from the wrf bundle:\n" + "\n".join(
         f"{path}: {difference}" for path, found in differences.items() for difference in found
     )

@@ -320,6 +320,10 @@ jobs:
         with:
           path: ${{ steps.data-path.outputs.DATA_PATH }}/test-cache/geog
           key: geog-low-res-cbdbcc43554d-usgs-lakes-333733854044
+      # WRF's output depends on the CPU's vendor at rounding level, which the
+      # test allows for, so record the CPU to match a failure against
+      - name: Show the runner's CPU
+        run: lscpu
       # --basetemp keeps the test's output in the data path, to upload below
       - name: Run the WRF integration tests
         run: |
