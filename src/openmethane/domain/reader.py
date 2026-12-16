@@ -41,9 +41,10 @@ def check_domain_format(ds: xr.Dataset, source: str | os.PathLike) -> int:
 
     Files in an older format, or with no version, which openmethane-prior's
     `create_prior_domain.py` writes, stay readable for the grid and
-    projection. They lack the WRF geometry and `btrim`, so the WRF step and
-    CMAQ preprocessing refuse them. A newer version may have changed what an
-    attribute or variable means, so it is refused.
+    projection. They lack the WRF geometry, so the WRF step refuses them, and
+    `btrim`, so CMAQ preprocessing falls back to `BOUNDARY_TRIM`. A newer
+    version may have changed what an attribute or variable means, so it is
+    refused.
 
     Parameters
     ----------
@@ -72,7 +73,7 @@ def check_domain_format(ds: xr.Dataset, source: str | os.PathLike) -> int:
         logger.warning(
             f"Domain {source} has {found}, older than the current format"
             f" ({DOMAIN_FORMAT_VERSION}). It is still read, but lacks the land and water"
-            " fractions, the WRF geometry and btrim"
+            " fractions and the WRF geometry"
         )
     return version
 
@@ -118,24 +119,24 @@ def domain_geo_em(path: str | os.PathLike) -> tuple[pathlib.Path, str]:
     return path.parent / str(name), str(sha256)
 
 
-def domain_btrim(path: str | os.PathLike) -> int:
+def domain_btrim(path: str | os.PathLike) -> int | None:
     """
     The trim MCIP applies to a domain: cells removed from each edge of the WRF
     grid before the boundary cell. It is MCIP's `BTRIM`.
 
+    Returns
+    -------
+    The trim, or None if the domain file has none, as in files older than
+    format version 1.
+
     Raises
     ------
     DomainFormatError
-        If the domain file has no `btrim`, as in files older than format
-        version 1, or its format is newer than openmethane reads.
+        If the file's format is newer than openmethane reads.
     """
     with open_domain(path) as ds:
         btrim = ds.attrs.get("btrim")
-    if btrim is None:
-        raise DomainFormatError(
-            f"Domain {path} has no btrim attribute: it predates domain format version 1"
-        )
-    return int(btrim)
+    return None if btrim is None else int(btrim)
 
 
 def _crs_from_dataset(ds: xr.Dataset) -> pyproj.CRS:

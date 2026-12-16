@@ -1,14 +1,16 @@
-"""Tests for the checks run_mcip makes on WRF output before running MCIP."""
+"""Tests for the trim MCIP is given, and the checks run_mcip makes on WRF output."""
 
 import datetime
 import pathlib
 
 import netCDF4
 import pytest
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.cmaq_preprocess.mcip import (
     HybridLevelsError,
     MissingWrfOutputError,
+    resolve_boundary_trim,
     run_mcip,
     to_wrf_filename,
 )
@@ -35,6 +37,64 @@ def wrf_dir(tmp_path) -> pathlib.Path:
             with netCDF4.Dataset(path, "w") as ds:
                 ds.HYBRID_OPT = 0
     return wrf_dir
+
+
+@pytest.fixture
+def old_domain_file(tmp_path) -> pathlib.Path:
+    """A domain file with no btrim, as openmethane-prior's create_prior_domain.py writes"""
+    path = tmp_path / "domain.au-test.nc"
+    with netCDF4.Dataset(path, "w") as ds:
+        ds.setncatts({"domain_name": "au-test", "domain_version": "v1"})
+    return path
+
+
+def test_trim_comes_from_the_domain_file(tmp_path, caplog):
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+
+    trim = resolve_boundary_trim(domain_file, None)
+
+    assert trim == 2
+    assert not caplog.records
+
+
+def test_boundary_trim_may_repeat_the_domain_files_trim(tmp_path, caplog):
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+
+    trim = resolve_boundary_trim(domain_file, 2)
+
+    assert trim == 2
+    assert not caplog.records
+
+
+def test_stops_if_boundary_trim_differs_from_the_domain_file(tmp_path):
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+
+    with pytest.raises(ValueError, match=r"BOUNDARY_TRIM \(5\) differs from the btrim \(2\)"):
+        resolve_boundary_trim(domain_file, 5)
+
+
+def test_falls_back_to_boundary_trim_with_a_warning(old_domain_file, caplog):
+    trim = resolve_boundary_trim(old_domain_file, 3)
+
+    assert trim == 3
+    assert f"DOMAIN_FILE {old_domain_file} has no btrim" in caplog.text
+    assert "BOUNDARY_TRIM is deprecated" in caplog.text
+
+
+def test_falls_back_to_boundary_trim_without_a_domain_file(caplog):
+    trim = resolve_boundary_trim(None, 3)
+
+    assert trim == 3
+    assert "DOMAIN_FILE isn't set" in caplog.text
+    assert "BOUNDARY_TRIM is deprecated" in caplog.text
+
+
+def test_falls_back_to_5_with_neither(old_domain_file, caplog):
+    trim = resolve_boundary_trim(old_domain_file, None)
+
+    assert trim == 5
+    assert "from the default" in caplog.text
+    assert "BOUNDARY_TRIM is deprecated" in caplog.text
 
 
 @pytest.fixture

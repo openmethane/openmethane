@@ -27,6 +27,7 @@ endfor
 
 import datetime
 import glob
+import logging
 import os
 import pathlib
 from shutil import copyfile
@@ -39,6 +40,7 @@ from openmethane.cmaq_preprocess.utils import (
     nested_dir,
     run_command,
 )
+from openmethane.domain import domain_btrim
 
 
 def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
@@ -95,6 +97,52 @@ def check_sigma_levels(wrf_files: list[str]) -> None:
                 "with `wrf run --force` (or FORCE_WRF=true), since `wrf run` skips "
                 "days whose output is complete."
             )
+
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_BOUNDARY_TRIM = 5
+"""The trim used when neither the domain file nor `BOUNDARY_TRIM` gives one"""
+
+
+def resolve_boundary_trim(domain_file: pathlib.Path | None, boundary_trim: int | None) -> int:
+    """
+    The trim MCIP applies: the domain file's `btrim`, or else `BOUNDARY_TRIM`.
+
+    `BOUNDARY_TRIM` is deprecated. It, or `DEFAULT_BOUNDARY_TRIM` if it is
+    unset too, is used only when there is no domain file or the domain file
+    has no `btrim`, and a warning is logged.
+
+    :param domain_file: the domain file named by `DOMAIN_FILE`, if set
+    :param boundary_trim: the value of `BOUNDARY_TRIM`, if set
+    :raises ValueError: if both give a trim and they differ, since MCIP's grid
+        would then differ from the domain file's
+    """
+    btrim = None if domain_file is None else domain_btrim(domain_file)
+    if btrim is not None:
+        if boundary_trim is not None and boundary_trim != btrim:
+            raise ValueError(
+                f"BOUNDARY_TRIM ({boundary_trim}) differs from the btrim ({btrim}) of"
+                f" DOMAIN_FILE {domain_file}. Unset BOUNDARY_TRIM: the trim is taken"
+                " from the domain file"
+            )
+        return btrim
+
+    if domain_file is None:
+        reason = "DOMAIN_FILE isn't set"
+    else:
+        reason = f"DOMAIN_FILE {domain_file} has no btrim attribute"
+    if boundary_trim is None:
+        trim, source = DEFAULT_BOUNDARY_TRIM, "the default"
+    else:
+        trim, source = boundary_trim, "BOUNDARY_TRIM"
+    logger.warning(
+        f"{reason}, so MCIP trims {trim} cells from each edge, from {source}."
+        " BOUNDARY_TRIM is deprecated: CMAQ preprocessing will soon require a"
+        " DOMAIN_FILE with a btrim attribute. See docs/reference/cmaq-preprocess.md"
+        " for how to add one"
+    )
+    return trim
 
 
 def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917

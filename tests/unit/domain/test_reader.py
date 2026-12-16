@@ -212,5 +212,6 @@ def test_domain_btrim_reads_the_trim(tmp_path):
 def test_a_domain_file_in_an_older_format_has_no_btrim(tmp_path):
     path = write_domain_file(tmp_path / "domain.old.nc", {"domain_name": "old"})
 
-    with pytest.raises(DomainFormatError, match=f"Domain {path} has no btrim"):
-        domain_btrim(path)
+    btrim = domain_btrim(path)
+
+    assert btrim is None

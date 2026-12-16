@@ -33,6 +33,7 @@ What is being modelled. These are the settings that change between runs.
 | `DOMAIN_INDEX` | int | WRF domain index, i.e. the `d0N` nest | `1` |
 | `DOMAIN_MCIP_SUFFIX` | str | Suffix in generated MCIP filenames. Conventionally `${DOMAIN_NAME}_${DOMAIN_VERSION}`. | `LamCon_34S_150E` in CMAQ preprocessing, `openmethane` in `fourdvar` |
 | `DOMAIN_MAP_PROJECTION` | str | Projection name recorded in generated files | `LamCon_34S_150E` |
+| `BOUNDARY_TRIM` | int | Deprecated. MCIP's trim, used only when `DOMAIN_FILE` isn't set or its domain file has no `btrim`; it must match `btrim` otherwise. See [Domain files without `btrim`](cmaq-preprocess.md#domain-files-without-btrim). | `5` |
 
 > [!NOTE]
 > `DOMAIN_MCIP_SUFFIX` has two different defaults depending on which code path

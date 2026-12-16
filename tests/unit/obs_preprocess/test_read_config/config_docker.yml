@@ -1,3 +1,4 @@
+boundary_trim: null
 cams_inversion_version: v25r1
 cams_product: inversion
 cams_to_cmaq_bias: 0.0

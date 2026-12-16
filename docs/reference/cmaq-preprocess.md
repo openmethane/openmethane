@@ -102,8 +102,25 @@ runs already produced MCIP output.
 > as many as the `btrim` attribute of the domain file named by `DOMAIN_FILE`.
 > The output grid is therefore smaller than the WRF grid — see
 > [Creating a custom domain](../guides/custom-domain.md#grid) for the arithmetic.
-> A domain file without `btrim`, from before domain format version 1, stops
-> this step.
+
+### Domain files without `btrim`
+
+Domain files from before domain format version 1 have no `btrim`. For those,
+or when `DOMAIN_FILE` isn't set, MCIP's trim comes from the deprecated
+`BOUNDARY_TRIM`, or is 5 if that isn't set either, and a warning is logged.
+CMAQ preprocessing will soon require a `DOMAIN_FILE` with `btrim`. If both
+give a trim and they differ, this step stops.
+
+To add `btrim` to an existing domain file, without making it again, use NCO's
+`ncatted` with the trim you use now (your `BOUNDARY_TRIM`, or 5 if you don't
+set it):
+
+```shell
+ncatted -O -h -a btrim,global,o,i,5 domain.aust10km.nc
+```
+
+A different trim changes MCIP's grid. This doesn't bring the file up to
+format version 1, which the WRF step needs.
 
 This step invokes the csh run scripts in `scripts/cmaq/` (`run.mcip`, `run.icon`,
 `run.bcon`), with arguments assembled in

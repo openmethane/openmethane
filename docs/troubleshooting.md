@@ -75,12 +75,17 @@ These are csh scripts in `scripts/cmaq/`, so:
 - Read the generated script and its log in the run directory. The error is
   usually in there and more specific than what surfaces in Python.
 
-### CMAQ preprocessing stops because the domain file has no `btrim`
+### CMAQ preprocessing warns that `BOUNDARY_TRIM` is deprecated
 
 MCIP trims cells from every edge for boundary conditions, as many as the
 domain file's `btrim`. Domain files from before domain format version 1 don't
-record it. Fetch the domain again, or remake it with `create-domain`. See
-[Creating a custom domain](guides/custom-domain.md#grid).
+record it, so the trim comes from `BOUNDARY_TRIM`, or is 5 if that isn't set.
+Add `btrim` to the domain file, as in
+[Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim),
+or fetch or remake the domain.
+
+If CMAQ preprocessing stops because `BOUNDARY_TRIM` differs from the domain
+file's `btrim`, unset `BOUNDARY_TRIM`.
 
 ### "File not found" for a file a previous stage should have written
 

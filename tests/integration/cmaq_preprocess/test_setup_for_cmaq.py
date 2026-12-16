@@ -11,13 +11,11 @@ import os
 import re
 from pathlib import Path
 
-import netCDF4
 import pytest
 from scripts.cmaq_preprocess import setup_for_cmaq
 from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
-from openmethane.domain import DomainFormatError
 from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
 
 MCIP_OUTPUTS = {
@@ -107,22 +105,21 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         assert (cmaq_dir / path).is_file()
 
 
-def test_stops_on_a_domain_file_without_btrim(tmp_path, wrf_data, au_test_config):
+def test_gives_mcip_boundary_trim_without_a_domain_file(
+    tmp_path, wrf_data, au_test_config, stub_programs
+):
+    au_test_config(BOUNDARY_TRIM="3")
+    mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
     config = load_config_from_env(
         met_dir=tmp_path / "mcip",
         ctm_dir=tmp_path / "cmaq",
         wrf_dir=wrf_data / "au-test",
     )
-    # In the format openmethane-prior's create_prior_domain.py writes
-    domain_file = tmp_path / "domain.au-test.nc"
-    with netCDF4.Dataset(domain_file, "w") as ds:
-        ds.setncatts({"domain_name": "au-test", "domain_version": "v1"})
-    assert not (tmp_path / "mcip").exists()
 
-    with pytest.raises(DomainFormatError, match=f"Domain {domain_file} has no btrim"):
-        setup_for_cmaq.setup_for_cmaq(config, domain_file)
+    setup_for_cmaq.setup_for_cmaq(config, None)
 
-    assert not (tmp_path / "mcip").exists()
+    namelist = (mcip_run_dir / "namelist.mcip").read_text()
+    assert re.search(r"btrim\s*=\s*3\n", namelist)
 
 
 @pytest.mark.cmaq

@@ -17,7 +17,7 @@ import pathlib
 import click
 
 from openmethane.cmaq_preprocess.cams import interpolate_from_cams_to_cmaq_grid
-from openmethane.cmaq_preprocess.mcip import run_mcip
+from openmethane.cmaq_preprocess.mcip import resolve_boundary_trim, run_mcip
 from openmethane.cmaq_preprocess.mcip_preparation import (
     check_input_met_and_output_folders,
 )
@@ -26,21 +26,20 @@ from openmethane.cmaq_preprocess.run_scripts import (
     prepare_template_bcon_files,
     prepare_template_icon_files,
 )
-from openmethane.domain import domain_btrim
 from openmethane.fourdvar.env import create_env
 
 
 @click.command()
 def main():
     config = load_config_from_env()
-    domain_file = create_env().path("DOMAIN_FILE")
+    domain_file = create_env().path("DOMAIN_FILE", None)
 
     setup_for_cmaq(config, domain_file)
 
 
-def setup_for_cmaq(config: CMAQConfig, domain_file: pathlib.Path):
+def setup_for_cmaq(config: CMAQConfig, domain_file: pathlib.Path | None):
     # MCIP trims the WRF grid by the domain's btrim, so its grid is the domain file's
-    boundary_trim = domain_btrim(domain_file)
+    boundary_trim = resolve_boundary_trim(domain_file, config.boundary_trim)
 
     # define date range
     ndates = (config.end_date - config.start_date).days + 1
