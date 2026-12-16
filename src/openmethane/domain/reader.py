@@ -117,6 +117,26 @@ def domain_geo_em(path: str | os.PathLike) -> tuple[pathlib.Path, str]:
     return path.parent / str(name), str(sha256)
 
 
+def domain_btrim(path: str | os.PathLike) -> int:
+    """
+    The trim MCIP applies to a domain: cells removed from each edge of the WRF
+    grid before the boundary cell. It is MCIP's `BTRIM`.
+
+    Raises
+    ------
+    DomainFormatError
+        If the domain file has no `btrim`, as in files older than format
+        version 1, or its format is newer than openmethane reads.
+    """
+    with open_domain(path) as ds:
+        btrim = ds.attrs.get("btrim")
+    if btrim is None:
+        raise DomainFormatError(
+            f"Domain {path} has no btrim attribute: it predates domain format version 1"
+        )
+    return int(btrim)
+
+
 def _crs_from_dataset(ds: xr.Dataset) -> pyproj.CRS:
     """Build the projection from an open domain dataset"""
     # CF gives each data variable a `grid_mapping` attribute naming the variable

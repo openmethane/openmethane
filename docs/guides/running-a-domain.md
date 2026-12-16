@@ -104,7 +104,6 @@ Relevant settings:
 | `NUM_PROC_TOTAL` | Number of MPI processes to run CMAQ across. The grid is decomposed to suit the domain size, so the same value works for any domain. Set `NUM_PROC_ROWS`/`NUM_PROC_COLS` instead to pin the decomposition. |
 | `NCPUS` | MPI ranks for WRF, and parallelism for TROPOMI preprocessing. WRF runs on exactly this many, so keep it within what the grid allows — see [WRF ranks](../reference/performance.md#wrf-ranks). |
 | `MAX_ITERATIONS` | Caps the inversion at this many successful L-BFGS-B iterations (default 20). Lower it to bound runtime. |
-| `BOUNDARY_TRIM` | Cells removed from each edge of the domain for boundary conditions. `5` for `aust10km`; small domains need a smaller value or MCIP will trim the domain away entirely. |
 | `CHK_PATH` | Where CMAQ checkpoint files go. These are large and written repeatedly — put them on fast local disk. |
 
 See [Parameters](../reference/parameters.md) for the full list, and
@@ -120,7 +119,6 @@ the domain and date, and give the run somewhere with enough disk to live:
 export DATA_ROOT=/data/openmethane
 export DOMAIN_NAME=aust10km
 export DOMAIN_VERSION=v1
-export BOUNDARY_TRIM=5
 export NCPUS=8
 
 for d in $(seq 0 30); do

@@ -56,7 +56,6 @@ def cmaq_config_dict():
         "prepare_ic_and_bc": True,
         "force_update": True,
         "cams_to_cmaq_bias": 0.06700000000000017,
-        "boundary_trim": 5,
         "domain_name": "au-test",
         "domain_version": "v1",
         "domain_mcip_suffix": "au-test_v1",

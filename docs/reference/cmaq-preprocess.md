@@ -99,10 +99,11 @@ runs already produced MCIP output.
 
 > [!NOTE]
 > MCIP trims cells from the edge of the domain to use as boundary conditions,
-> controlled by `BOUNDARY_TRIM`. The output grid is therefore smaller than the
-> WRF grid — see
+> as many as the `btrim` attribute of the domain file named by `DOMAIN_FILE`.
+> The output grid is therefore smaller than the WRF grid — see
 > [Creating a custom domain](../guides/custom-domain.md#grid) for the arithmetic.
-> On a small domain the default trim can consume the entire grid.
+> A domain file without `btrim`, from before domain format version 1, stops
+> this step.
 
 This step invokes the csh run scripts in `scripts/cmaq/` (`run.mcip`, `run.icon`,
 `run.bcon`), with arguments assembled in
@@ -170,7 +171,7 @@ After a successful run, `MET_DIR` and `CTM_DIR` are populated, and
 
 Worth checking on a new domain, before running anything expensive:
 
-- The MCIP grid dimensions match what you expect after `BOUNDARY_TRIM`.
+- The MCIP grid dimensions match the domain file's CMAQ grid.
 - Filenames contain the `DOMAIN_MCIP_SUFFIX` that later stages will look for.
   This variable has different defaults in different code paths, so mismatched
   names here are a common cause of "file not found" much later.

@@ -105,9 +105,9 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     geo_dir: pathlib.Path,
     mcip_bin_dir: pathlib.Path,
     mcip_run_path: pathlib.Path,
+    boundary_trim: int,
     compress_output: bool = True,
     truelat2: float | None = None,
-    boundary_trim: int = 5,
 ):
     """
     Run external MCIP tool to convert meteorology data from WRF into a format
@@ -120,11 +120,11 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     :param geo_dir: directory containing geo_em.* files
     :param mcip_bin_dir: directory containing the MCIP binary
     :param mcip_run_path: path to run.mcip script
+    :param boundary_trim: Number of meteorology "boundary" points to remove on
+        each of four horizontal sides of the MCIP domain, the domain file's `btrim`.
+        See `scripts/cmaq/run.mcip` for a description of the `BTRIM` variable.
     :param compress_output: if set to True, compress output using ncks
     :param truelat2: If not None, modify the value of truelat2 in the WRF output
-    :param boundary_trim: Number of meteorology "boundary" points to remove on
-        each of four horizontal sides of the MCIP domain.
-        See `scripts/cmaq/run.mcip` for a description of the `BTRIM` variable.
     :return: None
     """
     # Check every day's WRF output before running MCIP on any of them

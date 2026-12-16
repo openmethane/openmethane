@@ -37,7 +37,6 @@ END_DATE=${END_DATE:-$START_DATE}
 DOMAIN_NAME=${DOMAIN_NAME:-au-test}
 DOMAIN_VERSION=${DOMAIN_VERSION:-v1}
 NCPUS=${NCPUS:-1} # WRF will fail on au-test if run with too many cores
-BOUNDARY_TRIM=${BOUNDARY_TRIM:-1} # au-test domain is 10x10 so avoid trimming all cells
 
 # The alerts baseline is shared by every daily run of a domain, so it lives at
 # the root of $DATA_ROOT rather than in a dated run directory

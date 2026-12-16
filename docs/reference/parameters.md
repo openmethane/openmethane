@@ -29,11 +29,10 @@ What is being modelled. These are the settings that change between runs.
 
 | Variable | Type | Description | Default |
 | --- | --- | --- | --- |
-| `DOMAIN_FILE` | path | The domain definition NetCDF file. Required by the alerts scripts and by the TROPOMI fetch, which takes the area to search from it. | *required* |
+| `DOMAIN_FILE` | path | The domain definition NetCDF file. Required by the alerts scripts, by the TROPOMI fetch, which takes the area to search from it, and by CMAQ preprocessing, which takes the area of the CAMS download and MCIP's trim (`btrim`) from it. | *required* |
 | `DOMAIN_INDEX` | int | WRF domain index, i.e. the `d0N` nest | `1` |
 | `DOMAIN_MCIP_SUFFIX` | str | Suffix in generated MCIP filenames. Conventionally `${DOMAIN_NAME}_${DOMAIN_VERSION}`. | `LamCon_34S_150E` in CMAQ preprocessing, `openmethane` in `fourdvar` |
 | `DOMAIN_MAP_PROJECTION` | str | Projection name recorded in generated files | `LamCon_34S_150E` |
-| `BOUNDARY_TRIM` | int | Cells trimmed from each domain edge for boundary conditions. Small domains need a smaller value — see [Creating a custom domain](../guides/custom-domain.md#grid). | `5` |
 
 > [!NOTE]
 > `DOMAIN_MCIP_SUFFIX` has two different defaults depending on which code path
@@ -260,8 +259,8 @@ part of the model configuration.
 | `ALERTS_BASELINE_NAME` | Filename of the domain's shared alerts baseline, at the root of `DATA_ROOT` | `alerts-baseline.${DOMAIN_NAME}-${DOMAIN_VERSION}.nc` |
 | `RUN_TYPE` | `daily` or `monthly`, set by each script | — |
 
-The run parameters `START_DATE`, `END_DATE`, `DOMAIN_NAME`, `DOMAIN_VERSION`,
-`NCPUS` and `BOUNDARY_TRIM` are also defaulted here (to a single day of
+The run parameters `START_DATE`, `END_DATE`, `DOMAIN_NAME`, `DOMAIN_VERSION`
+and `NCPUS` are also defaulted here (to a single day of
 `au-test`) and written into the env file passed to each container.
 `docker-e2e-daily.sh` sets the WRF job's `FNL_CACHE_PATH` to `fnl/` at the root
 of `DATA_ROOT`, so that every day shares the analyses.

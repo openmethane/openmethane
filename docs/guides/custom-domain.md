@@ -178,9 +178,9 @@ Once the domain file exists, point a run at it:
 - Set `DOMAIN_NAME` and `DOMAIN_VERSION` to match the names in the spec.
 - Set `DOMAIN_FILE` to the path of `domain.{DOMAIN_NAME}.nc`, with
   `geo_em.{DOMAIN_NAME}.nc` beside it. The WRF step reads the domain's
-  geometry from the domain file and its geography from `geo_em`. The workflow
-  scripts expect both inside `STORE_PATH`.
-- Set `BOUNDARY_TRIM` to the domain's `btrim`, which its domain file records.
+  geometry from the domain file and its geography from `geo_em`, and MCIP
+  trims the grid by the domain file's `btrim`. The workflow scripts expect
+  both inside `STORE_PATH`.
 
 Domains are served from the public data store at
 `https://openmethane.s3.amazonaws.com/domains/{DOMAIN_NAME}/{DOMAIN_VERSION}/`,

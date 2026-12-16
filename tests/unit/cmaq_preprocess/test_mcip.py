@@ -57,6 +57,7 @@ def test_runs_mcip_on_sigma_level_wrf_output(tmp_path, wrf_dir, mcip_run_path):
         geo_dir=tmp_path / "geo",
         mcip_bin_dir=tmp_path / "bin",
         mcip_run_path=mcip_run_path,
+        boundary_trim=1,
         compress_output=False,
     )
 
@@ -78,6 +79,7 @@ def test_stops_before_mcip_on_hybrid_level_wrf_output(tmp_path, wrf_dir, mcip_ru
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 
@@ -100,6 +102,7 @@ def test_stops_before_mcip_on_any_day_when_a_later_day_is_on_hybrid_levels(
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 
@@ -123,6 +126,7 @@ def test_stops_before_mcip_on_wrf_output_without_the_lead_in_hour(tmp_path, wrf_
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 

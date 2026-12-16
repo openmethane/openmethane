@@ -164,12 +164,6 @@ class CMAQConfig:
 
     Pre-set is (1.838 - 1.771)
     """
-    boundary_trim: int
-    """
-    Number of grid cells to trim from the boundary of the domain
-
-    5 is a good start for larger domains.
-    """
     cams_product: str = field(
         default=DEFAULT_CAMS_PRODUCT,
         validator=attrs.validators.in_(CAMS_PRODUCTS),
@@ -258,7 +252,6 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         end_date=end_date,
         mech="CH4only",
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
-        boundary_trim=env.int("BOUNDARY_TRIM", 5),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
     )
