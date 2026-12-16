@@ -50,12 +50,15 @@ BTRIMS = {AU_TEST.name: 1, AUST10KM.name: 5}
 
 
 def write_domain_file(
-    folder: pathlib.Path, geometry: DomainGeometry, num_land_cat: int = USGS_LAND_CATEGORIES
+    folder: pathlib.Path,
+    geometry: DomainGeometry,
+    num_land_cat: int = USGS_LAND_CATEGORIES,
+    btrim: int | None = None,
 ) -> pathlib.Path:
     """
     Write a domain file holding only the attributes the WRF step and CMAQ
     preprocessing read:
-    the WRF geometry and `btrim`.
+    the WRF geometry and `btrim`, which is the published domain's unless given.
 
     Beside it goes a `geo_em` file whose only content is `NUM_LAND_CAT`, which
     the domain file names with its hash, as `create-domain` does.
@@ -82,7 +85,7 @@ def write_domain_file(
         **{f"wrf_{key}": value for key, value in wrf_fields.items() if value is not None},
         "geo_em_file": geo_em.name,
         "geo_em_sha256": file_sha256(geo_em),
-        "btrim": BTRIMS.get(geometry.name, 5),
+        "btrim": BTRIMS.get(geometry.name, 5) if btrim is None else btrim,
     }
     if geometry.is_nest:
         attributes["parent_domain_name"] = geometry.parent

@@ -11,6 +11,7 @@ import os
 import re
 from pathlib import Path
 
+import netCDF4
 import pytest
 from scripts.cmaq_preprocess import setup_for_cmaq
 from tests.domain_files import AU_TEST, write_domain_file
@@ -59,7 +60,8 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         ctm_dir=cmaq_dir,
         wrf_dir=wrf_data / "au-test",
     )
-    domain_file = write_domain_file(tmp_path / "domain", AU_TEST)
+    # Not au-test's published btrim of 1, so the namelist shows where it came from
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
 
     setup_for_cmaq.setup_for_cmaq(config, domain_file)
 
@@ -80,8 +82,7 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
     assert f'file_geo   = "{openmethane_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
     assert 'mcip_start = "2022-12-07-00:00:00.0000"' in namelist
     assert 'mcip_end   = "2022-12-08-00:00:00.0000"' in namelist
-    # au-test's btrim, from the domain file
-    assert re.search(r"btrim\s*=\s*1\n", namelist)
+    assert re.search(r"btrim\s*=\s*2\n", namelist)
     for variable, name in (("MET_CRO_3D", "METCRO3D"), ("GRID_CRO_2D", "GRIDCRO2D")):
         assert mcip["env"][variable] == str(mcip_run_dir / f"{name}_au-test_v1")
 
@@ -106,14 +107,16 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         assert (cmaq_dir / path).is_file()
 
 
-def test_stops_on_a_domain_file_without_btrim(tmp_path, wrf_data, openmethane_data, au_test_config):
+def test_stops_on_a_domain_file_without_btrim(tmp_path, wrf_data, au_test_config):
     config = load_config_from_env(
         met_dir=tmp_path / "mcip",
         ctm_dir=tmp_path / "cmaq",
         wrf_dir=wrf_data / "au-test",
     )
-    # The bundle's domain file predates format version 1
-    domain_file = openmethane_data / "domains" / "au-test" / "v1" / "domain.au-test.nc"
+    # In the format openmethane-prior's create_prior_domain.py writes
+    domain_file = tmp_path / "domain.au-test.nc"
+    with netCDF4.Dataset(domain_file, "w") as ds:
+        ds.setncatts({"domain_name": "au-test", "domain_version": "v1"})
     assert not (tmp_path / "mcip").exists()
 
     with pytest.raises(DomainFormatError, match=f"Domain {domain_file} has no btrim"):

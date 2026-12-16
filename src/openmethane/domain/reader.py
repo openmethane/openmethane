@@ -40,9 +40,10 @@ def check_domain_format(ds: xr.Dataset, source: str | os.PathLike) -> int:
     Check a domain's `domain_format_version` against the version openmethane writes.
 
     Files in an older format, or with no version, which openmethane-prior's
-    `create_prior_domain.py` writes, stay readable: they carry everything
-    openmethane reads from them today. A newer version may have changed what
-    an attribute or variable means, so it is refused.
+    `create_prior_domain.py` writes, stay readable for the grid and
+    projection. They lack the WRF geometry and `btrim`, so the WRF step and
+    CMAQ preprocessing refuse them. A newer version may have changed what an
+    attribute or variable means, so it is refused.
 
     Parameters
     ----------
@@ -71,7 +72,7 @@ def check_domain_format(ds: xr.Dataset, source: str | os.PathLike) -> int:
         logger.warning(
             f"Domain {source} has {found}, older than the current format"
             f" ({DOMAIN_FORMAT_VERSION}). It is still read, but lacks the land and water"
-            " fractions and the WRF geometry"
+            " fractions, the WRF geometry and btrim"
         )
     return version
 
