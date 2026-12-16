@@ -19,6 +19,127 @@ of rst and use slightly different categories.
 
 <!-- towncrier release notes start -->
 
+## openmethane v1.8.0 (2026-12-16)
+
+### ⚠️ Breaking Changes
+
+- Changed the inversion's boundary condition term from an emission flux at the domain edge into a correction to the boundary condition itself.
+
+  - Previously, the `bcon` group of the prior and posterior files was a flux in ppm/s added to the ring of cells at the domain edge, over 8 fixed regions (4 edges by 2 layer bands) and a single time step. Its uncertainty was fixed at 1e-9 ppm/s, which left it effectively frozen.
+  - It is now an offset in ppm added to the boundary condition CMAQ reads, laid out by a boundary map of regions and time steps stored in the `bcon` group. The CAMS boundary condition is the prior, so the prior offset is 0.
+  - Its uncertainty is `BCON_UNC`, by default 1e-9 ppm, which holds every offset at 0 so that CMAQ reads the boundary condition as staged, as before. To solve for the boundary, set `BCON_UNC` to about 0.02 ppm (20 ppb) when making the prior with `make_prior.py`, which stores it in the prior.
+  - The offsets are always bounded so that the boundary concentration stays non-negative, whatever `ALLOW_NEGATIVE_EMISSIONS` is set to.
+  - The inversion needs `ADJOINT_BWD` from CMAQ-Adjoint 2.1.0 or later, which writes the boundary sensitivity, `ADJ_LGRID_BC`. The Docker image has included CMAQ-Adjoint 2.2.0 since release 1.7.0, so only a local install with an older `ADJOINT_BWD` needs updating. `ADJOINT_FWD`, and MCIP, ICON and BCON from CMAQ, are unchanged.
+  - Prior and template files made by earlier releases can't be used. Rerun `make_prior.py`, since the inversion rejects priors with the old `bcon` group, and `make_template.py`, which now also writes the boundary sensitivity template, `sense_bcon_template.nc`.
+
+  Note: see [Boundary conditions](https://github.com/openmethane/openmethane/blob/main/docs/reference/boundary-conditions.md) and [Installing locally](https://github.com/openmethane/openmethane/blob/main/docs/guides/local-install.md).
+
+  ([#285](https://github.com/openmethane/openmethane/pull/285))
+- Changed the inversion to solve for the initial condition by default, as an offset added to the CAMS initial condition.
+
+  - Previously, the initial condition was fixed: `inc_icon` was hard-coded off, and the prior and posterior files had no `icon` group.
+  - Now one offset per species, in ppm, is added to every cell and layer of the initial condition CMAQ reads on the first day. The CAMS initial condition is the prior, so the prior offset is 0, and its uncertainty is `ICON_UNC`, by default 0.05 ppm (50 ppb). The offset is always bounded so that the initial concentration stays non-negative.
+  - The prior and posterior files have a new `icon` group holding the offset and its uncertainty. Priors without it are rejected while `INC_ICON` is on. Regenerate them with `make_prior.py`.
+  - To keep the previous behaviour, set `INC_ICON=false`.
+
+  Note: posterior emissions differ from earlier releases, since part of the mismatch between model and observations on the first days can now be attributed to the initial condition. See [Boundary conditions](https://github.com/openmethane/openmethane/blob/main/docs/reference/boundary-conditions.md#the-initial-condition).
+
+  ([#286](https://github.com/openmethane/openmethane/pull/286))
+- Changed the daily boundary condition files to follow CAMS through the day.
+
+  - Previously, each day's BCON held the CAMS methane field from the start of the day for all 24 hours, so the boundary jumped at each midnight.
+  - Each day's BCON now has a record at every CAMS time from 00:00 to 24:00 (3-hourly for EAC4, 6-hourly for the inversion and forecasts), and CMAQ interpolates between them. Runs can have any number of boundary control steps, and steps need not start at midnight.
+  - BCON files staged by earlier releases have no time axis. A run with more than one boundary control step, which with the default `BCON_STEP_DAYS` is any run longer than about a week, stops at the first such file and names it. Rerun `setup_for_cmaq.py` for each day of the run, with `FORCE_UPDATE=true` or after deleting the old files, then rerun `make_template.py`, whose boundary sensitivity template takes its time axis from the BCON.
+  - The monthly workflow reads the BCON its daily runs staged, so a monthly run needs daily runs whose CMAQ preprocessing was done with this release.
+
+  Note: the boundary methane changes, so posterior emissions differ from earlier releases. See [Boundary conditions](https://github.com/openmethane/openmethane/blob/main/docs/reference/boundary-conditions.md).
+
+  ([#291](https://github.com/openmethane/openmethane/pull/291))
+- Removed the `docker-test` configuration target (`.env.docker-test`) and `make fetch-test-data`.
+
+  - `.env.docker-test` pointed at test data tracked in the repository, so a step could run locally without a previous run. That data is now downloaded by the tests, and there is no replacement target: to run a step locally, use the `docker` or `docker-monthly` target and set `STORE_PATH`, the dates and the domain, with the outputs of the earlier steps under `STORE_PATH`.
+  - The tests fetch the domain files they need themselves, so nothing needs fetching before running them. `make fetch-domains` still downloads the domain files into `data/domains/`.
+
+  Note: `make docker-test`, which runs the tests in the image, is unchanged.
+
+  ([#358](https://github.com/openmethane/openmethane/pull/358))
+- Changed how TROPOMI preprocessing calculates the observation weights, so two runs of the same day write identical observations.
+
+  - Previously, the share of each model cell crossed by a sounding's light path was estimated from 100 random points per cell, with a different random draw each run. The weights (`weight_grid`) and, for some soundings, `model_vis` differed between runs, so the simulated observations, the monthly bias correction and the posterior emissions depended on which run of the dailies a monthly loaded. These volumes are now calculated exactly.
+  - Observations are now written in the order they are read from the granules, instead of the order they finished processing.
+
+  Note: the weights, and so the simulated observations and posterior emissions, differ from those of runs made before this change. The differences are smaller than the differences between two runs made before it. Rerun the dailies before comparing a monthly with one made by this version.
+
+  ([#366](https://github.com/openmethane/openmethane/pull/366))
+- Removed the `make format` target, which ran `uv format` with uv's own ruff rather than the project's. Run `uv run ruff check --fix .` and `uv run ruff format .` instead, as described in [Linting and formatting](https://github.com/openmethane/openmethane/blob/main/docs/guides/development.md#linting-and-formatting). ([#369](https://github.com/openmethane/openmethane/pull/369))
+- Moved the hand-run checks of the inversion out of the tests, and removed the other 4D-Var integration tests, which made no assertions.
+
+  - Previously, the check of the CMAQ adjoint against finite differences of forward runs and the pert-pert test were pytest modules in `tests/integration/fourdvar/`, run by naming them on the command line, and `examples/nci/` had PBS jobs for two other modules there.
+  - They now run as `python -m openmethane.analysis.grad_cmaq` and `python -m openmethane.analysis.pert_pert`, with a run's configuration and inputs, and write their results to the run's archive instead of `/opt/project/data`. The other modules, and the NCI jobs `submit_test_grad_finite_diff.sh` and `submit_test_grad_step.sh`, are removed.
+
+  Note: see [Scripts](https://github.com/openmethane/openmethane/blob/main/docs/reference/scripts.md).
+
+  ([#378](https://github.com/openmethane/openmethane/pull/378))
+- Removed `scripts/download-geog.sh`. `create-domain geogrid` now downloads the WPS geography data a domain spec needs, and keeps it for later runs, in `data/geog-cache` or, for `scripts/docker-create-domain.sh`, `$DATA_ROOT/geog-cache`. To keep using data the old script downloaded, give its folder with `--geog-data-path data/geog/WPS_GEOG`, or set `GEOG_DATA_PATH` for `scripts/docker-create-domain.sh`, after unpacking [`landuse_30s_with_lakes.tar.bz2`](https://www2.mmm.ucar.edu/wrf/src/wps_files/landuse_30s_with_lakes.tar.bz2) into it, since the old script didn't download USGS land use with lakes; otherwise it's downloaded again into the cache. See [Creating a custom domain](https://github.com/openmethane/openmethane/blob/main/docs/guides/custom-domain.md#geography-data). ([#396](https://github.com/openmethane/openmethane/pull/396))
+- Changed WRF to run on terrain-following sigma levels (`hybrid_opt = 0`) instead of WRF 4's default hybrid levels, which CMAQ-Adjoint and the inversion's pressure calculations don't support. Meteorology, and so every output after it, changes.
+
+  - CMAQ preprocessing now stops before running MCIP if any of the day's WRF output has `HYBRID_OPT` other than 0. Run WRF again for those days with `wrf run --force`.
+  - Monthly runs use the daily runs' MCIP output without this check, so run the dailies again after upgrading before running a monthly over them.
+
+  See [WRF outputs](https://github.com/openmethane/openmethane/blob/main/docs/reference/wrf-outputs.md#vertical-levels).
+
+  ([#399](https://github.com/openmethane/openmethane/pull/399))
+- Changed CMAQ preprocessing from MCIP 4.2 to MCIP 5.5, installed from `openmethane-cmaq` 1.2.0. Values CMAQ-Adjoint reads are unchanged apart from rounding, and the grid is the same.
+
+  - MCIP stops if WRF output has no `DZS`, so WRF output now keeps `ZS` and `DZS`. WRF output published before this has neither: run WRF again for those days with `wrf run --force`.
+  - MCIP also writes `LUFRAC_CRO` and `SOI_CRO`. Land-use fractions are no longer in `GRIDCRO2D` and `GRIDBDY2D`, `QFX` in `METCRO2D` is renamed `LH`, and `SNOWH` and `CFRAC_3D` are added.
+
+  ([#402](https://github.com/openmethane/openmethane/pull/402))
+- Changed the WRF step to publish 26 files a day instead of 25. The first, 23Z on the day before, is the last hour of spin-up, which MCIP reads to work out the rain in the day's first hour. That hour's rain now comes from the model instead of being zero, and the WRF output keeps its real `SIMULATION_START_DATE`.
+
+  - `wrf run` treats a day published with 25 files as incomplete and runs WRF for it again, so reprocessing a past date now includes a WRF run.
+  - CMAQ preprocessing stops if the lead-in file is missing, and says to run `wrf run --force` for that day.
+
+  See [WRF outputs](https://github.com/openmethane/openmethane/blob/main/docs/reference/wrf-outputs.md#the-averaged-files).
+
+  ([#402](https://github.com/openmethane/openmethane/pull/402))
+
+### 🆕 Features
+
+- Added a script, `make_bcon_map.py`, that writes the boundary map. The map can be edited and given to `make_prior.py` with `BCON_MAP_FILE`. See [Boundary conditions](https://github.com/openmethane/openmethane/blob/main/docs/reference/boundary-conditions.md). ([#285](https://github.com/openmethane/openmethane/pull/285))
+- Added settings for the resolution of the boundary condition correction: `BCON_SEGMENT_KM`, `BCON_STEP_DAYS` and `BCON_NBANDS` (by default about 1000 km along the boundary, 5 days and 4 bands of equal air mass), and `BCON_REMAINDER` for lengths that don't divide exactly. See [Boundary conditions](https://github.com/openmethane/openmethane/blob/main/docs/reference/boundary-conditions.md). ([#285](https://github.com/openmethane/openmethane/pull/285))
+- Added the `INC_ICON` setting, which turns the initial condition correction on or off, and `ICON_UNC`, its prior uncertainty in ppm. See [Parameters](https://github.com/openmethane/openmethane/blob/main/docs/reference/parameters.md#initial-condition-offset). ([#286](https://github.com/openmethane/openmethane/pull/286))
+- Added two optional settings, `BCON_OFFSET_BOUND` and `ICON_OFFSET_BOUND`, that keep the boundary and initial condition offsets within plus or minus the given number of ppm during the inversion. Each is set separately, and when unset (the default) that offset is bounded only to keep concentrations non-negative. See [boundary condition offsets](https://github.com/openmethane/openmethane/blob/main/docs/reference/parameters.md#boundary-condition-offsets) and [initial condition offset](https://github.com/openmethane/openmethane/blob/main/docs/reference/parameters.md#initial-condition-offset) in Parameters. ([#363](https://github.com/openmethane/openmethane/pull/363))
+- Added a specification of the domain file format, with a `domain_format_version`, and `openmethane.domain.create_domain`, which writes a domain file from its WRF geometry and geogrid's `geo_em` output, with no MCIP run. See the [domain file format](https://github.com/openmethane/openmethane/blob/main/docs/reference/domain-format.md). ([#391](https://github.com/openmethane/openmethane/pull/391))
+- Added the `create-domain` command, which creates domains, including nests, from a YAML spec of each domain's grid, the cells results are produced for, using WPS's geogrid. It works out the larger grid the meteorology is modelled on, checks the spec against WRF's nesting rules and Open Methane's own rules before running anything, and derives each domain's land and water fractions from USGS land use with lakes. `scripts/docker-create-domain.sh` runs it in Docker. See [Creating a custom domain](https://github.com/openmethane/openmethane/blob/main/docs/guides/custom-domain.md) and the [domain spec format](https://github.com/openmethane/openmethane/blob/main/docs/reference/domain-spec.md). ([#396](https://github.com/openmethane/openmethane/pull/396))
+
+### 🎉 Improvements
+
+- Changed CI to tag images `latest`, `stable` or with their version, and push them to ECR, from `main` and release tags only once every required check passed, including the WRF test. Pull request images still reach ECR once the unit and integration tests pass. ([#385](https://github.com/openmethane/openmethane/pull/385))
+- Added a check of a domain file's format version when it is read. Files in an older format, or with none, including the currently published aust10km and au-test domains, are still read, with a warning. A file in a newer format than this version of Open Methane supports stops the run. ([#391](https://github.com/openmethane/openmethane/pull/391))
+
+### 🐛 Bug Fixes
+
+- Fixed `docker run -it openmethane`, which exited at once instead of starting a shell. Ctrl-C now also stops commands run from that shell. ([#357](https://github.com/openmethane/openmethane/pull/357))
+- Fixed `scripts/docker-e2e-monthly.sh`, which failed to copy the daily runs' outputs in locales and time zones where `date` couldn't read back the dates it printed. ([#359](https://github.com/openmethane/openmethane/pull/359))
+- Fixed the check that observations were processed on the model's grid, which never took effect. 4D-Var and the CAMS bias correction now stop with an error naming the grid attributes that differ, including when one day's observation file in a monthly run is on another grid than the others. ([#375](https://github.com/openmethane/openmethane/pull/375))
+- `scripts/manual_postproc.py -f` takes the multipliers file by path again; it always failed with `FileNotFoundError` because it passed an open text file to `netCDF4.Dataset`. ([#388](https://github.com/openmethane/openmethane/pull/388))
+
+### 📚 Improved Documentation
+
+- Updated the documentation to say that production now runs WRF from Open Methane, and that setup-wrf is archived. ([#343](https://github.com/openmethane/openmethane/pull/343))
+- Moved running the tests, markers, test data bundles, regression fixtures and the WRF test data out of the development guide into a new [testing guide](https://github.com/openmethane/openmethane/blob/main/docs/guides/testing.md). ([#354](https://github.com/openmethane/openmethane/pull/354))
+- Described how Open Methane is tested in the [testing guide](https://github.com/openmethane/openmethane/blob/main/docs/guides/testing.md#how-we-test): what the tests check and what they leave to the models' own maintainers, the kinds of test in the suite, and what a new test should do. ([#354](https://github.com/openmethane/openmethane/pull/354))
+- Removed the step setting `PYTHONPATH` from the [local install guide](https://github.com/openmethane/openmethane/blob/main/docs/guides/local-install.md), since the project is installed into the environment `uv sync` creates, and corrected how the [development guide](https://github.com/openmethane/openmethane/blob/main/docs/guides/development.md) gets a shell in the container. ([#355](https://github.com/openmethane/openmethane/pull/355))
+- Fixed the commands in the [testing guide](https://github.com/openmethane/openmethane/blob/main/docs/guides/testing.md#running-the-tests) for running tests inside the container and from the host with `docker run`. They used `uv run`, which the image doesn't have, and named a test file that doesn't exist. ([#355](https://github.com/openmethane/openmethane/pull/355))
+- Added the steps for making the `openmethane` test data from the daily and monthly workflows to the testing guide. See [Open Methane test data](https://github.com/openmethane/openmethane/blob/main/docs/guides/testing.md#open-methane-test-data). ([#359](https://github.com/openmethane/openmethane/pull/359))
+- Explained what the CMAQ templates are for in [CMAQ preprocessing](https://github.com/openmethane/openmethane/blob/main/docs/reference/cmaq-preprocess.md#template-generation), and corrected the folder [Outputs](https://github.com/openmethane/openmethane/blob/main/docs/reference/outputs.md) gives for them, which is `TEMPLATE_DIR`. ([#374](https://github.com/openmethane/openmethane/pull/374))
+
+### 🔧 Trivial/Internal Changes
+
+- [#345](https://github.com/openmethane/openmethane/pull/345), [#347](https://github.com/openmethane/openmethane/pull/347), [#349](https://github.com/openmethane/openmethane/pull/349), [#350](https://github.com/openmethane/openmethane/pull/350), [#351](https://github.com/openmethane/openmethane/pull/351), [#355](https://github.com/openmethane/openmethane/pull/355), [#355](https://github.com/openmethane/openmethane/pull/355), [#356](https://github.com/openmethane/openmethane/pull/356), [#358](https://github.com/openmethane/openmethane/pull/358), [#359](https://github.com/openmethane/openmethane/pull/359), [#360](https://github.com/openmethane/openmethane/pull/360), [#361](https://github.com/openmethane/openmethane/pull/361), [#362](https://github.com/openmethane/openmethane/pull/362), [#364](https://github.com/openmethane/openmethane/pull/364), [#365](https://github.com/openmethane/openmethane/pull/365), [#369](https://github.com/openmethane/openmethane/pull/369), [#370](https://github.com/openmethane/openmethane/pull/370), [#371](https://github.com/openmethane/openmethane/pull/371), [#372](https://github.com/openmethane/openmethane/pull/372), [#373](https://github.com/openmethane/openmethane/pull/373), [#374](https://github.com/openmethane/openmethane/pull/374), [#376](https://github.com/openmethane/openmethane/pull/376), [#377](https://github.com/openmethane/openmethane/pull/377), [#378](https://github.com/openmethane/openmethane/pull/378), [#382](https://github.com/openmethane/openmethane/pull/382), [#385](https://github.com/openmethane/openmethane/pull/385), [#406](https://github.com/openmethane/openmethane/pull/406)
+
+
 ## openmethane v1.7.1 (2026-11-26)
 
 ### 🎉 Improvements

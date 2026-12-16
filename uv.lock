@@ -345,7 +345,7 @@ wheels = [
 
 [[package]]
 name = "openmethane"
-version = "1.7.2.dev1"
+version = "1.8.0"
 source = { editable = "." }
 default-groups = ["dev", "tests"]
 dependencies = [
