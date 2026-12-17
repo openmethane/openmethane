@@ -304,7 +304,7 @@ def test_a_written_domain_reads_back_in_the_current_format(
 
 def test_a_written_domain_has_only_its_dimension_coordinates(tmp_path, geo_em_path, land_water):
     domain = create_domain(
-        load_geometry("au-test", "v1"),
+        AU_TEST,
         geo_em_path,
         btrim=AU_TEST_BTRIM,
         slug="test",
