@@ -1,9 +1,9 @@
 CH4:
-  max: 7.53114
-  mean: -0.631299
-  min: -29.3629
+  max: 7.51672
+  mean: -0.631381
+  min: -29.3609
   nonfinite: 0
-  std: 2.45181
+  std: 2.45182
 RHOJ:
   max: 0.0
   mean: 0.0

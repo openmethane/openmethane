@@ -9,21 +9,21 @@
 # docs/guides/testing.md for how to replace one.
 
 wrf:
-  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261215.tar.gz
-  sha256: 85b4be62b996040b2798a6efa0a57a746a9e108650b0dfa03d08586436fd412f
+  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261217.tar.gz
+  sha256: ece6a52fb2ebc28e5f52c4814b57dfe20d26e61b87fcb7c1a73e5cfb12b0aa67
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: wrf run
-    image: >-
-      openmethane, built at de57aab (WRF on sigma levels, hybrid_opt = 0,
-      keeping ZS and DZS and the lead-in hour for MCIP 5.5)
+    image: openmethane, built at 256b0b8 (just after v1.9.0)
     environment: >-
-      DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07 NCPUS=1
+      DOMAIN_FILE=domain.au-test.nc, au-test v1 as published for v1.9.0 with
+      USGS land use with lakes (28 categories), with geo_em.au-test.nc beside
+      it; START_DATE=2022-12-07 NCPUS=1
     inputs: GDAS/FNL 0.25° analyses from GDEX, 2022-12-06 12Z to 2022-12-08 00Z
 
 openmethane:
-  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261215.tar.gz
-  sha256: 952af9c1e7396fadc0481832a089b175617d8a9b29df614cd2bfa5e7b802015b
+  url: https://openmethane.s3.amazonaws.com/tests/openmethane/openmethane-test-data.20261217.tar.gz
+  sha256: 92efef29546bc2238a3ccdcc9922ab4814b622640b25d3bbfbfde077ca6ca38e
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: >-
@@ -32,15 +32,17 @@ openmethane:
       tests/test-data/record_gradient.py in the 2022-12-07 daily run, as in
       "Open Methane test data" in docs/guides/testing.md. The EAC4 and
       forecasts CAMS cuts and the legacy 2022-12-08 observations carried over
-      from openmethane-test-data.20261214
-    commit: de57aab (MCIP 5.5, from openmethane-cmaq 1.2.0)
+      from openmethane-test-data.20261215, the legacy observations with their
+      recorded YORIG set to the new grid's, 314370.344 (0.84 m from 314369.5,
+      geogrid's float32 rounding of CEN_LAT in the remade domain)
+    commit: 256b0b8 (just after v1.9.0)
     environment: >-
       DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07
       END_DATE=2022-12-07 (2022-12-08 for the second daily run and the
-      monthly run) NCPUS=1 TZ=UTC LC_ALL=C
-    wrf: wrf-test-data.20261215.tar.gz, identical to the daily run's WRF output
+      monthly run) NCPUS=1; the au-test v1 domain as published for v1.9.0,
+      with USGS land use with lakes (28 categories)
+    wrf: wrf-test-data.20261217.tar.gz, identical to the daily run's WRF output
     prior: >-
-      openmethane-prior 1.7.4; NOPTA (502) and data.gov.au (504) were down, so
-      the NOPTA wells and titles and the NPI facilities came from the
-      2026-12-02 runs that made daily-test-data.20261202, in every run,
-      as for openmethane-test-data.20261214
+      openmethane-prior 1.9.1; NSW Geoscience's WFS (503) was down for the
+      monthly run, so its NSW drillholes and titles came from the 2022-12-07
+      daily run, downloaded about an hour before

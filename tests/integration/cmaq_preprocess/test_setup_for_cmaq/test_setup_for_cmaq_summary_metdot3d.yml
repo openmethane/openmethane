@@ -5,38 +5,38 @@ TFLAG:
   nonfinite: 0
   std: 957305.0
 UHAT_JD:
-  max: 359642.0
-  mean: 91886.5
-  min: -71526.0
+  max: 359640.0
+  mean: 91886.6
+  min: -71523.8
   nonfinite: 0
   std: 102778.0
 UWIND:
-  max: 37.3728
-  mean: 9.60142
-  min: -7.34177
+  max: 37.3724
+  mean: 9.60143
+  min: -7.34178
   nonfinite: 0
   std: 10.6552
 UWINDC:
-  max: 37.1152
-  mean: 9.4756
-  min: -7.38076
+  max: 37.1141
+  mean: 9.47561
+  min: -7.38053
   nonfinite: 0
-  std: 10.5972
+  std: 10.5971
 VHAT_JD:
-  max: 164994.0
-  mean: 2079.05
-  min: -143476.0
+  max: 164991.0
+  mean: 2078.81
+  min: -143473.0
   nonfinite: 0
-  std: 50816.6
+  std: 50816.8
 VWIND:
-  max: 16.7869
-  mean: 0.216792
-  min: -14.6279
+  max: 16.787
+  mean: 0.216766
+  min: -14.6276
   nonfinite: 0
-  std: 5.24582
+  std: 5.24583
 VWINDC:
-  max: 16.8563
-  mean: 0.214475
-  min: -14.7704
+  max: 16.8559
+  mean: 0.21445
+  min: -14.77
   nonfinite: 0
-  std: 5.23826
+  std: 5.23828

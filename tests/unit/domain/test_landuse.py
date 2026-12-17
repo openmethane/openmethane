@@ -55,12 +55,12 @@ def test_derives_fractions_from_a_geo_em(usgs_lakes_geo_em):
     )
 
 
-def test_rejects_usgs_without_lakes_naming_it(openmethane_data):
-    geo_em_path = openmethane_data / "domains" / "au-test" / "v1" / "geo_em.d01.nc"
+def test_rejects_usgs_without_lakes_naming_it(usgs_lakes_geo_em):
+    geo_em = usgs_lakes_geo_em.isel(land_cat=slice(0, 24))
+    geo_em.attrs |= {"NUM_LAND_CAT": np.int32(24), "ISLAKE": np.int32(-1)}
 
-    with (
-        xr.open_dataset(geo_em_path) as geo_em,
-        pytest.raises(LandUseError, match="can't be derived from land use USGS with 24 categories"),
+    with pytest.raises(
+        LandUseError, match="can't be derived from land use USGS with 24 categories"
     ):
         land_water_from_geo_em(geo_em, "usgs_30s+default")
 

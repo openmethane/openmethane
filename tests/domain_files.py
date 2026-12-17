@@ -1,7 +1,8 @@
 """WRF geometry of the published domains, and minimal domain files for tests to arrange.
 
 The geometries are those of au-test v1 and aust10km v1 as published with USGS
-land use, which the `wrf` and `openmethane` test bundles were made from.
+land use with lakes, which the `wrf` and `openmethane` test bundles were made
+from.
 """
 
 import pathlib
@@ -30,7 +31,7 @@ AU_TEST = DomainGeometry(
     e_sn=15,
     ref_x=-145.5,
     ref_y=-30.5,
-    geog_data_res="usgs_30s+default",
+    geog_data_res="usgs_lakes+default",
     **_PROJECTION,
 )
 AUST10KM = DomainGeometry(
@@ -39,11 +40,11 @@ AUST10KM = DomainGeometry(
     e_sn=443,
     ref_x=233.5,
     ref_y=221.5,
-    geog_data_res="usgs_10m+default",
+    geog_data_res="usgs_lakes+default",
     **_PROJECTION,
 )
 
-USGS_LAND_CATEGORIES = 24
+USGS_LAND_CATEGORIES = 28
 
 BTRIMS = {AU_TEST.name: 1, AUST10KM.name: 5}
 """Each published domain's `btrim`. Other domains get 5, `create-domain`'s default"""
