@@ -135,17 +135,38 @@ def months_in_range(start: datetime.date, end: datetime.date) -> list[tuple[int,
     return months
 
 
+def inversion_month_file(directory: pathlib.Path, version: str, year: int, month: int):
+    """Where one month of the global CAMS inversion is kept in `directory`
+
+    The release is part of the path, because each release re-processes past dates
+    and a file from another release must never be reused.
+    """
+    return directory / version / f"{year:04d}-{month:02d}.nc"
+
+
 def download_inversion(
-    start: datetime.date, end: datetime.date, version: str, directory: pathlib.Path
+    start: datetime.date,
+    end: datetime.date,
+    version: str,
+    directory: pathlib.Path,
+    client=None,
 ) -> list[pathlib.Path]:
     """Download the global CAMS inversion files for each month in the date range
 
-    Returns one file per month, named `{year}-{month}.nc`, in `directory`.
+    Returns one file per month, at `inversion_month_file` in `directory`. A month
+    whose file is already there is used without contacting the ADS, so several runs
+    can share a directory. Each file only appears once it's complete.
     """
-    return [
-        retrieve_inversion_month(year, month, version, directory / f"{year}-{month:02d}.nc")
-        for year, month in months_in_range(start, end)
-    ]
+    monthly_files = []
+    for year, month in months_in_range(start, end):
+        destination = inversion_month_file(directory, version, year, month)
+        if destination.exists():
+            logger.info(f"reusing the CAMS inversion for {year}-{month:02d} in {destination}")
+        else:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            retrieve_inversion_month(year, month, version, destination, client)
+        monthly_files.append(destination)
+    return monthly_files
 
 
 def request_inversion_month(year: int, month: int, version: str, client=None):
@@ -180,11 +201,15 @@ def retrieve_inversion_month(
 ) -> pathlib.Path:
     """Download one month of CAMS inversion CH4 concentration, extracted to a netCDF file
 
-    The ADS delivers a global monthly file as a zip, and cannot subset by area.
+    The ADS delivers a global monthly file as a zip, and cannot subset by area. The
+    zip is downloaded and extracted in a hidden folder beside `destination`, then
+    moved into place, so a run sharing the folder never reads part of a file.
     """
     result = request_inversion_month(year, month, version, client)
 
-    with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
+    with tempfile.TemporaryDirectory(
+        dir=destination.parent, prefix=f".{destination.stem}-"
+    ) as scratch:
         archive = pathlib.Path(scratch) / "inversion.zip"
         logger.info(f"downloading {result.content_length / 1e9:.2f} GB for {year}-{month:02d}")
         download_in_ranges(result.location, archive, result.content_length)

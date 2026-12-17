@@ -186,6 +186,12 @@ class CMAQConfig:
 
     Each release re-processes the whole record, so values for a date differ between releases.
     """
+    cams_inversion_dir: pathlib.Path | None = None
+    """
+    Folder that keeps the global monthly CAMS inversion files for later runs to reuse
+
+    If unset, each run downloads the months it needs to a temporary folder.
+    """
     domain_file: pathlib.Path | None = None
     """
     The domain file, whose `btrim` is MCIP's trim
@@ -273,6 +279,7 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
+        cams_inversion_dir=env.path("CAMS_INVERSION_DIR", None),
         domain_file=env.path("DOMAIN_FILE", None),
         boundary_trim=env.int("BOUNDARY_TRIM", None),
     )

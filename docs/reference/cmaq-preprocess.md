@@ -55,10 +55,20 @@ operator chose, and it is recorded in the ICON and BCON files.
 
 The inversion cannot be subset on the ADS. Each month is a 2.2 GB global file,
 which the script cuts to the domain, plus 3° of padding, before saving. It needs
-that much temporary disk next to `CAMS_FILE`. The file is fetched with parallel
+that much temporary disk next to `CAMS_FILE`, unless `CAMS_INVERSION_DIR` is set.
+The file is fetched with parallel
 range requests. A dropped connection resumes from its last byte, and a range that
 stalls is tried again once the others finish. If the dates are beyond the inversion's coverage the
 download fails with an error that says so and suggests `CAMS_PRODUCT=forecasts`.
+
+Set `CAMS_INVERSION_DIR` to keep the global monthly files at
+`<CAMS_INVERSION_DIR>/<release>/<YYYY>-<MM>.nc`, so that every daily and monthly
+run in a month, for any domain, downloads it only once. A month already in the
+folder is used without contacting the ADS. A month is downloaded and extracted
+in a hidden folder beside it, then moved into place, so a run never reads a
+partly downloaded file. A run that is stopped part-way can leave that hidden
+folder behind, which is safe to delete once nothing is downloading. Nothing
+in the folder is ever deleted automatically.
 
 EAC4 and the forecasts are cut on the ADS to the domain in `DOMAIN_FILE`, plus
 3° of padding, so both need `DOMAIN_FILE` as the inversion does. The script

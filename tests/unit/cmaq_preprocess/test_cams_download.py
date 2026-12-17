@@ -15,11 +15,13 @@ from openmethane.cmaq_preprocess import cams_download
 from openmethane.cmaq_preprocess.cams_download import (
     cut_inversion_to_domain,
     download_in_ranges,
+    download_inversion,
     download_pressure_levels,
     forecasts_by_valid_time,
     months_in_range,
     padded_domain_bounds,
 )
+from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
 
 
 class FakeResult:
@@ -474,3 +476,85 @@ def test_forecasts_are_saved_on_one_valid_time_axis(
         assert saved["ch4"].dims == ("valid_time", "pressure_level", "latitude", "longitude")
         assert len(saved["valid_time"]) == 8
         assert saved.attrs["cams_product"] == "forecasts"
+
+
+def test_download_inversion_keeps_each_month_under_its_release(
+    tmp_path, ads_delivers, inversion_month
+):
+    ads_delivers(xr.load_dataset(inversion_month(2022, 12, ch4=1.8e-6)))
+    shared = tmp_path / "inversion"
+    client = FakeClient()
+    assert not shared.exists()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v25r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "v25r1" / "2022-12.nc"]
+    assert len(client.requests) == 1
+    # the hidden folder the zip was downloaded and extracted in is gone
+    assert list((shared / "v25r1").iterdir()) == monthly_files
+    with xr.open_dataset(monthly_files[0]) as month:
+        assert month.attrs["release"] == "v25r1"
+
+
+def test_download_inversion_reuses_a_month_already_downloaded(tmp_path, inversion_month):
+    shared = tmp_path / "inversion"
+    (shared / "v25r1").mkdir(parents=True)
+    inversion_month(2022, 12, ch4=1.8e-6).rename(shared / "v25r1" / "2022-12.nc")
+    client = FakeClient()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v25r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "v25r1" / "2022-12.nc"]
+    assert client.requests == []
+
+
+def test_download_inversion_never_reuses_another_release(tmp_path, ads_delivers, inversion_month):
+    ads_delivers(xr.load_dataset(inversion_month(2022, 12, ch4=1.8e-6, release="v26r1")))
+    shared = tmp_path / "inversion"
+    (shared / "v25r1").mkdir(parents=True)
+    inversion_month(2022, 12, ch4=1.8e-6).rename(shared / "v25r1" / "2022-12.nc")
+    client = FakeClient()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v26r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "v26r1" / "2022-12.nc"]
+    [(_, request)] = client.requests
+    assert request["version"] == "v26r1"
+
+
+def test_download_inversion_leaves_nothing_behind_when_a_download_fails(tmp_path, monkeypatch):
+    def failing_download_in_ranges(url, destination, size):
+        destination.write_bytes(b"PK")
+        raise RuntimeError("downloading made no progress")
+
+    monkeypatch.setattr(cams_download, "download_in_ranges", failing_download_in_ranges)
+    shared = tmp_path / "inversion"
+
+    with pytest.raises(RuntimeError, match="no progress"):
+        download_inversion(
+            datetime.date(2022, 12, 7),
+            datetime.date(2022, 12, 7),
+            "v25r1",
+            shared,
+            client=FakeClient(),
+        )
+
+    # so a later run downloads the month again rather than reading part of it
+    assert list((shared / "v25r1").iterdir()) == []
+
+
+def test_the_shared_inversion_folder_is_optional(au_test_config, tmp_path):
+    au_test_config()
+    unset = load_config_from_env()
+    au_test_config(CAMS_INVERSION_DIR=str(tmp_path / "inversion"))
+
+    config = load_config_from_env()
+
+    assert unset.cams_inversion_dir is None
+    assert config.cams_inversion_dir == tmp_path / "inversion"
