@@ -226,6 +226,14 @@ def test_the_forecasts_can_be_chosen_with_cams_product(au_test_config):
     )
 
 
+def test_the_cams_download_connections_can_be_set(au_test_config):
+    au_test_config(CAMS_DOWNLOAD_CONNECTIONS="8")
+
+    config = load_config_from_env()
+
+    assert config.cams_download_connections == 8
+
+
 def test_reads_the_domain_file_and_boundary_trim_without_warning(au_test_config, caplog):
     au_test_config(BOUNDARY_TRIM=None)
 

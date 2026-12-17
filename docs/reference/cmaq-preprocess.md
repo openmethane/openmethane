@@ -54,9 +54,11 @@ operator chose, and it is recorded in the ICON and BCON files.
 | `forecasts` | [CAMS greenhouse gas forecasts](https://ads.atmosphere.copernicus.eu/datasets/cams-global-greenhouse-gas-forecasts), 17 pressure levels from 1000 to 50 hPa, 6-hourly | Assimilates TROPOMI, GOSAT and IASI. Available from March 2024. Within a few ppb of the inversion in the troposphere; the two differ mainly above 100 hPa, about 5% of the column. The 00, 06, 12 and 18 h leads of each day's 00Z forecast give valid times at the same hours as the inversion. |
 
 The inversion cannot be subset on the ADS. Each month is a 2.2 GB global file,
-which the script fetches with parallel range requests (about 4 minutes) and cuts
-to the domain, plus 3° of padding, before saving. It needs that much temporary
-disk next to `CAMS_FILE`. If the dates are beyond the inversion's coverage the
+which the script cuts to the domain, plus 3° of padding, before saving. It needs
+that much temporary disk next to `CAMS_FILE`. The file is fetched with
+`CAMS_DOWNLOAD_CONNECTIONS` parallel range requests. A dropped connection resumes
+from its last byte, and a range that stalls is tried again once the others
+finish. If the dates are beyond the inversion's coverage the
 download fails with an error that says so and suggests `CAMS_PRODUCT=forecasts`.
 
 EAC4 and the forecasts are cut on the ADS to the domain in `DOMAIN_FILE`, plus

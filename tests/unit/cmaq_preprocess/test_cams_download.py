@@ -4,6 +4,7 @@ import datetime
 import http.server
 import pathlib
 import threading
+import types
 import zipfile
 
 import numpy as np
@@ -52,7 +53,7 @@ def ads_delivers(monkeypatch, tmp_path):
         netcdf = tmp_path / "delivered.nc"
         dataset.to_netcdf(netcdf)
 
-        def fake_download_in_ranges(url, destination, size):
+        def fake_download_in_ranges(url, destination, size, connections):
             with zipfile.ZipFile(destination, "w") as archive:
                 archive.write(netcdf, "data_plev.nc")
 
@@ -262,37 +263,112 @@ def test_cut_inversion_records_the_product_and_release(tmp_path, domain_file, in
         assert cut.attrs["cams_release"] == "v99r9"
 
 
-def test_download_in_ranges_reassembles_the_file(tmp_path):
-    payload = np.random.default_rng(0).bytes(10_000)
+@pytest.fixture
+def range_server():
+    """Serve a payload to range requests, failing or dropping them as asked
+
+    Responses stop after `bytes_per_response` bytes, as if the connection dropped.
+    The first `failures[start]` requests for a range that begins at `start` get
+    HTTP 503. Every requested start is recorded in `starts`, in order.
+    """
+
+    served = types.SimpleNamespace(
+        payload=np.random.default_rng(0).bytes(3000),
+        bytes_per_response=None,
+        failures={},
+        starts=[],
+    )
 
     class RangeHandler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            start, end = self.headers["Range"].removeprefix("bytes=").split("-")
-            chunk = payload[int(start) : int(end) + 1]
+            start, end = (int(i) for i in self.headers["Range"].removeprefix("bytes=").split("-"))
+            served.starts.append(start)
+            if served.failures.get(start, 0) > 0:
+                served.failures[start] -= 1
+                self.send_error(503)
+                return
+            chunk = served.payload[start : end + 1]
             self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{len(served.payload)}")
             self.send_header("Content-Length", str(len(chunk)))
             self.end_headers()
-            self.wfile.write(chunk)
+            self.wfile.write(chunk[: served.bytes_per_response])
+            self.close_connection = True
 
         def log_message(self, *args):
             pass
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RangeHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        destination = tmp_path / "out.bin"
-        download_in_ranges(
-            f"http://127.0.0.1:{server.server_port}/file",
-            destination,
-            len(payload),
-            connections=3,
-            chunk_bytes=999,
-        )
-    finally:
-        server.shutdown()
-        server.server_close()
+    served.url = f"http://127.0.0.1:{server.server_port}/file"
+    yield served
+    server.shutdown()
+    server.server_close()
 
-    assert destination.read_bytes() == payload
+
+@pytest.fixture
+def no_backoff(monkeypatch):
+    monkeypatch.setattr(cams_download, "RANGE_BACKOFF_SECONDS", 0)
+
+
+def test_download_in_ranges_reassembles_the_file(tmp_path, range_server):
+    destination = tmp_path / "out.bin"
+
+    download_in_ranges(
+        range_server.url, destination, len(range_server.payload), connections=3, chunk_bytes=999
+    )
+
+    assert destination.read_bytes() == range_server.payload
+
+
+def test_download_in_ranges_resumes_a_dropped_range_from_the_last_byte(
+    tmp_path, range_server, monkeypatch
+):
+    # each range needs more drops than RANGE_RETRIES allows attempts with no progress
+    range_server.bytes_per_response = 100
+    monkeypatch.setattr(cams_download, "RANGE_BLOCK_BYTES", 10)
+    destination = tmp_path / "out.bin"
+
+    download_in_ranges(
+        range_server.url, destination, len(range_server.payload), connections=1, chunk_bytes=999
+    )
+
+    assert destination.read_bytes() == range_server.payload
+    assert range_server.starts[:11] == [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 999]
+
+
+def test_download_in_ranges_tries_a_stalled_range_again_after_the_others(
+    tmp_path, range_server, no_backoff
+):
+    range_server.failures = {999: cams_download.RANGE_RETRIES}
+    destination = tmp_path / "out.bin"
+
+    download_in_ranges(
+        range_server.url, destination, len(range_server.payload), connections=2, chunk_bytes=999
+    )
+
+    assert destination.read_bytes() == range_server.payload
+    # the ranges that finished aren't fetched again
+    assert sorted(set(range_server.starts)) == [0, 999, 1998, 2997]
+    assert range_server.starts.count(999) == cams_download.RANGE_RETRIES + 1
+    assert range_server.starts.count(0) == 1
+    assert range_server.starts.count(1998) == 1
+    assert range_server.starts.count(2997) == 1
+    assert range_server.starts[-1] == 999
+
+
+def test_download_in_ranges_fails_when_a_round_makes_no_progress(
+    tmp_path, range_server, no_backoff
+):
+    range_server.failures = {0: 100, 999: 100}
+
+    with pytest.raises(RuntimeError, match="made no progress: 2 byte ranges stalled"):
+        download_in_ranges(
+            range_server.url, tmp_path / "out.bin", 1998, connections=2, chunk_bytes=999
+        )
+
+    assert range_server.starts.count(0) == cams_download.RANGE_RETRIES
+    assert range_server.starts.count(999) == cams_download.RANGE_RETRIES
 
 
 def test_forecasts_by_valid_time_puts_each_lead_at_its_valid_time(ads_forecasts):

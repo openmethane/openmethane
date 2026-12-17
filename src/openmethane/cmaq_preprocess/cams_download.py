@@ -14,6 +14,7 @@ import requests
 import xarray as xr
 from attrs import frozen
 
+from openmethane.cmaq_preprocess.read_config_cmaq import DEFAULT_CAMS_DOWNLOAD_CONNECTIONS
 from openmethane.domain.reader import open_domain
 from openmethane.util.logger import get_logger
 
@@ -23,63 +24,103 @@ INVERSION_DATASET = "cams-global-greenhouse-gas-inversion"
 INVERSION_DEFAULT_VERSION = "v25r1"
 
 RANGE_CHUNK_BYTES = 32 * 1024 * 1024
-RANGE_CONNECTIONS = 16
+RANGE_BLOCK_BYTES = 64 * 1024
+"""Bytes read at a time, all of which a dropped connection loses if it drops mid-block"""
 RANGE_RETRIES = 6
+"""Attempts in a row that write nothing before a byte range is set aside as stalled"""
 RANGE_BACKOFF_SECONDS = 5
 
 
+class RangeStalled(RuntimeError):
+    """A byte range stopped making progress before it was complete"""
+
+    def __init__(self, resume_at: int, end: int):
+        super().__init__(f"bytes {resume_at}-{end} made no progress in {RANGE_RETRIES} attempts")
+        self.resume_at = resume_at
+        self.end = end
+
+
 def _download_range(url: str, file_descriptor: int, start: int, end: int):
-    """Fetch bytes [start, end] of `url` into the file descriptor at the same offset"""
-    for attempt in range(RANGE_RETRIES):
+    """Fetch bytes [start, end] of `url` into the file descriptor at the same offset
+
+    A dropped connection resumes from the byte after the last one written, and only
+    attempts that write nothing count towards `RANGE_RETRIES`.
+    """
+    offset = start
+    stalled_attempts = 0
+    while offset <= end:
+        attempt_start = offset
         try:
-            response = requests.get(
-                url, headers={"Range": f"bytes={start}-{end}"}, timeout=120, stream=True
-            )
-            response.raise_for_status()
-            if response.status_code != 206:
-                raise RuntimeError(  # noqa: TRY301
-                    f"{url} ignored the Range header (HTTP {response.status_code})"
-                )
-            offset = start
-            for block in response.iter_content(chunk_size=1024 * 1024):
-                os.pwrite(file_descriptor, block, offset)
-                offset += len(block)
+            with requests.get(
+                url, headers={"Range": f"bytes={offset}-{end}"}, timeout=120, stream=True
+            ) as response:
+                response.raise_for_status()
+                if response.status_code != 206:
+                    raise RuntimeError(  # noqa: TRY301
+                        f"{url} ignored the Range header (HTTP {response.status_code})"
+                    )
+                content_range = response.headers.get("Content-Range", "")
+                if not content_range.startswith(f"bytes {offset}-"):
+                    raise RuntimeError(  # noqa: TRY301
+                        f"asked for bytes {offset}-{end} but got {content_range!r}"
+                    )
+                for block in response.iter_content(chunk_size=RANGE_BLOCK_BYTES):
+                    os.pwrite(file_descriptor, block, offset)
+                    offset += len(block)
             if offset != end + 1:
                 raise RuntimeError(  # noqa: TRY301
-                    f"short read for bytes {start}-{end}: got {offset - start}"
+                    f"short read for bytes {attempt_start}-{end}: got {offset - attempt_start}"
                 )
         except (requests.RequestException, RuntimeError) as err:
-            if attempt == RANGE_RETRIES - 1:
-                raise
-            logger.warning(f"retrying bytes {start}-{end} after: {err}")
-            time.sleep(RANGE_BACKOFF_SECONDS * 2**attempt)
-        else:
-            return
+            if offset > attempt_start:
+                stalled_attempts = 0
+                logger.warning(f"resuming at byte {offset} of {start}-{end} after: {err}")
+                continue
+            stalled_attempts += 1
+            if stalled_attempts == RANGE_RETRIES:
+                raise RangeStalled(offset, end) from err
+            logger.warning(f"retrying bytes {offset}-{end} after: {err}")
+            time.sleep(RANGE_BACKOFF_SECONDS * 2 ** (stalled_attempts - 1))
 
 
 def download_in_ranges(
     url: str,
     destination: pathlib.Path,
     size: int,
-    connections: int = RANGE_CONNECTIONS,
+    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
     chunk_bytes: int = RANGE_CHUNK_BYTES,
 ):
     """Download `url` to `destination` using parallel byte-range requests
 
-    ADS serves a single connection at about 0.3 MB/s, so a 2 GB file takes hours
-    when fetched serially.
+    The ADS serves each connection slowly, so a 2 GB file takes hours when fetched
+    serially. A range that stalls is tried again from where it stopped once the
+    others have finished, so the download only fails when a whole round of
+    attempts writes nothing.
     """
-    ranges = [(start, min(start + chunk_bytes, size) - 1) for start in range(0, size, chunk_bytes)]
+    pending = [(start, min(start + chunk_bytes, size) - 1) for start in range(0, size, chunk_bytes)]
     file_descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
     try:
         os.ftruncate(file_descriptor, size)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=connections) as pool:
-            futures = [
-                pool.submit(_download_range, url, file_descriptor, start, end)
-                for start, end in ranges
-            ]
-            for future in concurrent.futures.as_completed(futures):
-                future.result()
+        while pending:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=connections) as pool:
+                futures = [
+                    pool.submit(_download_range, url, file_descriptor, start, end)
+                    for start, end in pending
+                ]
+            stalls = []
+            for future in futures:
+                try:
+                    future.result()
+                except RangeStalled as stall:
+                    stalls.append(stall)
+            stalled = [(stall.resume_at, stall.end) for stall in stalls]
+            if stalled == pending:
+                raise RuntimeError(
+                    f"downloading {url} made no progress: {len(stalled)} byte ranges stalled"
+                ) from stalls[0]
+            if stalled:
+                logger.warning(f"{len(stalled)} byte ranges stalled, trying them again")
+            pending = stalled
     finally:
         os.close(file_descriptor)
 
@@ -95,14 +136,20 @@ def months_in_range(start: datetime.date, end: datetime.date) -> list[tuple[int,
 
 
 def download_inversion(
-    start: datetime.date, end: datetime.date, version: str, directory: pathlib.Path
+    start: datetime.date,
+    end: datetime.date,
+    version: str,
+    directory: pathlib.Path,
+    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
 ) -> list[pathlib.Path]:
     """Download the global CAMS inversion files for each month in the date range
 
     Returns one file per month, named `{year}-{month}.nc`, in `directory`.
     """
     return [
-        retrieve_inversion_month(year, month, version, directory / f"{year}-{month:02d}.nc")
+        retrieve_inversion_month(
+            year, month, version, directory / f"{year}-{month:02d}.nc", connections=connections
+        )
         for year, month in months_in_range(start, end)
     ]
 
@@ -134,8 +181,14 @@ def request_inversion_month(year: int, month: int, version: str, client=None):
         ) from err
 
 
-def retrieve_inversion_month(
-    year: int, month: int, version: str, destination: pathlib.Path, client=None
+def retrieve_inversion_month(  # noqa: PLR0913
+    year: int,
+    month: int,
+    version: str,
+    destination: pathlib.Path,
+    *,
+    client=None,
+    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
 ) -> pathlib.Path:
     """Download one month of CAMS inversion CH4 concentration, extracted to a netCDF file
 
@@ -146,7 +199,7 @@ def retrieve_inversion_month(
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         archive = pathlib.Path(scratch) / "inversion.zip"
         logger.info(f"downloading {result.content_length / 1e9:.2f} GB for {year}-{month:02d}")
-        download_in_ranges(result.location, archive, result.content_length)
+        download_in_ranges(result.location, archive, result.content_length, connections)
         with zipfile.ZipFile(archive) as archive_zip:
             members = [name for name in archive_zip.namelist() if name.endswith(".nc")]
             if len(members) != 1:
@@ -284,6 +337,7 @@ def download_pressure_levels(  # noqa: PLR0913, PLR0917
     destination: pathlib.Path,
     domain_file: pathlib.Path,
     client=None,
+    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
 ):
     """Download a CAMS product on pressure levels over the domain, for each day from start to end
 
@@ -312,7 +366,7 @@ def download_pressure_levels(  # noqa: PLR0913, PLR0917
             result = client.retrieve(spec.dataset, request)
             archive = pathlib.Path(scratch) / f"{year}-{month:02d}.zip"
             logger.info(f"downloading {result.content_length / 1e6:.0f} MB for {year}-{month:02d}")
-            download_in_ranges(result.location, archive, result.content_length)
+            download_in_ranges(result.location, archive, result.content_length, connections)
             with xr.open_dataset(_extract_netcdf(archive, pathlib.Path(scratch))) as delivered:
                 piece = spec.to_valid_time(delivered) if spec.to_valid_time else delivered
                 pieces.append(piece.load())

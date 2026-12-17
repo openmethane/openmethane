@@ -33,6 +33,7 @@ def process_date_string(value) -> datetime.date:
 CAMS_PRODUCTS = ("eac4", "inversion", "forecasts")
 DEFAULT_CAMS_PRODUCT = "inversion"
 DEFAULT_CAMS_INVERSION_VERSION = "v25r1"
+DEFAULT_CAMS_DOWNLOAD_CONNECTIONS = 4
 
 
 @frozen
@@ -186,6 +187,11 @@ class CMAQConfig:
 
     Each release re-processes the whole record, so values for a date differ between releases.
     """
+    cams_download_connections: int = field(
+        default=DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
+        validator=attrs.validators.gt(0),
+    )
+    """How many connections each CAMS download from the ADS opens at once"""
     domain_file: pathlib.Path | None = None
     """
     The domain file, whose `btrim` is MCIP's trim
@@ -273,6 +279,9 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
+        cams_download_connections=env.int(
+            "CAMS_DOWNLOAD_CONNECTIONS", DEFAULT_CAMS_DOWNLOAD_CONNECTIONS
+        ),
         domain_file=env.path("DOMAIN_FILE", None),
         boundary_trim=env.int("BOUNDARY_TRIM", None),
     )
