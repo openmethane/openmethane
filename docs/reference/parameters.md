@@ -173,8 +173,7 @@ by both, and `ICON_OFFSET_BOUND` by the inversion only. See
 | `CAMS_INVERSION_VERSION` | str | Release of the CAMS inversion to download with `CAMS_PRODUCT=inversion`. Each release re-processes the whole record, so the values for a date change between releases. The release is stored in the downloaded file and in the `CAMS_RELEASE` attribute of the ICON and BCON files. | `v25r1` |
 | `CAMS_TO_CMAQ_BIAS` | float | Fixed bias correction applied when interpolating CAMS onto the CMAQ grid | `0.0` |
 | `DISABLE_CORRECT_BIAS_BY_REGION` | str | Set to exactly `"true"` to compute the CAMS bias over the whole domain instead of only the region sampled by observations. Any other value, including unset, uses regional correction. | unset |
-| `SKIP_CAMS_DOWNLOAD` | str | Set to any non-empty value to skip the CAMS download in `run-cmaq-preprocess.sh` | unset |
-| `SKIP_CMAQ_SETUP` | str | Set to any non-empty value to skip MCIP/ICON/BCON. Used by the monthly workflow, where the daily runs already produced them. | unset |
+| `SKIP_CMAQ_SETUP` | str | Set to any non-empty value to skip the CAMS download and MCIP/ICON/BCON. Used by the monthly workflow, where the daily runs already produced them. | unset |
 | `SKIP_TEMPLATE_GENERATION` | str | Set to any non-empty value to skip template generation | unset |
 | `SKIP_TROPOMI_DOWNLOAD` | str | Set to any non-empty value to skip the TROPOMI download in `run-all.sh` | unset |
 
