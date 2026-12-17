@@ -62,8 +62,11 @@ docker run --name="e2e-daily-obs_preprocess-fetch_tropomi" --rm \
   "$OPENMETHANE_IMAGE" bash scripts/obs_preprocess/fetch_tropomi.sh
 
 # JobName: cmaq_preprocess-run
+# Global CAMS files are kept at the root of $DATA_ROOT, so that runs in the same
+# month download them once
 docker run --name="e2e-daily-cmaq_preprocess-run" --rm \
   --env-file "$ENV_FILE" -v "$DATA_ROOT":"$STORE_ROOT" \
+  -e CAMS_CACHE_PATH="$STORE_ROOT/cams" \
   -e CDSAPI_KEY="$CDSAPI_KEY" \
   -e CDSAPI_URL="$CDSAPI_URL" \
   -e NUM_PROC_COLS=1 \

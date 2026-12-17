@@ -186,9 +186,9 @@ class CMAQConfig:
 
     Each release re-processes the whole record, so values for a date differ between releases.
     """
-    cams_inversion_dir: pathlib.Path | None = None
+    cams_cache_path: pathlib.Path | None = None
     """
-    Folder that keeps the global monthly CAMS inversion files for later runs to reuse
+    Folder that keeps global CAMS files for later runs to reuse, in a folder for each product
 
     If unset, each run downloads the months it needs to a temporary folder.
     """
@@ -258,8 +258,8 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
     cams_product = env.str("CAMS_PRODUCT", DEFAULT_CAMS_PRODUCT)
     cams_inversion_version = env.str("CAMS_INVERSION_VERSION", DEFAULT_CAMS_INVERSION_VERSION)
     # empty counts as unset, since an empty path would put the files in the working directory
-    cams_inversion_dir = env.str("CAMS_INVERSION_DIR", "")
-    cams_inversion_dir = pathlib.Path(cams_inversion_dir) if cams_inversion_dir else None
+    cams_cache_path = env.str("CAMS_CACHE_PATH", "")
+    cams_cache_path = pathlib.Path(cams_cache_path) if cams_cache_path else None
     start_date = env.date("START_DATE")
     end_date = env.date("END_DATE")
     cams_file = env.path("CAMS_FILE", None) or default_cams_file(
@@ -282,7 +282,7 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
-        cams_inversion_dir=cams_inversion_dir,
+        cams_cache_path=cams_cache_path,
         domain_file=env.path("DOMAIN_FILE", None),
         boundary_trim=env.int("BOUNDARY_TRIM", None),
     )

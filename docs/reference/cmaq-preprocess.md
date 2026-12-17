@@ -55,16 +55,17 @@ operator chose, and it is recorded in the ICON and BCON files.
 
 The inversion cannot be subset on the ADS. Each month is a 2.2 GB global file,
 which the script cuts to the domain, plus 3° of padding, before saving. It needs
-that much temporary disk next to `CAMS_FILE`, unless `CAMS_INVERSION_DIR` is set.
+that much temporary disk next to `CAMS_FILE`, unless `CAMS_CACHE_PATH` is set.
 The file is fetched with parallel
 range requests. A dropped connection resumes from its last byte, and a range that
 stalls is tried again once the others finish. If the dates are beyond the inversion's coverage the
 download fails with an error that says so and suggests `CAMS_PRODUCT=forecasts`.
 
-Set `CAMS_INVERSION_DIR` to keep the global monthly files at
-`<CAMS_INVERSION_DIR>/<release>/<YYYY>-<MM>.nc`, so that every daily and monthly
-run in a month, for any domain, downloads it only once. A month already in the
-folder is used without contacting the ADS. A month is downloaded and extracted
+Set `CAMS_CACHE_PATH` to keep the global monthly files at
+`<CAMS_CACHE_PATH>/inversion_<release>/<YYYY>-<MM>.nc`, so that every daily and
+monthly run in a month, for any domain, downloads it only once. A month already
+in the folder is used without contacting the ADS, and a run stops with an error
+if a month's file is from a different release than the folder's name. A month is downloaded and extracted
 in a hidden folder beside it, then linked into place, so a run never reads a
 partly downloaded file. Until it's linked, the zip and the extracted file are both
 in that folder, so each month being downloaded needs room for both. A run that is stopped part-way can leave that hidden

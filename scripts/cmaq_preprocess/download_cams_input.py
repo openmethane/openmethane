@@ -89,7 +89,7 @@ def download_cams_input(
                 start,
                 end,
                 config.cams_inversion_version,
-                config.cams_inversion_dir or Path(scratch),
+                config.cams_cache_path or Path(scratch),
             )
             cut_inversion_to_domain(monthly_files, domain_file, start, end, output)
     else:

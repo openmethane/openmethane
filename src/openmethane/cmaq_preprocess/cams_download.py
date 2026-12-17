@@ -138,10 +138,11 @@ def months_in_range(start: datetime.date, end: datetime.date) -> list[tuple[int,
 def inversion_month_file(directory: pathlib.Path, version: str, year: int, month: int):
     """Where one month of the global CAMS inversion is kept in `directory`
 
-    The release is part of the path, because each release re-processes past dates
-    and a file from another release must never be reused.
+    Each product has its own folder in `directory`. The inversion's release is part
+    of its folder's name, because each release re-processes past dates and a file
+    from another release must never be reused.
     """
-    return directory / version / f"{year:04d}-{month:02d}.nc"
+    return directory / f"inversion_{version}" / f"{year:04d}-{month:02d}.nc"
 
 
 def download_inversion(
@@ -155,7 +156,8 @@ def download_inversion(
 
     Returns one file per month, at `inversion_month_file` in `directory`. A month
     whose file is already there is used without contacting the ADS, so several runs
-    can share a directory. Each file only appears once it's complete.
+    can share a directory. Each file only appears once it's complete, and each must
+    be from the release asked for.
     """
     monthly_files = []
     for year, month in months_in_range(start, end):
@@ -165,6 +167,9 @@ def download_inversion(
         else:
             destination.parent.mkdir(parents=True, exist_ok=True)
             retrieve_inversion_month(year, month, version, destination, client)
+        with xr.open_dataset(destination) as month_file:
+            if month_file.attrs.get("release") != version:
+                raise RuntimeError(f"{destination} is not the CAMS inversion {version}")
         monthly_files.append(destination)
     return monthly_files
 

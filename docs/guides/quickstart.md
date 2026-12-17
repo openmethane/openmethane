@@ -26,7 +26,8 @@ Once this works, see [Running your own domain](running-a-domain.md).
 - Roughly 15 GB of free disk for the three days below. Most of it goes on the
   NCEP FNL analyses that drive WRF: global files of about 480 MB each, one for
   every 6 hours. They are kept in `fnl/` under the data root, so a day reuses
-  the files it shares with the day before.
+  the files it shares with the day before. The month's global CAMS inversion
+  file is kept in `cams/` the same way, so the three days download it once.
 
 You do not need Python, `uv`, or a compiler.
 
