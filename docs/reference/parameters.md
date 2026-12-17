@@ -171,6 +171,7 @@ by both, and `ICON_OFFSET_BOUND` by the inversion only. See
 | `FORCE_UPDATE` | bool | Regenerate CMAQ preprocessing outputs even when they already exist | `true` |
 | `CAMS_PRODUCT` | str | Which CAMS product supplies boundary and initial conditions: `inversion` (the CAMS greenhouse gas inversion, constrained by surface and satellite observations), `forecasts` (the CAMS greenhouse gas forecasts, which assimilate satellite observations, from March 2024) or `eac4` (the reanalysis, whose CH4 is not assimilated). The inversion only covers dates up to the end of its latest release, so runs after that must set `forecasts` explicitly. The product is never chosen automatically, and a product that does not cover the run's dates fails it with an error. | `inversion` |
 | `CAMS_INVERSION_VERSION` | str | Release of the CAMS inversion to download with `CAMS_PRODUCT=inversion`. Each release re-processes the whole record, so the values for a date change between releases. The release is stored in the downloaded file and in the `CAMS_RELEASE` attribute of the ICON and BCON files. | `v25r1` |
+| `CAMS_CACHE_PATH` | path | Folder that keeps global CAMS files so that later runs reuse them instead of downloading them again. The CAMS inversion's monthly files are kept at `<CAMS_CACHE_PATH>/inversion_<release>/<YYYY>-<MM>.nc`. Runs for any domain can share it. If unset, each run downloads the months it needs to a temporary folder and deletes them once they're cut to the domain. | unset |
 | `CAMS_TO_CMAQ_BIAS` | float | Fixed bias correction applied when interpolating CAMS onto the CMAQ grid | `0.0` |
 | `DISABLE_CORRECT_BIAS_BY_REGION` | str | Set to exactly `"true"` to compute the CAMS bias over the whole domain instead of only the region sampled by observations. Any other value, including unset, uses regional correction. | unset |
 | `SKIP_CAMS_DOWNLOAD` | str | Set to any non-empty value to skip the CAMS download in `run-cmaq-preprocess.sh` | unset |
@@ -265,3 +266,5 @@ and `NCPUS` are also defaulted here (to a single day of
 `au-test`) and written into the env file passed to each container.
 `docker-e2e-daily.sh` sets the WRF job's `FNL_CACHE_PATH` to `fnl/` at the root
 of `DATA_ROOT`, so that every day shares the analyses.
+It also sets the CMAQ preprocessing job's `CAMS_CACHE_PATH` to `cams/` at the root
+of `DATA_ROOT`, so that days in the same month share the CAMS inversion.

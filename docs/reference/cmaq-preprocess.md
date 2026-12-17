@@ -55,10 +55,28 @@ operator chose, and it is recorded in the ICON and BCON files.
 
 The inversion cannot be subset on the ADS. Each month is a 2.2 GB global file,
 which the script cuts to the domain, plus 3° of padding, before saving. It needs
-that much temporary disk next to `CAMS_FILE`. The file is fetched with parallel
-range requests. A dropped connection resumes from its last byte, and a range that
-stalls is tried again once the others finish. If the dates are beyond the inversion's coverage the
-download fails with an error that says so and suggests `CAMS_PRODUCT=forecasts`.
+that much temporary disk next to `CAMS_FILE`, unless `CAMS_CACHE_PATH` is set.
+The file is fetched with parallel range requests. A dropped connection resumes
+from its last byte, and a range that stalls is tried again once the others
+finish. If the dates are beyond the inversion's coverage the download fails with
+an error that says so and suggests `CAMS_PRODUCT=forecasts`.
+
+Set `CAMS_CACHE_PATH` to keep the global monthly files at
+`<CAMS_CACHE_PATH>/inversion_<release>/<YYYY>-<MM>.nc`, so that later runs in
+the same month, for any domain, reuse them instead of downloading them again. A
+month already in the folder is used without contacting the ADS, and a run stops
+with an error if a month's file is from a different release than the folder's
+name.
+
+A month is downloaded and extracted in a hidden folder beside its final path,
+then linked into place, so a run never reads a partly downloaded file. The zip
+and the extracted file are both in the hidden folder until then, so each
+download needs room for both. Runs that start before a month is saved each
+download it, and the first one saved is kept. A run deletes its hidden folder
+when the download succeeds or fails, but a run that is killed part-way, for
+example when a spot host is reclaimed, leaves it behind. A left-over hidden
+folder is safe to delete once nothing is downloading. Saved months are never
+deleted automatically.
 
 EAC4 and the forecasts are cut on the ADS to the domain in `DOMAIN_FILE`, plus
 3° of padding, so both need `DOMAIN_FILE` as the inversion does. The script

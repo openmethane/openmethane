@@ -7,19 +7,24 @@ import threading
 import types
 import zipfile
 
+import cdsapi
 import numpy as np
 import pytest
 import xarray as xr
+from click.testing import CliRunner
+from scripts.cmaq_preprocess.download_cams_input import download_cams_input
 
 from openmethane.cmaq_preprocess import cams_download
 from openmethane.cmaq_preprocess.cams_download import (
     cut_inversion_to_domain,
     download_in_ranges,
+    download_inversion,
     download_pressure_levels,
     forecasts_by_valid_time,
     months_in_range,
     padded_domain_bounds,
 )
+from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
 
 
 class FakeResult:
@@ -474,3 +479,153 @@ def test_forecasts_are_saved_on_one_valid_time_axis(
         assert saved["ch4"].dims == ("valid_time", "pressure_level", "latitude", "longitude")
         assert len(saved["valid_time"]) == 8
         assert saved.attrs["cams_product"] == "forecasts"
+
+
+def test_download_inversion_keeps_each_month_under_its_release(
+    tmp_path, ads_delivers, inversion_month
+):
+    ads_delivers(xr.load_dataset(inversion_month(2022, 12, ch4=1.8e-6)))
+    shared = tmp_path / "inversion"
+    client = FakeClient()
+    assert not shared.exists()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v25r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "inversion_v25r1" / "2022-12.nc"]
+    assert len(client.requests) == 1
+    # the hidden folder the zip was downloaded and extracted in is gone
+    assert list((shared / "inversion_v25r1").iterdir()) == monthly_files
+    with xr.open_dataset(monthly_files[0]) as month:
+        assert month.attrs["release"] == "v25r1"
+
+
+def test_download_inversion_reuses_a_month_already_downloaded(tmp_path, inversion_month):
+    shared = tmp_path / "inversion"
+    (shared / "inversion_v25r1").mkdir(parents=True)
+    inversion_month(2022, 12, ch4=1.8e-6).rename(shared / "inversion_v25r1" / "2022-12.nc")
+    client = FakeClient()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v25r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "inversion_v25r1" / "2022-12.nc"]
+    assert client.requests == []
+
+
+def test_download_inversion_never_reuses_another_release(tmp_path, ads_delivers, inversion_month):
+    ads_delivers(xr.load_dataset(inversion_month(2022, 12, ch4=1.8e-6, release="v26r1")))
+    shared = tmp_path / "inversion"
+    (shared / "inversion_v25r1").mkdir(parents=True)
+    inversion_month(2022, 12, ch4=1.8e-6).rename(shared / "inversion_v25r1" / "2022-12.nc")
+    client = FakeClient()
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v26r1", shared, client=client
+    )
+
+    assert monthly_files == [shared / "inversion_v26r1" / "2022-12.nc"]
+    [(_, request)] = client.requests
+    assert request["version"] == "v26r1"
+
+
+def test_download_inversion_leaves_nothing_behind_when_a_download_fails(tmp_path, monkeypatch):
+    def failing_download_in_ranges(url, destination, size):
+        destination.write_bytes(b"PK")
+        raise RuntimeError("downloading made no progress")
+
+    monkeypatch.setattr(cams_download, "download_in_ranges", failing_download_in_ranges)
+    shared = tmp_path / "inversion"
+
+    with pytest.raises(RuntimeError, match="no progress"):
+        download_inversion(
+            datetime.date(2022, 12, 7),
+            datetime.date(2022, 12, 7),
+            "v25r1",
+            shared,
+            client=FakeClient(),
+        )
+
+    # so a later run downloads the month again rather than reading part of it
+    assert list((shared / "inversion_v25r1").iterdir()) == []
+
+
+def test_download_inversion_keeps_a_month_another_run_saved_first(
+    tmp_path, monkeypatch, inversion_month
+):
+    shared = tmp_path / "inversion"
+    saved_first = shared / "inversion_v25r1" / "2022-12.nc"
+    ours = tmp_path / "ours.nc"
+    xr.load_dataset(inversion_month(2022, 12, ch4=1.9e-6)).to_netcdf(ours)
+    theirs = inversion_month(2022, 12, ch4=1.8e-6)
+
+    def download_while_another_run_saves(url, destination, size):
+        with zipfile.ZipFile(destination, "w") as archive:
+            archive.write(ours, "inversion.nc")
+        theirs.rename(saved_first)
+
+    monkeypatch.setattr(cams_download, "download_in_ranges", download_while_another_run_saves)
+
+    monthly_files = download_inversion(
+        datetime.date(2022, 12, 7), datetime.date(2022, 12, 7), "v25r1", shared, client=FakeClient()
+    )
+
+    assert monthly_files == [saved_first]
+    with xr.open_dataset(saved_first) as month:
+        np.testing.assert_allclose(month["CH4"].values, 1.8e-6, rtol=1e-6)
+    assert list((shared / "inversion_v25r1").iterdir()) == [saved_first]
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_the_shared_inversion_folder_is_unset_by_default(au_test_config, value):
+    au_test_config(CAMS_CACHE_PATH=value)
+
+    config = load_config_from_env()
+
+    assert config.cams_cache_path is None
+
+
+def test_the_shared_inversion_folder_is_read_from_the_environment(au_test_config, tmp_path):
+    au_test_config(CAMS_CACHE_PATH=str(tmp_path / "inversion"))
+
+    config = load_config_from_env()
+
+    assert config.cams_cache_path == tmp_path / "inversion"
+
+
+def test_download_inversion_stops_on_a_month_from_another_release(tmp_path, inversion_month):
+    shared = tmp_path / "inversion"
+    (shared / "inversion_v25r1").mkdir(parents=True)
+    misplaced = inversion_month(2022, 12, ch4=1.8e-6, release="v26r1")
+    misplaced.rename(shared / "inversion_v25r1" / "2022-12.nc")
+
+    with pytest.raises(RuntimeError, match="not the CAMS inversion v25r1"):
+        download_inversion(
+            datetime.date(2022, 12, 7),
+            datetime.date(2022, 12, 7),
+            "v25r1",
+            shared,
+            client=FakeClient(),
+        )
+
+
+def test_download_cams_input_cuts_a_month_from_the_shared_folder(
+    au_test_config, tmp_path, monkeypatch, inversion_month
+):
+    shared = tmp_path / "inversion"
+    (shared / "inversion_v25r1").mkdir(parents=True)
+    inversion_month(2022, 12, ch4=1.8e-6).rename(shared / "inversion_v25r1" / "2022-12.nc")
+    output = tmp_path / "cams.nc"
+    au_test_config(CAMS_CACHE_PATH=str(shared), CAMS_FILE=str(output))
+    client = FakeClient()
+    monkeypatch.setattr(cdsapi, "Client", lambda: client)
+    assert not output.exists()
+
+    result = CliRunner().invoke(download_cams_input, ["-s", "2022-12-07", "-e", "2022-12-07"])
+
+    assert result.exit_code == 0, result.output
+    assert client.requests == []
+    with xr.open_dataset(output) as cut:
+        np.testing.assert_allclose(cut["CH4"].values, 1.8e-6, rtol=1e-6)

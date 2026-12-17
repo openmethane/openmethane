@@ -84,8 +84,12 @@ def download_cams_input(
         raise click.UsageError("DOMAIN_FILE must be set: the download is cut to the domain")
     if config.cams_product == "inversion":
         with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
+            # the temporary folder is only used when no shared folder is set
             monthly_files = download_inversion(
-                start, end, config.cams_inversion_version, Path(scratch)
+                start,
+                end,
+                config.cams_inversion_version,
+                config.cams_cache_path or Path(scratch),
             )
             cut_inversion_to_domain(monthly_files, domain_file, start, end, output)
     else:
