@@ -180,11 +180,17 @@ class CMAQConfig:
 
     Each release re-processes the whole record, so values for a date differ between releases.
     """
+    domain_file: pathlib.Path | None = None
+    """
+    The domain file, whose `btrim` is MCIP's trim
+
+    Optional while `boundary_trim` can stand in for its `btrim`.
+    """
     boundary_trim: int | None = None
     """
-    Deprecated: MCIP's trim, used only if the domain file has no `btrim`
+    Deprecated: MCIP's trim, used only if there is no domain file or it has no `btrim`
 
-    See `resolve_boundary_trim`.
+    See `resolve_boundary_trim`, which reads the domain file only when MCIP needs the trim.
     """
 
 
@@ -260,6 +266,7 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
+        domain_file=env.path("DOMAIN_FILE", None),
         boundary_trim=env.int("BOUNDARY_TRIM", None),
     )
 

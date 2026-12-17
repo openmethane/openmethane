@@ -12,7 +12,6 @@
 
 
 import datetime
-import pathlib
 
 import click
 
@@ -26,20 +25,18 @@ from openmethane.cmaq_preprocess.run_scripts import (
     prepare_template_bcon_files,
     prepare_template_icon_files,
 )
-from openmethane.fourdvar.env import create_env
 
 
 @click.command()
 def main():
     config = load_config_from_env()
-    domain_file = create_env().path("DOMAIN_FILE", None)
 
-    setup_for_cmaq(config, domain_file)
+    setup_for_cmaq(config)
 
 
-def setup_for_cmaq(config: CMAQConfig, domain_file: pathlib.Path | None):
+def setup_for_cmaq(config: CMAQConfig):
     # MCIP trims the WRF grid by the domain's btrim, so its grid is the domain file's
-    boundary_trim = resolve_boundary_trim(domain_file, config.boundary_trim)
+    boundary_trim = resolve_boundary_trim(config.domain_file, config.boundary_trim)
 
     # define date range
     ndates = (config.end_date - config.start_date).days + 1

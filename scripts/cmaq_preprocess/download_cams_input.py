@@ -32,7 +32,6 @@ from openmethane.cmaq_preprocess.cams_download import (
     download_pressure_levels,
 )
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
-from openmethane.fourdvar.env import create_env
 
 DATETIME_FORMAT = "%Y-%m-%d"
 
@@ -80,7 +79,9 @@ def download_cams_input(
 
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    domain_file = create_env().path("DOMAIN_FILE")
+    domain_file = config.domain_file
+    if domain_file is None:
+        raise click.UsageError("DOMAIN_FILE must be set: the download is cut to the domain")
     if config.cams_product == "inversion":
         with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
             monthly_files = download_inversion(

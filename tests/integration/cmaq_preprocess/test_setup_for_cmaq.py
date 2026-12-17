@@ -58,11 +58,11 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         met_dir=tmp_path / "mcip",
         ctm_dir=cmaq_dir,
         wrf_dir=wrf_data / "au-test",
+        # Not au-test's published btrim of 1, so the namelist shows where it came from
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
     )
-    # Not au-test's published btrim of 1, so the namelist shows where it came from
-    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
 
-    setup_for_cmaq.setup_for_cmaq(config, domain_file)
+    setup_for_cmaq.setup_for_cmaq(config)
 
     mcip, bcon, icon = stub_programs()
     assert [mcip["program"], bcon["program"], icon["program"]] == [
@@ -132,9 +132,10 @@ def test_gives_mcip_boundary_trim_without_a_domain_file(
         met_dir=tmp_path / "mcip",
         ctm_dir=tmp_path / "cmaq",
         wrf_dir=wrf_data / "au-test",
+        domain_file=None,
     )
 
-    setup_for_cmaq.setup_for_cmaq(config, None)
+    setup_for_cmaq.setup_for_cmaq(config)
 
     namelist = (mcip_run_dir / "namelist.mcip").read_text()
     assert re.search(r"btrim\s*=\s*3\n", namelist)
@@ -162,12 +163,11 @@ def test_setup_for_cmaq(
         met_dir=mcip_dir,
         ctm_dir=cmaq_dir,
         wrf_dir=wrf_data / "au-test",
+        domain_file=write_domain_file(Path(tmpdir / "domain"), AU_TEST),
     )
 
-    domain_file = write_domain_file(Path(tmpdir / "domain"), AU_TEST)
-
     # Run the CMAQ preprocessing scripts
-    setup_for_cmaq.setup_for_cmaq(config, domain_file)
+    setup_for_cmaq.setup_for_cmaq(config)
 
     assert (cmaq_dir / "template_bcon_profile_CH4only_d01.nc").exists()
     assert (cmaq_dir / "template_icon_profile_CH4only_d01.nc").exists()
