@@ -66,7 +66,7 @@ Turns WRF meteorology and the prior into inputs CMAQ can read. See
 
 | Script | Description |
 | --- | --- |
-| `scripts/cmaq_preprocess/run-cmaq-preprocess.sh` | Runs the whole stage in order. Honours `SKIP_CAMS_DOWNLOAD`, `SKIP_CMAQ_SETUP` and `SKIP_TEMPLATE_GENERATION`. |
+| `scripts/cmaq_preprocess/run-cmaq-preprocess.sh` | Runs the whole stage in order. Honours `SKIP_CMAQ_SETUP`, which also skips the CAMS download, and `SKIP_TEMPLATE_GENERATION`. |
 | `scripts/cmaq_preprocess/download_cams_input.py` | Downloads CAMS methane for the date range, from the product chosen by `CAMS_PRODUCT`. Needs ADS credentials. Takes `-s`/`-e` and an optional output path, which defaults to `CAMS_FILE`. |
 | `scripts/cmaq_preprocess/setup_for_cmaq.py` | Runs MCIP, ICON and BCON, and interpolates CAMS onto the CMAQ grid, according to `CAMS_PRODUCT`. Requires WRF output, the CAMS file and `DOMAIN_FILE`, whose `btrim` sets the boundary width MCIP trims. |
 | `scripts/cmaq_preprocess/make_emis_template.py` | Builds the CMAQ emissions template from the prior. |

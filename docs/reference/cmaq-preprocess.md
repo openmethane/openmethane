@@ -31,7 +31,7 @@ Before this stage can run:
 
 `run-cmaq-preprocess.sh` runs the following in order. Each can be skipped with an
 environment variable, which is how the monthly workflow avoids repeating work the
-daily runs already did.
+daily runs already did. The CAMS download is skipped along with `setup_for_cmaq`.
 
 ### download_cams_input
 
@@ -84,7 +84,9 @@ requests a month at a time and fetches each month with parallel range requests.
 The forecasts' forecast start and lead time are joined into one valid-time axis
 before saving.
 
-Requires ADS credentials. Skip with `SKIP_CAMS_DOWNLOAD`.
+Requires ADS credentials. Nothing is downloaded if `CAMS_FILE` already exists.
+Runs only when `setup_for_cmaq` does, since that is the only step that reads
+`CAMS_FILE`, so `SKIP_CMAQ_SETUP` skips it too.
 
 ### setup_for_cmaq
 
@@ -113,8 +115,8 @@ The substantial step. `scripts/cmaq_preprocess/setup_for_cmaq.py`:
 
 Afterwards there are results in `MET_DIR` and `CTM_DIR`.
 
-Skip with `SKIP_CMAQ_SETUP`, which the monthly workflow sets because the daily
-runs already produced MCIP output.
+Skip with `SKIP_CMAQ_SETUP`, which also skips the CAMS download. The monthly
+workflow sets it because the daily runs already produced MCIP, ICON and BCON.
 
 > [!NOTE]
 > MCIP trims cells from the edge of the domain to use as boundary conditions,

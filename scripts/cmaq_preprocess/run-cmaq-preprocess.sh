@@ -10,24 +10,19 @@ set -x
 
 source scripts/environment.sh
 
-SKIP_CAMS_DOWNLOAD=${SKIP_CAMS_DOWNLOAD:-}
 SKIP_CMAQ_SETUP=${SKIP_CMAQ_SETUP:-}
 SKIP_TEMPLATE_GENERATION=${SKIP_TEMPLATE_GENERATION:-}
 
-# Skip the CAMS download if the variable is set to anything other than an empty string
-if [[ -z "${SKIP_CAMS_DOWNLOAD}" ]]; then
+# CMAQ setup is the only step that reads the CAMS file, so it's downloaded only
+# for setup, and only if it isn't already there
+if [[ -z "${SKIP_CMAQ_SETUP}" ]]; then
   python scripts/cmaq_preprocess/download_cams_input.py \
     -s "${START_DATE}" \
     -e "${END_DATE}"
-else
-  echo "Skipping CAMS download"
-fi
-
-if [[ -z "${SKIP_CMAQ_SETUP}" ]]; then
   echo "Preparing CMAQ input files"
   python scripts/cmaq_preprocess/setup_for_cmaq.py
 else
-  echo "Skipping CMAQ setup"
+  echo "Skipping CAMS download and CMAQ setup"
 fi
 
 # Skip the template generation if SKIP_TEMPLATE_GENERATION is set to anything other than an empty string

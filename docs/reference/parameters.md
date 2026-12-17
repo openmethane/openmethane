@@ -174,8 +174,7 @@ by both, and `ICON_OFFSET_BOUND` by the inversion only. See
 | `CAMS_CACHE_PATH` | path | Folder that keeps global CAMS files so that later runs reuse them instead of downloading them again. The CAMS inversion's monthly files are kept at `<CAMS_CACHE_PATH>/inversion_<release>/<YYYY>-<MM>.nc`. Runs for any domain can share it. If unset, each run downloads the months it needs to a temporary folder and deletes them once they're cut to the domain. | unset |
 | `CAMS_TO_CMAQ_BIAS` | float | Fixed bias correction applied when interpolating CAMS onto the CMAQ grid | `0.0` |
 | `DISABLE_CORRECT_BIAS_BY_REGION` | str | Set to exactly `"true"` to compute the CAMS bias over the whole domain instead of only the region sampled by observations. Any other value, including unset, uses regional correction. | unset |
-| `SKIP_CAMS_DOWNLOAD` | str | Set to any non-empty value to skip the CAMS download in `run-cmaq-preprocess.sh` | unset |
-| `SKIP_CMAQ_SETUP` | str | Set to any non-empty value to skip MCIP/ICON/BCON. Used by the monthly workflow, where the daily runs already produced them. | unset |
+| `SKIP_CMAQ_SETUP` | str | Set to any non-empty value to skip the CAMS download and MCIP/ICON/BCON. Used by the monthly workflow, where the daily runs already produced them. | unset |
 | `SKIP_TEMPLATE_GENERATION` | str | Set to any non-empty value to skip template generation | unset |
 | `SKIP_TROPOMI_DOWNLOAD` | str | Set to any non-empty value to skip the TROPOMI download in `run-all.sh` | unset |
 

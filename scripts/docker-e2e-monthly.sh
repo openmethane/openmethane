@@ -65,8 +65,6 @@ docker run --name="e2e-monthly-prior-generate" --rm \
 # JobName: cmaq_preprocess-run
 docker run --name="e2e-monthly-cmaq_preprocess-run" --rm \
   --env-file "$ENV_FILE" -v "$DATA_ROOT":"$STORE_ROOT" \
-  -e CDSAPI_KEY="$CDSAPI_KEY" \
-  -e CDSAPI_URL="$CDSAPI_URL" \
   -e NUM_PROC_COLS=1 \
   -e NUM_PROC_ROWS=2 \
   -e SKIP_CMAQ_SETUP=true \

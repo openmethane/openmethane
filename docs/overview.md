@@ -105,8 +105,9 @@ processed observations from each daily run covering the period are loaded.
 
 Then, in sequence:
 
-- **CMAQ preprocessing** — prepares CMAQ inputs from the prior. MCIP is skipped
-  (`SKIP_CMAQ_SETUP=true`) because the daily runs already produced it.
+- **CMAQ preprocessing** — prepares CMAQ inputs from the prior. The CAMS
+  download, MCIP, ICON and BCON are skipped (`SKIP_CMAQ_SETUP=true`) because
+  the daily runs already produced them.
 - **Bias correction** — corrects bias between the CAMS boundary conditions and
   CMAQ.
 - **Inversion** — `runscript.py`, the L-BFGS-B optimisation that iterates the
