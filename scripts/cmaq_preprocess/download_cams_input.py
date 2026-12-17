@@ -85,22 +85,11 @@ def download_cams_input(
     if config.cams_product == "inversion":
         with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
             monthly_files = download_inversion(
-                start,
-                end,
-                config.cams_inversion_version,
-                Path(scratch),
-                connections=config.cams_download_connections,
+                start, end, config.cams_inversion_version, Path(scratch)
             )
             cut_inversion_to_domain(monthly_files, domain_file, start, end, output)
     else:
-        download_pressure_levels(
-            config.cams_product,
-            start,
-            end,
-            output,
-            domain_file,
-            connections=config.cams_download_connections,
-        )
+        download_pressure_levels(config.cams_product, start, end, output, domain_file)
 
 
 if __name__ == "__main__":

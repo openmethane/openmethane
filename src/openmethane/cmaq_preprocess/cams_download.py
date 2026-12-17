@@ -14,7 +14,6 @@ import requests
 import xarray as xr
 from attrs import frozen
 
-from openmethane.cmaq_preprocess.read_config_cmaq import DEFAULT_CAMS_DOWNLOAD_CONNECTIONS
 from openmethane.domain.reader import open_domain
 from openmethane.util.logger import get_logger
 
@@ -24,6 +23,7 @@ INVERSION_DATASET = "cams-global-greenhouse-gas-inversion"
 INVERSION_DEFAULT_VERSION = "v25r1"
 
 RANGE_CHUNK_BYTES = 32 * 1024 * 1024
+RANGE_CONNECTIONS = 4
 RANGE_BLOCK_BYTES = 64 * 1024
 """Bytes read at a time, all of which a dropped connection loses if it drops mid-block"""
 RANGE_RETRIES = 6
@@ -87,7 +87,7 @@ def download_in_ranges(
     url: str,
     destination: pathlib.Path,
     size: int,
-    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
+    connections: int = RANGE_CONNECTIONS,
     chunk_bytes: int = RANGE_CHUNK_BYTES,
 ):
     """Download `url` to `destination` using parallel byte-range requests
@@ -136,20 +136,14 @@ def months_in_range(start: datetime.date, end: datetime.date) -> list[tuple[int,
 
 
 def download_inversion(
-    start: datetime.date,
-    end: datetime.date,
-    version: str,
-    directory: pathlib.Path,
-    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
+    start: datetime.date, end: datetime.date, version: str, directory: pathlib.Path
 ) -> list[pathlib.Path]:
     """Download the global CAMS inversion files for each month in the date range
 
     Returns one file per month, named `{year}-{month}.nc`, in `directory`.
     """
     return [
-        retrieve_inversion_month(
-            year, month, version, directory / f"{year}-{month:02d}.nc", connections=connections
-        )
+        retrieve_inversion_month(year, month, version, directory / f"{year}-{month:02d}.nc")
         for year, month in months_in_range(start, end)
     ]
 
@@ -181,14 +175,8 @@ def request_inversion_month(year: int, month: int, version: str, client=None):
         ) from err
 
 
-def retrieve_inversion_month(  # noqa: PLR0913
-    year: int,
-    month: int,
-    version: str,
-    destination: pathlib.Path,
-    *,
-    client=None,
-    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
+def retrieve_inversion_month(
+    year: int, month: int, version: str, destination: pathlib.Path, client=None
 ) -> pathlib.Path:
     """Download one month of CAMS inversion CH4 concentration, extracted to a netCDF file
 
@@ -199,7 +187,7 @@ def retrieve_inversion_month(  # noqa: PLR0913
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         archive = pathlib.Path(scratch) / "inversion.zip"
         logger.info(f"downloading {result.content_length / 1e9:.2f} GB for {year}-{month:02d}")
-        download_in_ranges(result.location, archive, result.content_length, connections)
+        download_in_ranges(result.location, archive, result.content_length)
         with zipfile.ZipFile(archive) as archive_zip:
             members = [name for name in archive_zip.namelist() if name.endswith(".nc")]
             if len(members) != 1:
@@ -337,7 +325,6 @@ def download_pressure_levels(  # noqa: PLR0913, PLR0917
     destination: pathlib.Path,
     domain_file: pathlib.Path,
     client=None,
-    connections: int = DEFAULT_CAMS_DOWNLOAD_CONNECTIONS,
 ):
     """Download a CAMS product on pressure levels over the domain, for each day from start to end
 
@@ -366,7 +353,7 @@ def download_pressure_levels(  # noqa: PLR0913, PLR0917
             result = client.retrieve(spec.dataset, request)
             archive = pathlib.Path(scratch) / f"{year}-{month:02d}.zip"
             logger.info(f"downloading {result.content_length / 1e6:.0f} MB for {year}-{month:02d}")
-            download_in_ranges(result.location, archive, result.content_length, connections)
+            download_in_ranges(result.location, archive, result.content_length)
             with xr.open_dataset(_extract_netcdf(archive, pathlib.Path(scratch))) as delivered:
                 piece = spec.to_valid_time(delivered) if spec.to_valid_time else delivered
                 pieces.append(piece.load())

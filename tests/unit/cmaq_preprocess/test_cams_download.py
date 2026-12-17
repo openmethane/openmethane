@@ -53,7 +53,7 @@ def ads_delivers(monkeypatch, tmp_path):
         netcdf = tmp_path / "delivered.nc"
         dataset.to_netcdf(netcdf)
 
-        def fake_download_in_ranges(url, destination, size, connections):
+        def fake_download_in_ranges(url, destination, size):
             with zipfile.ZipFile(destination, "w") as archive:
                 archive.write(netcdf, "data_plev.nc")
 
