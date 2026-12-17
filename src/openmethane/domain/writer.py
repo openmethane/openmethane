@@ -409,20 +409,23 @@ def create_domain(  # noqa: PLR0913
                     "grid_mapping": GRID_MAPPING,
                 },
             ),
+            # No CF standard name: CF's `area_fraction` needs a scalar
+            # `area_type` coordinate, which xarray attaches to every variable
+            # read from the domain and writes into the `coordinates` attribute
+            # of every variable in a file made from them
+            # (https://github.com/pydata/xarray/issues/5510)
             "inland_water_area_fraction": (
                 dims,
                 trimmed(land_water.inland_water_area_fraction).astype(np.float32),
                 {
-                    "standard_name": "area_fraction",
+                    "long_name": "inland water area fraction",
                     "units": "1",
-                    "coordinates": "inland_water_area_type",
                     "comment": "Lakes, reservoirs and other inland water."
                     " Part of land_area_fraction.",
                     "source": source,
                     "grid_mapping": GRID_MAPPING,
                 },
             ),
-            "inland_water_area_type": ((), "lake_and_inland_sea", {"standard_name": "area_type"}),
             "land_mask": (
                 dims,
                 land_mask,
