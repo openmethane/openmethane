@@ -257,6 +257,9 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
 
     cams_product = env.str("CAMS_PRODUCT", DEFAULT_CAMS_PRODUCT)
     cams_inversion_version = env.str("CAMS_INVERSION_VERSION", DEFAULT_CAMS_INVERSION_VERSION)
+    # empty counts as unset, since an empty path would put the files in the working directory
+    cams_inversion_dir = env.str("CAMS_INVERSION_DIR", "")
+    cams_inversion_dir = pathlib.Path(cams_inversion_dir) if cams_inversion_dir else None
     start_date = env.date("START_DATE")
     end_date = env.date("END_DATE")
     cams_file = env.path("CAMS_FILE", None) or default_cams_file(
@@ -279,7 +282,7 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
-        cams_inversion_dir=env.path("CAMS_INVERSION_DIR", None),
+        cams_inversion_dir=cams_inversion_dir,
         domain_file=env.path("DOMAIN_FILE", None),
         boundary_trim=env.int("BOUNDARY_TRIM", None),
     )

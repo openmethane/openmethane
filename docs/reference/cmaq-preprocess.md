@@ -65,8 +65,9 @@ Set `CAMS_INVERSION_DIR` to keep the global monthly files at
 `<CAMS_INVERSION_DIR>/<release>/<YYYY>-<MM>.nc`, so that every daily and monthly
 run in a month, for any domain, downloads it only once. A month already in the
 folder is used without contacting the ADS. A month is downloaded and extracted
-in a hidden folder beside it, then moved into place, so a run never reads a
-partly downloaded file. A run that is stopped part-way can leave that hidden
+in a hidden folder beside it, then linked into place, so a run never reads a
+partly downloaded file. Until it's linked, the zip and the extracted file are both
+in that folder, so each month being downloaded needs room for both. A run that is stopped part-way can leave that hidden
 folder behind, which is safe to delete once nothing is downloading. Nothing
 in the folder is ever deleted automatically.
 

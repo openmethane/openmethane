@@ -203,7 +203,8 @@ def retrieve_inversion_month(
 
     The ADS delivers a global monthly file as a zip, and cannot subset by area. The
     zip is downloaded and extracted in a hidden folder beside `destination`, then
-    moved into place, so a run sharing the folder never reads part of a file.
+    linked into place, so a run sharing the folder never reads part of a file. If
+    another run saved the month first, its file is kept.
     """
     result = request_inversion_month(year, month, version, client)
 
@@ -218,7 +219,12 @@ def retrieve_inversion_month(
             if len(members) != 1:
                 raise RuntimeError(f"expected one netCDF in the CAMS archive, found {members}")
             extracted = archive_zip.extract(members[0], scratch)
-        os.replace(extracted, destination)
+        # a link never replaces a file another run put there while this one was
+        # downloading, which a run may already have open
+        try:
+            os.link(extracted, destination)
+        except FileExistsError:
+            logger.info(f"another run already saved {destination}, using that")
     return destination
 
 
