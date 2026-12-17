@@ -72,9 +72,11 @@ A month is downloaded and extracted in a hidden folder beside its final path,
 then linked into place, so a run never reads a partly downloaded file. The zip
 and the extracted file are both in the hidden folder until then, so each
 download needs room for both. Runs that start before a month is saved each
-download it, and the first one saved is kept. A run that is stopped part-way can
-leave its hidden folder behind, which is safe to delete once nothing is
-downloading. Nothing in the folder is ever deleted automatically.
+download it, and the first one saved is kept. A run deletes its hidden folder
+when the download succeeds or fails, but a run that is killed part-way, for
+example when a spot host is reclaimed, leaves it behind. A left-over hidden
+folder is safe to delete once nothing is downloading. Saved months are never
+deleted automatically.
 
 EAC4 and the forecasts are cut on the ADS to the domain in `DOMAIN_FILE`, plus
 3° of padding, so both need `DOMAIN_FILE` as the inversion does. The script
