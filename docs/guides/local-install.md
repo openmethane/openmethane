@@ -192,10 +192,10 @@ If using an official Open Methane domain, the domain files can be downloaded wit
 make fetch-domains
 ```
 
-This places the `au-test` and `aust10km` WRF geometry (`geo_em.d01.nc`) and Open
-Methane domain (`domain.${DOMAIN_NAME}.nc`) files under `data/domains/`, from the
-public data store. The `wrf` command downloads the `geo_em.d01.nc` it needs
-itself.
+This places the `au-test` and `aust10km` domain files
+(`domain.${DOMAIN_NAME}.nc`) and their geography (`geo_em.${DOMAIN_NAME}.nc`)
+under `data/domains/`, from the public data store. The `wrf` command reads
+`geo_em` from beside the domain file named by `DOMAIN_FILE`.
 
 ## 5. Verify the install
 

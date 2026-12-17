@@ -186,10 +186,9 @@ this table says, not what they mean elsewhere in this page.
 | Variable | Type | Description | Default |
 | --- | --- | --- | --- |
 | `START_DATE` | date | The day to run. One day is run; `END_DATE` is ignored | required |
-| `DOMAIN_NAME` | str | The domain to run | required |
-| `DOMAIN_VERSION` | str | Its published version, which chooses its geometry and `geo_em` | required |
-| `STORE_PATH` | path | Output goes in `${STORE_PATH}/wrf/${DOMAIN_NAME}`. See [WRF outputs](wrf-outputs.md) | required |
-| `CHK_PATH` | path | Scratch for the run is `${CHK_PATH}/wrf/${DOMAIN_NAME}`, removed after a successful run | required |
+| `DOMAIN_FILE` | path | The domain to run, in [domain format](domain-format.md) version 1 or later. Its geometry is read from the file, and its `geo_em` file, named by `geo_em_file`, must be beside it | required |
+| `STORE_PATH` | path | Output goes in `${STORE_PATH}/wrf/<name>`, where `<name>` is the domain file's `domain_name`. See [WRF outputs](wrf-outputs.md) | required |
+| `CHK_PATH` | path | Scratch for the run is `${CHK_PATH}/wrf/<name>`, removed after a successful run | required |
 | `WRF_INSTALL_DIR` | path | WRF's install folder | required; `/opt/wrf` in the image |
 | `WPS_INSTALL_DIR` | path | WPS's install folder | required; `/opt/wps` in the image |
 | `FORCE_WRF` | bool | `true` to run a day whose output is already complete | `false` |

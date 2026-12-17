@@ -57,7 +57,7 @@ When changing behaviour, check whether `docs/reference/parameters.md` (env vars)
 The pipeline has four major stages that run sequentially:
 
 ### 1. WRF (`src/openmethane/wrf/`)
-Produces hourly meteorology for MCIP. The `wrf` console script (`wrf run`; `uv run wrf run` from a checkout) downloads NCEP FNL analyses and the domain's published `geo_em`, runs ungrib, metgrid, real.exe and wrf.exe, averages the output and publishes it to `${STORE_PATH}/wrf/${DOMAIN_NAME}`. Unlike `fourdvar`, it reads its configuration from the environment when it starts (`WrfConfig.from_env`), never at import time, and doesn't load `.env.${TARGET}`. Domain geometry lives in `src/openmethane/wrf/domains/`. The output contract is `docs/reference/wrf-outputs.md`.
+Produces hourly meteorology for MCIP. The `wrf` console script (`wrf run`; `uv run wrf run` from a checkout) reads the domain from `DOMAIN_FILE` and its `geo_em` from beside it, downloads NCEP FNL analyses, runs ungrib, metgrid, real.exe and wrf.exe, averages the output and publishes it to `${STORE_PATH}/wrf/<domain name>`. Unlike `fourdvar`, it reads its configuration from the environment when it starts (`WrfConfig.from_env`), never at import time, and doesn't load `.env.${TARGET}`. The output contract is `docs/reference/wrf-outputs.md`.
 
 ### 2. CMAQ Preprocessing (`scripts/cmaq_preprocess/`, `src/openmethane/cmaq_preprocess/`)
 Prepares model inputs:

@@ -15,7 +15,6 @@ import sys
 import attrs
 import cyclopts
 
-from openmethane.util.download import create_session
 from openmethane.util.logging import configure_logging
 from openmethane.wrf import pipeline
 from openmethane.wrf.config import WrfConfig, WrfConfigError
@@ -63,7 +62,7 @@ def run(*, force: bool = False) -> None:
 
 def _stage(stage) -> None:
     config = _load_config()
-    windows = pipeline.prepare(config, create_session())
+    windows = pipeline.prepare(config)
     if stage is pipeline.fetch:
         pipeline.fetch(config, windows)
         return
@@ -75,7 +74,7 @@ def _stage(stage) -> None:
 def prepare() -> None:
     """Set up each window's working folder: namelist.wps, geo_em and WRF's tables."""
     config = _load_config()
-    pipeline.prepare(config, create_session())
+    pipeline.prepare(config)
 
 
 @app.command

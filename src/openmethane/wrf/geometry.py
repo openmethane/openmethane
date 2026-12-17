@@ -5,19 +5,17 @@ nests, and names their files `d01`, `d02`. That numbering belongs to a run, not
 to a domain: the same nest can be `d02` in one run and `d03` in another.
 `DomainSet` assigns it.
 
-Until the domain file carries WRF's geometry (#297), each domain's geometry is
-read from a small YAML file, `openmethane/wrf/domains/<name>/<version>.yaml`,
-using the attribute names #297 proposes, so the switch to the domain file
-mostly changes the reader.
+Each domain's geometry is read from its domain file's `wrf_` attributes
+(`docs/reference/domain-format.md`).
 """
 
-import importlib.resources
 import math
-from collections.abc import Iterable, Sequence
+import os
+from collections.abc import Iterable
 
 import attrs
 import attrs.validators
-import yaml
+import numpy as np
 
 MAP_PROJECTIONS = ("lambert", "polar", "mercator", "lat-lon")
 """Values WPS accepts for `map_proj`"""
@@ -114,44 +112,53 @@ class DomainGeometry:
         except TypeError as error:
             raise GeometryError(f"Incomplete geometry for domain {name}: {error}") from error
 
+    @classmethod
+    def from_domain_file(cls, path: str | os.PathLike) -> "DomainGeometry":
+        """
+        Read a domain's geometry from its domain file.
+
+        Raises
+        ------
+        GeometryError
+            If the file has no WRF geometry, as in files older than format
+            version 1, or its geometry is incomplete or invalid.
+        DomainFormatError
+            If the file's format is newer than openmethane reads.
+        """
+        # Imported here because openmethane.domain imports this module
+        from openmethane.domain.reader import open_domain  # noqa: PLC0415
+
+        with open_domain(path) as ds:
+            attributes = {key: _python_value(value) for key, value in ds.attrs.items()}
+        if int(attributes.get("domain_format_version", 0)) < 1:
+            raise GeometryError(
+                f"Domain {path} has no WRF geometry: it predates domain format version 1"
+            )
+        try:
+            return cls.from_attributes(
+                attributes["domain_name"], attributes["domain_version"], attributes
+            )
+        except KeyError as error:
+            raise GeometryError(f"Domain {path} has no {error.args[0]} attribute") from error
+        except ValueError as error:
+            if isinstance(error, GeometryError):
+                raise
+            # A validator's message, such as an unknown map projection
+            raise GeometryError(f"Domain {path}: {error}") from error
+
+
+def _python_value(value):
+    """A netCDF attribute as a Python value, so namelists write it as one."""
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
 
 _ATTRIBUTE_FIELDS = {field.name for field in attrs.fields(DomainGeometry)} - {
     "name",
     "version",
     "parent",
 }
-
-
-def load_geometry(name: str, version: str) -> DomainGeometry:
-    """
-    Load a domain's geometry from the files shipped with openmethane.
-
-    Parameters
-    ----------
-    name
-        The domain's name, such as aust10km.
-    version
-        The published version of the domain, such as v1.
-
-    Raises
-    ------
-    GeometryError
-        If there is no geometry for that version of the domain, or it is invalid.
-    """
-    domains = importlib.resources.files("openmethane.wrf.domains")
-    resource = domains / name / f"{version}.yaml"
-    if not resource.is_file():
-        known = sorted(
-            f"{entry.name} {version_file.name.removesuffix('.yaml')}"
-            for entry in domains.iterdir()
-            if entry.is_dir() and not entry.name.startswith("_")
-            for version_file in entry.iterdir()
-            if version_file.name.endswith(".yaml")
-        )
-        raise GeometryError(
-            f"No WRF geometry for domain {name!r} version {version!r}. Known: {', '.join(known)}"
-        )
-    return DomainGeometry.from_attributes(name, version, yaml.safe_load(resource.read_text()))
 
 
 @attrs.frozen
@@ -261,11 +268,6 @@ class DomainSet:
                 )
             )
         return cls(tuple(domains))
-
-    @classmethod
-    def load(cls, domains: Sequence[tuple[str, str]]) -> "DomainSet":
-        """Number the domains, given as (name, version), with geometry from `load_geometry`."""
-        return cls.from_geometries(load_geometry(name, version) for name, version in domains)
 
     @property
     def outer(self) -> Domain:

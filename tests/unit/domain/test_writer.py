@@ -7,6 +7,7 @@ import numpy as np
 import pyproj
 import pytest
 import xarray as xr
+from tests.domain_files import AU_TEST
 
 from openmethane.domain import (
     DOMAIN_FORMAT_VERSION,
@@ -19,7 +20,7 @@ from openmethane.domain import (
 )
 from openmethane.domain.writer import encode_cell_index
 from openmethane.util.checksum import file_sha256
-from openmethane.wrf.geometry import DomainGeometry, load_geometry
+from openmethane.wrf.geometry import DomainGeometry
 
 AU_TEST_BTRIM = 1
 
@@ -60,7 +61,7 @@ def nest_geo_em_path(tmp_path, geo_em_path):
 @pytest.fixture
 def nest_geometry():
     return attrs.evolve(
-        load_geometry("au-test", "v1"),
+        AU_TEST,
         name="au-test-nest",
         parent="au-test",
         parent_grid_ratio=3,
@@ -70,7 +71,7 @@ def nest_geometry():
 
 
 def test_reproduces_the_published_au_test_grid(au_test_dir, geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
 
     domain = create_domain(
         geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
@@ -91,18 +92,19 @@ def test_reproduces_the_published_au_test_grid(au_test_dir, geo_em_path, land_wa
         )
 
 
-def test_records_the_geometry_the_wrf_step_reads(geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
-
+def test_records_the_geometry_the_wrf_step_reads(geo_em_path, land_water, tmp_path):
+    geometry = AU_TEST
     domain = create_domain(
         geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
     )
 
-    assert DomainGeometry.from_attributes("au-test", "v1", domain.attrs) == geometry
+    path = write_domain(domain, tmp_path)
+
+    assert DomainGeometry.from_domain_file(path) == geometry
 
 
 def test_records_the_format_trim_and_geo_em(geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
 
     domain = create_domain(
         geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
@@ -118,7 +120,7 @@ def test_records_the_format_trim_and_geo_em(geo_em_path, land_water):
 
 
 def test_an_outer_domain_has_no_nesting_attributes(geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
 
     domain = create_domain(
         geometry, geo_em_path, btrim=AU_TEST_BTRIM, slug="test", land_water=land_water
@@ -129,7 +131,7 @@ def test_an_outer_domain_has_no_nesting_attributes(geo_em_path, land_water):
 
 
 def test_trims_the_land_and_water_fractions(geo_em_path):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
     # 14 x 14 mass grid, each cell numbered so the slice can be checked
     numbered = np.arange(14 * 14, dtype=float).reshape(14, 14) / 1000
     land_water = LandWater(
@@ -150,7 +152,7 @@ def test_trims_the_land_and_water_fractions(geo_em_path):
 
 
 def test_rejects_fractions_not_on_the_geo_em_grid(geo_em_path):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
     land_water = LandWater(
         land_area_fraction=np.ones((10, 10)),
         inland_water_area_fraction=np.zeros((10, 10)),
@@ -164,7 +166,7 @@ def test_rejects_fractions_not_on_the_geo_em_grid(geo_em_path):
 
 
 def test_rejects_a_geo_em_made_for_another_geometry(geo_em_path, land_water):
-    geometry = attrs.evolve(load_geometry("au-test", "v1"), e_we=17)
+    geometry = attrs.evolve(AU_TEST, e_we=17)
 
     with pytest.raises(DomainError, match="WEST-EAST_GRID_DIMENSION"):
         create_domain(
@@ -173,7 +175,7 @@ def test_rejects_a_geo_em_made_for_another_geometry(geo_em_path, land_water):
 
 
 def test_rejects_a_reference_point_geogrid_didnt_use(geo_em_path, land_water):
-    geometry = attrs.evolve(load_geometry("au-test", "v1"), ref_x=-144.5)
+    geometry = attrs.evolve(AU_TEST, ref_x=-144.5)
 
     with pytest.raises(DomainError, match=r"reference point is -100\d\d m east"):
         create_domain(
@@ -191,7 +193,7 @@ def test_rejects_a_reference_point_geogrid_didnt_use(geo_em_path, land_water):
     ],
 )
 def test_rejects_fractions_that_arent_fractions(geo_em_path, land, inland_water, message):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
     land_water = LandWater(
         land_area_fraction=np.full((14, 14), land),
         inland_water_area_fraction=np.full((14, 14), inland_water),
@@ -205,7 +207,7 @@ def test_rejects_fractions_that_arent_fractions(geo_em_path, land, inland_water,
 
 
 def test_rejects_a_trim_that_leaves_no_cells(geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
 
     with pytest.raises(DomainError, match="leaves no cells"):
         create_domain(geometry, geo_em_path, btrim=6, slug="test", land_water=land_water)
@@ -265,7 +267,7 @@ def test_rejects_a_nest_without_its_parent(nest_geometry, nest_geo_em_path, land
 
 
 def test_rejects_a_parent_for_an_outer_domain(geo_em_path, land_water):
-    geometry = load_geometry("au-test", "v1")
+    geometry = AU_TEST
     parent = ParentDomain(name="aust10km", version="v1", btrim=5)
 
     with pytest.raises(DomainError, match="isn't a nest"):
@@ -283,7 +285,7 @@ def test_a_written_domain_reads_back_in_the_current_format(
     tmp_path, geo_em_path, land_water, caplog
 ):
     domain = create_domain(
-        load_geometry("au-test", "v1"),
+        AU_TEST,
         geo_em_path,
         btrim=AU_TEST_BTRIM,
         slug="test",
