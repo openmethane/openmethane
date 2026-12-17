@@ -266,5 +266,5 @@ and `NCPUS` are also defaulted here (to a single day of
 `au-test`) and written into the env file passed to each container.
 `docker-e2e-daily.sh` sets the WRF job's `FNL_CACHE_PATH` to `fnl/` at the root
 of `DATA_ROOT`, so that every day shares the analyses.
-Both scripts set the CMAQ preprocessing job's `CAMS_CACHE_PATH` to `cams/` at
-the root of `DATA_ROOT`, so that runs in the same month share the CAMS inversion.
+It also sets the CMAQ preprocessing job's `CAMS_CACHE_PATH` to `cams/` at the root
+of `DATA_ROOT`, so that days in the same month share the CAMS inversion.
