@@ -295,10 +295,25 @@ def test_a_written_domain_reads_back_in_the_current_format(
     assert path == tmp_path / "out" / "domain.au-test.nc"
     with caplog.at_level(logging.WARNING), open_domain(path) as written:
         assert written.attrs["domain_format_version"] == DOMAIN_FORMAT_VERSION
-        assert str(written["inland_water_area_type"].values) == "lake_and_inland_sea"
         np.testing.assert_array_equal(written["cell_name"], domain["cell_name"])
         np.testing.assert_array_equal(written["land_mask"], domain["land_mask"])
     assert "domain_format_version" not in caplog.text
+
+
+def test_a_written_domain_has_only_its_dimension_coordinates(tmp_path, geo_em_path, land_water):
+    domain = create_domain(
+        load_geometry("au-test", "v1"),
+        geo_em_path,
+        btrim=AU_TEST_BTRIM,
+        slug="test",
+        land_water=land_water,
+    )
+
+    path = write_domain(domain, tmp_path / "out")
+
+    # any other coordinate would be carried by every variable read from it
+    with open_domain(path) as written:
+        assert set(written.coords) == {"x", "y"}
 
 
 @pytest.mark.parametrize(
