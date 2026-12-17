@@ -19,6 +19,28 @@ of rst and use slightly different categories.
 
 <!-- towncrier release notes start -->
 
+## openmethane v1.9.1 (2026-12-17)
+
+### ⚠️ Breaking Changes
+
+- Removed `SKIP_CAMS_DOWNLOAD`. `run-cmaq-preprocess.sh` now downloads CAMS only when it runs CMAQ setup, the only step that reads the CAMS file, so `SKIP_CMAQ_SETUP` skips the download as well.
+
+  - Previously, the download ran unless `SKIP_CAMS_DOWNLOAD` was set, even when CMAQ setup was skipped. The monthly workflow, which sets `SKIP_CMAQ_SETUP`, downloaded a CAMS file it never read. It no longer contacts the ADS.
+  - A run that does CMAQ setup still downloads the CAMS file unless `CAMS_FILE` already exists. To use a CAMS file of your own, point `CAMS_FILE` at it instead of setting `SKIP_CAMS_DOWNLOAD`.
+
+  Note: a `SKIP_CAMS_DOWNLOAD` left in a configuration is ignored.
+
+  ([#418](https://github.com/openmethane/openmethane/pull/418))
+
+### 🆕 Features
+
+- Added `CAMS_CACHE_PATH`, a folder that keeps the global monthly files of the CAMS inversion so that later runs reuse them instead of downloading each 2.2 GB month again. Runs for any domain can share it, and each release is kept in its own `inversion_<release>` folder. When unset, runs download each month to a temporary folder as before. See [CMAQ preprocessing](https://github.com/openmethane/openmethane/blob/main/docs/reference/cmaq-preprocess.md#download_cams_input). ([#417](https://github.com/openmethane/openmethane/pull/417))
+
+### 🐛 Bug Fixes
+
+- Fixed CAMS downloads from the ADS failing after hours when connections drop. A dropped connection now resumes from its last byte instead of restarting its byte range, and a range that stalls is tried again once the others finish, instead of failing the download and discarding what was fetched. Downloads now open 4 connections at once instead of 16. ([#416](https://github.com/openmethane/openmethane/pull/416))
+
+
 ## openmethane v1.9.0 (2026-12-17)
 
 ### ⚠️ Breaking Changes
