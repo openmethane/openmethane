@@ -69,7 +69,6 @@ docker run --name="e2e-daily-cmaq_preprocess-run" --rm \
   -e CDSAPI_URL="$CDSAPI_URL" \
   -e NUM_PROC_COLS=1 \
   -e NUM_PROC_ROWS=1 \
-  -e BOUNDARY_TRIM="$BOUNDARY_TRIM" \
   "$OPENMETHANE_IMAGE" bash scripts/cmaq_preprocess/run-cmaq-preprocess.sh
 
 # JobName: obs_preprocess-process_tropomi

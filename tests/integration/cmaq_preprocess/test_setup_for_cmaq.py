@@ -12,7 +12,9 @@ import re
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 from scripts.cmaq_preprocess import setup_for_cmaq
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.cmaq_preprocess.read_config_cmaq import load_config_from_env
 from openmethane.util.compare import IOAPI_ATTRIBUTES_IGNORED, compare_netcdf
@@ -56,6 +58,8 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         met_dir=tmp_path / "mcip",
         ctm_dir=cmaq_dir,
         wrf_dir=wrf_data / "au-test",
+        # Not au-test's published btrim of 1, so the namelist shows where it came from
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
     )
 
     setup_for_cmaq.setup_for_cmaq(config)
@@ -77,7 +81,7 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
     assert f'file_geo   = "{openmethane_data}/domains/au-test/v1/geo_em.d01.nc"' in namelist
     assert 'mcip_start = "2022-12-07-00:00:00.0000"' in namelist
     assert 'mcip_end   = "2022-12-08-00:00:00.0000"' in namelist
-    assert re.search(r"btrim\s*=\s*1\n", namelist)
+    assert re.search(r"btrim\s*=\s*2\n", namelist)
     for variable, name in (("MET_CRO_3D", "METCRO3D"), ("GRID_CRO_2D", "GRIDCRO2D")):
         assert mcip["env"][variable] == str(mcip_run_dir / f"{name}_au-test_v1")
 
@@ -102,6 +106,41 @@ def test_gives_mcip_icon_and_bcon_their_inputs(
         assert (cmaq_dir / path).is_file()
 
 
+def test_command_takes_the_trim_from_domain_file(tmp_path, wrf_data, au_test_config, stub_programs):
+    mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
+    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+    au_test_config(
+        DOMAIN_FILE=domain_file,
+        MET_DIR=tmp_path / "mcip",
+        CTM_DIR=tmp_path / "cmaq",
+        WRF_DIR=wrf_data / "au-test",
+    )
+
+    result = CliRunner().invoke(setup_for_cmaq.main, [])
+
+    assert result.exit_code == 0, result.output
+    namelist = (mcip_run_dir / "namelist.mcip").read_text()
+    assert re.search(r"btrim\s*=\s*2\n", namelist)
+
+
+def test_gives_mcip_boundary_trim_without_a_domain_file(
+    tmp_path, wrf_data, au_test_config, stub_programs
+):
+    au_test_config(BOUNDARY_TRIM="3")
+    mcip_run_dir = tmp_path / "mcip" / "2022-12-07" / "d01"
+    config = load_config_from_env(
+        met_dir=tmp_path / "mcip",
+        ctm_dir=tmp_path / "cmaq",
+        wrf_dir=wrf_data / "au-test",
+        domain_file=None,
+    )
+
+    setup_for_cmaq.setup_for_cmaq(config)
+
+    namelist = (mcip_run_dir / "namelist.mcip").read_text()
+    assert re.search(r"btrim\s*=\s*3\n", namelist)
+
+
 @pytest.mark.cmaq
 def test_setup_for_cmaq(
     tmpdir,
@@ -124,6 +163,7 @@ def test_setup_for_cmaq(
         met_dir=mcip_dir,
         ctm_dir=cmaq_dir,
         wrf_dir=wrf_data / "au-test",
+        domain_file=write_domain_file(Path(tmpdir / "domain"), AU_TEST),
     )
 
     # Run the CMAQ preprocessing scripts

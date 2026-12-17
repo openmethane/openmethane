@@ -1,4 +1,5 @@
 import datetime
+import logging
 import pathlib
 import typing
 
@@ -6,6 +7,11 @@ import attrs.validators
 from attrs import define, field, frozen
 
 from openmethane.fourdvar.env import create_env
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_BOUNDARY_TRIM = 5
+"""MCIP's trim when the domain file gives none and `boundary_trim` isn't set"""
 
 
 def validate_end_date(instance, attribute, value):
@@ -164,12 +170,6 @@ class CMAQConfig:
 
     Pre-set is (1.838 - 1.771)
     """
-    boundary_trim: int
-    """
-    Number of grid cells to trim from the boundary of the domain
-
-    5 is a good start for larger domains.
-    """
     cams_product: str = field(
         default=DEFAULT_CAMS_PRODUCT,
         validator=attrs.validators.in_(CAMS_PRODUCTS),
@@ -185,6 +185,19 @@ class CMAQConfig:
     Release of the CAMS inversion to download when `cams_product` is `inversion`
 
     Each release re-processes the whole record, so values for a date differ between releases.
+    """
+    domain_file: pathlib.Path | None = None
+    """
+    The domain file, whose `btrim` is MCIP's trim
+
+    Optional while `boundary_trim` can stand in for its `btrim`.
+    """
+    boundary_trim: int | None = None
+    """
+    Deprecated: MCIP's trim, used only if there is no domain file or it has no `btrim`
+
+    `DEFAULT_BOUNDARY_TRIM` stands in if this is unset too. See `resolve_boundary_trim`,
+    which reads the domain file only when MCIP needs the trim.
     """
 
 
@@ -258,9 +271,27 @@ def load_config_from_env(**overrides: typing.Any) -> CMAQConfig:
         end_date=end_date,
         mech="CH4only",
         cams_to_cmaq_bias=env.float("CAMS_TO_CMAQ_BIAS", 0.0),
-        boundary_trim=env.int("BOUNDARY_TRIM", 5),
         cams_product=cams_product,
         cams_inversion_version=cams_inversion_version,
+        domain_file=env.path("DOMAIN_FILE", None),
+        boundary_trim=env.int("BOUNDARY_TRIM", None),
     )
 
-    return CMAQConfig(domain=domain, **{**options, **overrides})
+    config = CMAQConfig(domain=domain, **{**options, **overrides})
+
+    # Whether the domain file has a btrim is left to resolve_boundary_trim,
+    # since only MCIP needs the trim, and reading it here would open the file
+    # for every step
+    if config.boundary_trim is not None:
+        logger.warning(
+            "BOUNDARY_TRIM is deprecated and will be removed: MCIP's trim will come only"
+            " from the btrim attribute of DOMAIN_FILE. See docs/reference/cmaq-preprocess.md"
+        )
+    if config.domain_file is None:
+        trim = DEFAULT_BOUNDARY_TRIM if config.boundary_trim is None else config.boundary_trim
+        logger.warning(
+            f"DOMAIN_FILE isn't set, so MCIP trims {trim} cells from each edge. CMAQ"
+            " preprocessing will soon require DOMAIN_FILE"
+        )
+
+    return config

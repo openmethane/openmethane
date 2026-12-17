@@ -99,16 +99,39 @@ runs already produced MCIP output.
 
 > [!NOTE]
 > MCIP trims cells from the edge of the domain to use as boundary conditions,
-> controlled by `BOUNDARY_TRIM`. The output grid is therefore smaller than the
-> WRF grid — see
-> [Creating a custom domain](../guides/custom-domain.md#grid) for the arithmetic.
-> On a small domain the default trim can consume the entire grid.
+> with the boundary width taken from the `btrim` attribute of the domain file
+> named by `DOMAIN_FILE`. The output grid is therefore smaller than the WRF
+> grid — see [Creating a custom domain](../guides/custom-domain.md#grid) for
+> the arithmetic.
 
 This step invokes the csh run scripts in `scripts/cmaq/` (`run.mcip`, `run.icon`,
 `run.bcon`), with arguments assembled in
 `src/openmethane/cmaq_preprocess/run_scripts.py`. When MCIP, ICON or BCON fail,
 the error comes from those scripts, and the generated script plus its log in the
 run directory is the place to look.
+
+#### Domain files without `btrim`
+
+Domain files from before domain format version 1 have no `btrim`, and CMAQ
+preprocessing logs a warning when it runs with one, or with no `DOMAIN_FILE`.
+To update a domain, either:
+
+1. Make it again with `create-domain`, as in
+   [Creating a custom domain](../guides/custom-domain.md#creating-a-domain).
+   This brings it up to the current format, which the WRF step also needs.
+2. Add `btrim` to the existing domain file with NCO's `ncatted`, using the
+   trim you use now: your `BOUNDARY_TRIM`, or 5 if you don't set it. A
+   different trim changes MCIP's grid. The file stays in its older format, so
+   the WRF step still refuses it.
+
+   ```shell
+   ncatted -O -h -a btrim,global,o,i,5 domain.aust10km.nc
+   ```
+
+Until then, the boundary width comes from the deprecated `BOUNDARY_TRIM`
+environment variable, or is 5 if it isn't set. `BOUNDARY_TRIM` will be removed
+in a future release, and setting it logs a warning. If it is set and differs
+from the domain file's `btrim`, this step stops.
 
 ### Template generation
 
@@ -170,7 +193,7 @@ After a successful run, `MET_DIR` and `CTM_DIR` are populated, and
 
 Worth checking on a new domain, before running anything expensive:
 
-- The MCIP grid dimensions match what you expect after `BOUNDARY_TRIM`.
+- The MCIP grid dimensions match the domain file's CMAQ grid.
 - Filenames contain the `DOMAIN_MCIP_SUFFIX` that later stages will look for.
   This variable has different defaults in different code paths, so mismatched
   names here are a common cause of "file not found" much later.

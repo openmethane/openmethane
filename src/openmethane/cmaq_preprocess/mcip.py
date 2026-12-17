@@ -27,18 +27,24 @@ endfor
 
 import datetime
 import glob
+import logging
 import os
 import pathlib
 from shutil import copyfile
 
 import netCDF4
 
-from openmethane.cmaq_preprocess.read_config_cmaq import Domain
+from openmethane.cmaq_preprocess.read_config_cmaq import (
+    DEFAULT_BOUNDARY_TRIM,
+    CMAQConfig,
+    Domain,
+)
 from openmethane.cmaq_preprocess.utils import (
     compress_nc_file,
     nested_dir,
     run_command,
 )
+from openmethane.domain import domain_btrim
 
 
 def to_wrf_filename(domain: str, time: datetime.datetime) -> str:
@@ -97,6 +103,43 @@ def check_sigma_levels(wrf_files: list[str]) -> None:
             )
 
 
+logger = logging.getLogger(__name__)
+
+
+def resolve_boundary_trim(config: CMAQConfig) -> int:
+    """
+    The trim MCIP applies: the domain file's `btrim`, or else `config.boundary_trim`
+
+    `boundary_trim`, or `DEFAULT_BOUNDARY_TRIM` if it is unset too, is used only
+    when there is no domain file or the domain file has no `btrim`. A missing
+    `btrim` logs a warning here; `load_config_from_env` has already warned about
+    a missing domain file.
+
+    :raises ValueError: if both give a trim and they differ, since MCIP's grid
+        would then differ from the domain file's
+    """
+    fallback = DEFAULT_BOUNDARY_TRIM if config.boundary_trim is None else config.boundary_trim
+    if config.domain_file is None:
+        return fallback
+
+    btrim = domain_btrim(config.domain_file)
+    if btrim is None:
+        logger.warning(
+            f"Domain file {config.domain_file} has no btrim attribute, so MCIP trims"
+            f" {fallback} cells from each edge. CMAQ preprocessing will soon require it."
+            " See docs/reference/cmaq-preprocess.md for how to add one"
+        )
+        return fallback
+
+    if config.boundary_trim is not None and config.boundary_trim != btrim:
+        raise ValueError(
+            f"BOUNDARY_TRIM ({config.boundary_trim}) differs from the btrim ({btrim}) of"
+            f" DOMAIN_FILE {config.domain_file}. Unset BOUNDARY_TRIM: the trim is taken"
+            " from the domain file"
+        )
+    return btrim
+
+
 def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     dates: list[datetime.date],
     domain: Domain,
@@ -105,9 +148,9 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     geo_dir: pathlib.Path,
     mcip_bin_dir: pathlib.Path,
     mcip_run_path: pathlib.Path,
+    boundary_trim: int,
     compress_output: bool = True,
     truelat2: float | None = None,
-    boundary_trim: int = 5,
 ):
     """
     Run external MCIP tool to convert meteorology data from WRF into a format
@@ -120,11 +163,11 @@ def run_mcip(  # noqa: PLR0912, PLR0913, PLR0917
     :param geo_dir: directory containing geo_em.* files
     :param mcip_bin_dir: directory containing the MCIP binary
     :param mcip_run_path: path to run.mcip script
+    :param boundary_trim: Number of meteorology "boundary" points to remove on
+        each of four horizontal sides of the MCIP domain, the domain file's `btrim`.
+        See `scripts/cmaq/run.mcip` for a description of the `BTRIM` variable.
     :param compress_output: if set to True, compress output using ncks
     :param truelat2: If not None, modify the value of truelat2 in the WRF output
-    :param boundary_trim: Number of meteorology "boundary" points to remove on
-        each of four horizontal sides of the MCIP domain.
-        See `scripts/cmaq/run.mcip` for a description of the `BTRIM` variable.
     :return: None
     """
     # Check every day's WRF output before running MCIP on any of them

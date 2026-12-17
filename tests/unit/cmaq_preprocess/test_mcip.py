@@ -1,18 +1,25 @@
-"""Tests for the checks run_mcip makes on WRF output before running MCIP."""
+"""Tests for the trim MCIP is given, and the checks run_mcip makes on WRF output."""
 
 import datetime
 import pathlib
 
+import attrs
 import netCDF4
 import pytest
+from tests.domain_files import AU_TEST, write_domain_file
 
 from openmethane.cmaq_preprocess.mcip import (
     HybridLevelsError,
     MissingWrfOutputError,
+    resolve_boundary_trim,
     run_mcip,
     to_wrf_filename,
 )
-from openmethane.cmaq_preprocess.read_config_cmaq import Domain
+from openmethane.cmaq_preprocess.read_config_cmaq import (
+    CMAQConfig,
+    Domain,
+    load_config_from_env,
+)
 
 DOMAIN = Domain(1, "au-test", "v1", "LamCon_34S_150E", "au-test_v1")
 DAY = datetime.date(2022, 12, 7)
@@ -38,6 +45,93 @@ def wrf_dir(tmp_path) -> pathlib.Path:
 
 
 @pytest.fixture
+def old_domain_file(tmp_path) -> pathlib.Path:
+    """A domain file with no btrim, as openmethane-prior's create_prior_domain.py writes"""
+    path = tmp_path / "domain.au-test.nc"
+    with netCDF4.Dataset(path, "w") as ds:
+        ds.setncatts({"domain_name": "au-test", "domain_version": "v1"})
+    return path
+
+
+@pytest.fixture
+def cmaq_config(au_test_config) -> CMAQConfig:
+    """The au-test configuration, to set `domain_file` and `boundary_trim` on"""
+    au_test_config()
+    return load_config_from_env()
+
+
+def test_trim_comes_from_the_domain_file(cmaq_config, tmp_path, caplog):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=None,
+    )
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 2
+    assert not caplog.records
+
+
+def test_boundary_trim_may_repeat_the_domain_files_trim(cmaq_config, tmp_path, caplog):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=2,
+    )
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 2
+    assert not caplog.records
+
+
+def test_stops_if_boundary_trim_differs_from_the_domain_file(cmaq_config, tmp_path):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=5,
+    )
+
+    with pytest.raises(ValueError, match=r"BOUNDARY_TRIM \(5\) differs from the btrim \(2\)"):
+        resolve_boundary_trim(config)
+
+
+def test_falls_back_to_boundary_trim_with_a_warning(cmaq_config, old_domain_file, caplog):
+    config = attrs.evolve(cmaq_config, domain_file=old_domain_file, boundary_trim=3)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 3
+    assert f"Domain file {old_domain_file} has no btrim attribute" in caplog.text
+
+
+def test_falls_back_to_5_with_a_warning(cmaq_config, old_domain_file, caplog):
+    config = attrs.evolve(cmaq_config, domain_file=old_domain_file, boundary_trim=None)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 5
+    assert f"Domain file {old_domain_file} has no btrim attribute" in caplog.text
+
+
+def test_falls_back_to_boundary_trim_without_a_domain_file(cmaq_config):
+    config = attrs.evolve(cmaq_config, domain_file=None, boundary_trim=3)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 3
+
+
+def test_falls_back_to_5_without_a_domain_file(cmaq_config):
+    config = attrs.evolve(cmaq_config, domain_file=None, boundary_trim=None)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 5
+
+
+@pytest.fixture
 def mcip_run_path(tmp_path) -> pathlib.Path:
     """A stand-in for run.mcip that leaves a file named `ran` beside itself."""
     path = tmp_path / "run.mcip"
@@ -57,6 +151,7 @@ def test_runs_mcip_on_sigma_level_wrf_output(tmp_path, wrf_dir, mcip_run_path):
         geo_dir=tmp_path / "geo",
         mcip_bin_dir=tmp_path / "bin",
         mcip_run_path=mcip_run_path,
+        boundary_trim=1,
         compress_output=False,
     )
 
@@ -78,6 +173,7 @@ def test_stops_before_mcip_on_hybrid_level_wrf_output(tmp_path, wrf_dir, mcip_ru
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 
@@ -100,6 +196,7 @@ def test_stops_before_mcip_on_any_day_when_a_later_day_is_on_hybrid_levels(
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 
@@ -123,6 +220,7 @@ def test_stops_before_mcip_on_wrf_output_without_the_lead_in_hour(tmp_path, wrf_
             geo_dir=tmp_path / "geo",
             mcip_bin_dir=tmp_path / "bin",
             mcip_run_path=mcip_run_path,
+            boundary_trim=1,
             compress_output=False,
         )
 

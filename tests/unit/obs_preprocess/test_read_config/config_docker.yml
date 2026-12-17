@@ -1,4 +1,4 @@
-boundary_trim: 5
+boundary_trim: null
 cams_inversion_version: v25r1
 cams_product: inversion
 cams_to_cmaq_bias: 0.0
@@ -11,6 +11,7 @@ domain:
   mcip_suffix: au-test_v1
   name: au-test
   version: v1
+domain_file: null
 end_date: 2022-12-07
 force_update: true
 geo_dir: /app/data/wrf/au-test

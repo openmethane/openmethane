@@ -9,6 +9,7 @@ from openmethane.domain import (
     DOMAIN_FORMAT_VERSION,
     DomainFormatError,
     domain_bounding_box,
+    domain_btrim,
     domain_crs,
     domain_geo_em,
     open_domain,
@@ -195,3 +196,22 @@ def test_a_domain_file_in_an_older_format_names_no_geo_em(tmp_path):
 
     with pytest.raises(DomainFormatError, match="names no geo_em file"):
         domain_geo_em(path)
+
+
+def test_domain_btrim_reads_the_trim(tmp_path):
+    path = write_domain_file(
+        tmp_path / "domain.new.nc",
+        {"domain_format_version": DOMAIN_FORMAT_VERSION, "btrim": 5},
+    )
+
+    btrim = domain_btrim(path)
+
+    assert btrim == 5
+
+
+def test_a_domain_file_in_an_older_format_has_no_btrim(tmp_path):
+    path = write_domain_file(tmp_path / "domain.old.nc", {"domain_name": "old"})
+
+    btrim = domain_btrim(path)
+
+    assert btrim is None

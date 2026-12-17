@@ -359,7 +359,6 @@ def au_test_config(monkeypatch, tmp_path, wrf_data, openmethane_data) -> Callabl
         "DOMAIN_NAME": "au-test",
         "DOMAIN_VERSION": "v1",
         "DOMAIN_MCIP_SUFFIX": "au-test_v1",
-        "BOUNDARY_TRIM": "1",
         "STORE_PATH": tmp_path / "store",
         "TEMPLATE_DIR": openmethane_data / "templates",
         "MET_DIR": openmethane_data / "mcip",

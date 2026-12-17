@@ -19,7 +19,7 @@ checksum.
 
 | File's version | What openmethane does |
 | --- | --- |
-| None, or older than 1 | Reads it, and logs a warning |
+| None, or older than 1 | Reads it, and logs a warning, except in the WRF step, which stops with an error |
 | 1 | Reads it |
 | Newer than 1 | Stops with an error, since a newer format may change what a field means |
 

@@ -75,12 +75,19 @@ These are csh scripts in `scripts/cmaq/`, so:
 - Read the generated script and its log in the run directory. The error is
   usually in there and more specific than what surfaces in Python.
 
-### The domain has no cells, or grid dimensions are wrong
+### MCIP's boundary trim
 
-MCIP trims cells from every edge for boundary conditions, per `BOUNDARY_TRIM`.
-The default of `5` removes 13 cells in each dimension, which on a small domain
-removes everything. `au-test` uses `BOUNDARY_TRIM=1`. See
-[Creating a custom domain](guides/custom-domain.md#grid).
+If CMAQ preprocessing warns that the domain file has no `btrim`, or that
+`DOMAIN_FILE` isn't set, update the domain as in
+[Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim).
+If it warns that `BOUNDARY_TRIM` is deprecated, unset it once the domain file
+has its `btrim`.
+
+If MCIP's grid has too few cells, or none, the trim is too wide for the
+domain. This usually means a domain file without `btrim` has fallen back to
+a width of 5, where a small domain such as `au-test` needs 1. Giving the
+domain file its `btrim`, as above, fixes it. See
+[Grid](guides/custom-domain.md#grid) for how the trim sets the grid's size.
 
 ### "File not found" for a file a previous stage should have written
 

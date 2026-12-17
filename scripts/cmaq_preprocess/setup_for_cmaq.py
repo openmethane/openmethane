@@ -16,7 +16,7 @@ import datetime
 import click
 
 from openmethane.cmaq_preprocess.cams import interpolate_from_cams_to_cmaq_grid
-from openmethane.cmaq_preprocess.mcip import run_mcip
+from openmethane.cmaq_preprocess.mcip import resolve_boundary_trim, run_mcip
 from openmethane.cmaq_preprocess.mcip_preparation import (
     check_input_met_and_output_folders,
 )
@@ -35,6 +35,9 @@ def main():
 
 
 def setup_for_cmaq(config: CMAQConfig):
+    # MCIP trims the WRF grid by the domain's btrim, so its grid is the domain file's
+    boundary_trim = resolve_boundary_trim(config)
+
     # define date range
     ndates = (config.end_date - config.start_date).days + 1
     dates = [config.start_date + datetime.timedelta(days=d) for d in range(ndates)]
@@ -60,7 +63,7 @@ def setup_for_cmaq(config: CMAQConfig):
             mcip_run_path=config.cmaq_scripts_dir / "run.mcip",
             compress_output=True,
             truelat2=None,
-            boundary_trim=config.boundary_trim,
+            boundary_trim=boundary_trim,
         )
 
     if config.prepare_ic_and_bc:
