@@ -224,3 +224,31 @@ def test_the_forecasts_can_be_chosen_with_cams_product(au_test_config):
     assert config.input_cams_file.name == (
         "cams_forecasts_methane_au-test_v1_2026-01-01-2026-01-01.nc"
     )
+
+
+def test_reads_the_domain_file_and_boundary_trim_without_warning(au_test_config, caplog):
+    au_test_config(BOUNDARY_TRIM=None)
+
+    config = load_config_from_env()
+
+    assert config.domain_file is not None
+    assert config.boundary_trim is None
+    assert not caplog.records
+
+
+def test_warns_that_boundary_trim_is_deprecated(au_test_config, caplog):
+    au_test_config(BOUNDARY_TRIM="3")
+
+    config = load_config_from_env()
+
+    assert config.boundary_trim == 3
+    assert "BOUNDARY_TRIM is deprecated" in caplog.text
+
+
+def test_warns_without_a_domain_file(au_test_config, caplog):
+    au_test_config(DOMAIN_FILE=None, BOUNDARY_TRIM=None)
+
+    config = load_config_from_env()
+
+    assert config.domain_file is None
+    assert "DOMAIN_FILE isn't set, so MCIP trims 5 cells from each edge" in caplog.text

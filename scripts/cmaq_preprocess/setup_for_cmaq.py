@@ -36,7 +36,7 @@ def main():
 
 def setup_for_cmaq(config: CMAQConfig):
     # MCIP trims the WRF grid by the domain's btrim, so its grid is the domain file's
-    boundary_trim = resolve_boundary_trim(config.domain_file, config.boundary_trim)
+    boundary_trim = resolve_boundary_trim(config)
 
     # define date range
     ndates = (config.end_date - config.start_date).days + 1

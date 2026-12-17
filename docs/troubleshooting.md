@@ -77,9 +77,11 @@ These are csh scripts in `scripts/cmaq/`, so:
 
 ### MCIP's boundary trim
 
-If CMAQ preprocessing warns that `BOUNDARY_TRIM` is deprecated, the domain file
-has no `btrim`, or `DOMAIN_FILE` isn't set. Update the domain as in
+If CMAQ preprocessing warns that the domain file has no `btrim`, or that
+`DOMAIN_FILE` isn't set, update the domain as in
 [Domain files without `btrim`](reference/cmaq-preprocess.md#domain-files-without-btrim).
+If it warns that `BOUNDARY_TRIM` is deprecated, unset it once the domain file
+has its `btrim`.
 
 If MCIP's grid has too few cells, or none, the trim is too wide for the
 domain. This usually means a domain file without `btrim` has fallen back to

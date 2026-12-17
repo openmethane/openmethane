@@ -130,8 +130,8 @@ To update a domain, either:
 
 Until then, the boundary width comes from the deprecated `BOUNDARY_TRIM`
 environment variable, or is 5 if it isn't set. `BOUNDARY_TRIM` will be removed
-in a future release. If it is set and differs from the domain file's `btrim`,
-this step stops.
+in a future release, and setting it logs a warning. If it is set and differs
+from the domain file's `btrim`, this step stops.
 
 ### Template generation
 

@@ -3,6 +3,7 @@
 import datetime
 import pathlib
 
+import attrs
 import netCDF4
 import pytest
 from tests.domain_files import AU_TEST, write_domain_file
@@ -14,7 +15,11 @@ from openmethane.cmaq_preprocess.mcip import (
     run_mcip,
     to_wrf_filename,
 )
-from openmethane.cmaq_preprocess.read_config_cmaq import Domain
+from openmethane.cmaq_preprocess.read_config_cmaq import (
+    CMAQConfig,
+    Domain,
+    load_config_from_env,
+)
 
 DOMAIN = Domain(1, "au-test", "v1", "LamCon_34S_150E", "au-test_v1")
 DAY = datetime.date(2022, 12, 7)
@@ -48,53 +53,82 @@ def old_domain_file(tmp_path) -> pathlib.Path:
     return path
 
 
-def test_trim_comes_from_the_domain_file(tmp_path, caplog):
-    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+@pytest.fixture
+def cmaq_config(au_test_config) -> CMAQConfig:
+    """The au-test configuration, to set `domain_file` and `boundary_trim` on"""
+    au_test_config()
+    return load_config_from_env()
 
-    trim = resolve_boundary_trim(domain_file, None)
+
+def test_trim_comes_from_the_domain_file(cmaq_config, tmp_path, caplog):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=None,
+    )
+
+    trim = resolve_boundary_trim(config)
 
     assert trim == 2
     assert not caplog.records
 
 
-def test_boundary_trim_may_repeat_the_domain_files_trim(tmp_path, caplog):
-    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+def test_boundary_trim_may_repeat_the_domain_files_trim(cmaq_config, tmp_path, caplog):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=2,
+    )
 
-    trim = resolve_boundary_trim(domain_file, 2)
+    trim = resolve_boundary_trim(config)
 
     assert trim == 2
     assert not caplog.records
 
 
-def test_stops_if_boundary_trim_differs_from_the_domain_file(tmp_path):
-    domain_file = write_domain_file(tmp_path / "domain", AU_TEST, btrim=2)
+def test_stops_if_boundary_trim_differs_from_the_domain_file(cmaq_config, tmp_path):
+    config = attrs.evolve(
+        cmaq_config,
+        domain_file=write_domain_file(tmp_path / "domain", AU_TEST, btrim=2),
+        boundary_trim=5,
+    )
 
     with pytest.raises(ValueError, match=r"BOUNDARY_TRIM \(5\) differs from the btrim \(2\)"):
-        resolve_boundary_trim(domain_file, 5)
+        resolve_boundary_trim(config)
 
 
-def test_falls_back_to_boundary_trim_with_a_warning(old_domain_file, caplog):
-    trim = resolve_boundary_trim(old_domain_file, 3)
+def test_falls_back_to_boundary_trim_with_a_warning(cmaq_config, old_domain_file, caplog):
+    config = attrs.evolve(cmaq_config, domain_file=old_domain_file, boundary_trim=3)
 
-    assert trim == 3
-    assert f"DOMAIN_FILE {old_domain_file} has no btrim" in caplog.text
-    assert "BOUNDARY_TRIM is deprecated" in caplog.text
-
-
-def test_falls_back_to_boundary_trim_without_a_domain_file(caplog):
-    trim = resolve_boundary_trim(None, 3)
+    trim = resolve_boundary_trim(config)
 
     assert trim == 3
-    assert "DOMAIN_FILE isn't set" in caplog.text
-    assert "BOUNDARY_TRIM is deprecated" in caplog.text
+    assert f"Domain file {old_domain_file} has no btrim attribute" in caplog.text
 
 
-def test_falls_back_to_5_with_neither(old_domain_file, caplog):
-    trim = resolve_boundary_trim(old_domain_file, None)
+def test_falls_back_to_5_with_a_warning(cmaq_config, old_domain_file, caplog):
+    config = attrs.evolve(cmaq_config, domain_file=old_domain_file, boundary_trim=None)
+
+    trim = resolve_boundary_trim(config)
 
     assert trim == 5
-    assert "from the default" in caplog.text
-    assert "BOUNDARY_TRIM is deprecated" in caplog.text
+    assert f"Domain file {old_domain_file} has no btrim attribute" in caplog.text
+
+
+def test_falls_back_to_boundary_trim_without_a_domain_file(cmaq_config):
+    config = attrs.evolve(cmaq_config, domain_file=None, boundary_trim=3)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 3
+
+
+def test_falls_back_to_5_without_a_domain_file(cmaq_config):
+    config = attrs.evolve(cmaq_config, domain_file=None, boundary_trim=None)
+
+    trim = resolve_boundary_trim(config)
+
+    assert trim == 5
 
 
 @pytest.fixture
