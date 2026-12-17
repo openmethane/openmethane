@@ -7,21 +7,21 @@ DLUSE:
 HT:
   max: 339.101
   mean: 186.691
-  min: 114.423
+  min: 114.424
   nonfinite: 0
-  std: 45.2033
+  std: 45.2036
 LAT:
   max: -22.8061
-  mean: -23.2677
+  mean: -23.2678
   min: -23.7291
   nonfinite: 0
-  std: 0.263835
+  std: 0.263836
 LON:
   max: 149.144
   mean: 148.64
   min: 148.139
   nonfinite: 0
-  std: 0.287201
+  std: 0.287202
 LWMASK:
   max: 1.0
   mean: 1.0
@@ -33,7 +33,7 @@ MSFX2:
   mean: 0.958864
   min: 0.95772
   nonfinite: 0
-  std: 0.000677567
+  std: 0.000677547
 PURB:
   max: 0.0
   mean: 0.0

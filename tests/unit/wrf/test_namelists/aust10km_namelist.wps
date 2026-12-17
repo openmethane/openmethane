@@ -15,7 +15,7 @@
     j_parent_start = 1
     e_we = 467
     e_sn = 443
-    geog_data_res = 'usgs_10m+default'
+    geog_data_res = 'usgs_lakes+default'
     dx = 10000.0
     dy = 10000.0
     map_proj = 'lambert'

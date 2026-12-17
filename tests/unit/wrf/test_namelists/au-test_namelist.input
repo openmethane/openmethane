@@ -83,7 +83,7 @@
     sst_update = 1
     sst_skin = 1
     progn = 1
-    num_land_cat = 24
+    num_land_cat = 28
 /
 
 &fdda

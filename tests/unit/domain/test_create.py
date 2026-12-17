@@ -86,28 +86,33 @@ def prepared(spec_path, work_dir):
 
 
 @pytest.fixture
-def usgs_geo_em_path(openmethane_data):
-    """au-test's published geo_em, made with USGS land use"""
+def published_geo_em_path(openmethane_data):
+    """au-test's published geo_em, made with USGS land use with lakes"""
     return openmethane_data / "domains" / "au-test" / "v1" / "geo_em.d01.nc"
 
 
 @pytest.fixture
-def usgs_lakes_geo_em(prepared, usgs_geo_em_path):
-    """
-    au-test's geo_em in the working folder, its land use extended to USGS with
-    lakes: the 24 USGS categories as published, and one cell's land made lake.
-    """
-    with xr.open_dataset(usgs_geo_em_path) as usgs:
-        geo_em = usgs.load()
-    published = geo_em["LANDUSEF"].to_numpy()
-    landusef = np.zeros((1, 28, *published.shape[2:]), dtype=np.float32)
-    landusef[:, :24] = published
+def usgs_lakes_geo_em(prepared, published_geo_em_path):
+    """au-test's published geo_em in the working folder, with one cell's land made lake"""
+    with xr.open_dataset(published_geo_em_path) as published:
+        geo_em = published.load()
+    landusef = geo_em["LANDUSEF"].to_numpy().copy()
     water = landusef[0, 15, 7, 7]
     landusef[0, :, 7, 7] = 0
     landusef[0, 15, 7, 7], landusef[0, 27, 7, 7] = water, 1 - water
-    geo_em = geo_em.drop_vars("LANDUSEF")
-    geo_em["LANDUSEF"] = (("Time", "land_cat", "south_north", "west_east"), landusef)
-    geo_em.attrs |= {"NUM_LAND_CAT": np.int32(28), "ISLAKE": np.int32(28)}
+    geo_em["LANDUSEF"] = (geo_em["LANDUSEF"].dims, landusef)
+    path = prepared / "geo_em.d01.nc"
+    geo_em.to_netcdf(path)
+    return path
+
+
+@pytest.fixture
+def usgs_geo_em(prepared, published_geo_em_path):
+    """au-test's published geo_em in the working folder, cut to USGS without lakes"""
+    with xr.open_dataset(published_geo_em_path) as published:
+        geo_em = published.load()
+    geo_em = geo_em.isel(land_cat=slice(0, 24))
+    geo_em.attrs |= {"NUM_LAND_CAT": np.int32(24), "ISLAKE": np.int32(-1)}
     path = prepared / "geo_em.d01.nc"
     geo_em.to_netcdf(path)
     return path
@@ -287,8 +292,7 @@ def test_from_geogrid_derives_land_and_water_from_land_use(prepared, usgs_lakes_
         assert "usgs_lakes+default" in domain["land_area_fraction"].attrs["source"]
 
 
-def test_from_geogrid_writes_nothing_for_unsupported_land_use(prepared, usgs_geo_em_path, tmp_path):
-    shutil.copyfile(usgs_geo_em_path, prepared / "geo_em.d01.nc")
+def test_from_geogrid_writes_nothing_for_unsupported_land_use(prepared, usgs_geo_em, tmp_path):
     output_dir = tmp_path / "domains"
 
     with pytest.raises(LandUseError, match="USGS with 24 categories"):

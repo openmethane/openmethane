@@ -1,15 +1,15 @@
 ch4:
-  max: 7.98695e-09
-  mean: 3.88807e-10
-  min: 4.23914e-12
+  max: 7.98508e-09
+  mean: 3.88733e-10
+  min: 4.23882e-12
   nonfinite: 0
-  std: 1.21978e-09
+  std: 1.21941e-09
 prior_ch4:
-  max: 8.11283e-09
-  mean: 4.50296e-10
-  min: 4.23981e-12
+  max: 8.11286e-09
+  mean: 4.50313e-10
+  min: 4.23949e-12
   nonfinite: 0
-  std: 1.4448e-09
+  std: 1.44481e-09
 x:
   max: 1575000.0
   mean: 1530000.0

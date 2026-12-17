@@ -293,7 +293,7 @@ one process, in a folder on disk (`/tmp` is memory on some machines):
 make build
 export DATA_ROOT=$PWD/data/e2e START_DATE=2022-12-07 END_DATE=2022-12-07 \
   NCPUS=1 OPENMETHANE_IMAGE=openmethane \
-  OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.7.4
+  OPENMETHANE_PRIOR_IMAGE=ghcr.io/openmethane/openmethane-prior:1.9.1
 mkdir -p "$DATA_ROOT/fnl" && cp -l data/fnl/* "$DATA_ROOT/fnl/"
 bash scripts/docker-e2e-daily.sh
 START_DATE=2022-12-08 END_DATE=2022-12-08 bash scripts/docker-e2e-daily.sh

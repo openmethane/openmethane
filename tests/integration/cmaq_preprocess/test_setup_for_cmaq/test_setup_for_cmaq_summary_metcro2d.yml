@@ -1,37 +1,37 @@
 CFRAC:
-  max: 0.998602
-  mean: 0.0943335
+  max: 0.998591
+  mean: 0.094341
   min: 0.0
   nonfinite: 0
-  std: 0.11882
+  std: 0.118828
 CLDB:
-  max: 4270.1
+  max: 4270.09
   mean: 2056.19
   min: 0.0
   nonfinite: 0
   std: 1738.22
 CLDT:
-  max: 6348.33
+  max: 6348.34
   mean: 2806.32
   min: 0.0
   nonfinite: 0
   std: 2421.27
 GLW:
-  max: 460.344
-  mean: 386.623
-  min: 359.206
+  max: 461.538
+  mean: 386.622
+  min: 359.207
   nonfinite: 0
-  std: 14.6733
+  std: 14.6697
 GSW:
   max: 895.982
-  mean: 315.833
+  mean: 315.835
   min: 0.0
   nonfinite: 0
   std: 344.898
 HFX:
-  max: 530.963
-  mean: 125.589
-  min: -60.096
+  max: 531.134
+  mean: 125.588
+  min: -60.0985
   nonfinite: 0
   std: 178.729
 LAI:
@@ -41,63 +41,63 @@ LAI:
   nonfinite: 0
   std: 0.350114
 LH:
-  max: 248.004
-  mean: 51.8933
-  min: 0.505269
+  max: 248.005
+  mean: 51.8958
+  min: 0.505318
   nonfinite: 0
-  std: 54.6168
+  std: 54.6147
 MOLI:
   max: 1.25
-  mean: -0.0073674
-  min: -0.165415
+  mean: -0.00736974
+  min: -0.165403
   nonfinite: 0
-  std: 0.0539863
+  std: 0.0539866
 PBL:
   max: 4021.76
-  mean: 823.221
-  min: 51.9675
+  mean: 823.181
+  min: 51.9674
   nonfinite: 0
-  std: 924.65
+  std: 924.563
 PRSFC:
   max: 99540.6
   mean: 98478.7
   min: 96694.2
   nonfinite: 0
-  std: 506.363
+  std: 506.368
 Q2:
-  max: 0.0118968
+  max: 0.0118969
   mean: 0.00954316
   min: 0.00743829
   nonfinite: 0
-  std: 0.000959674
+  std: 0.00095968
 RADYNI:
-  max: 0.312418
-  mean: 0.0361821
-  min: 0.000538448
+  max: 0.312367
+  mean: 0.0361815
+  min: 0.00126548
   nonfinite: 0
-  std: 0.028662
+  std: 0.0286609
 RC:
-  max: 0.0144939
-  mean: 1.10605e-05
+  max: 0.0146196
+  mean: 1.11465e-05
   min: 0.0
   nonfinite: 0
-  std: 0.000391346
+  std: 0.00039441
 RGRND:
   max: 1123.61
-  mean: 400.841
+  mean: 400.844
   min: 0.0
   nonfinite: 0
-  std: 437.236
+  std: 437.235
 RN:
-  max: 0.000170584
-  mean: 2.54173e-07
+  max: 0.000171621
+  mean: 2.58778e-07
   min: 0.0
   nonfinite: 0
-  std: 5.48331e-06
+  std: 5.59703e-06
 RSTOMI:
-  max: 0.00643033
-  mean: 0.0012186
-  min: 1.39061e-05
+  max: 0.00643027
+  mean: 0.00121859
+  min: 1.39063e-05
   nonfinite: 0
   std: 0.00139586
 SEAICE:
@@ -126,28 +126,28 @@ SNOWH:
   std: 0.0
 SOIM1:
   max: 0.212247
-  mean: 0.17865
+  mean: 0.178651
   min: 0.15172
   nonfinite: 0
   std: 0.0157474
 SOIM2:
-  max: 0.28595
+  max: 0.285951
   mean: 0.228217
   min: 0.193598
   nonfinite: 0
-  std: 0.0218004
+  std: 0.0218005
 SOIT1:
   max: 316.388
   mean: 306.143
   min: 296.272
   nonfinite: 0
-  std: 5.12592
+  std: 5.12594
 SOIT2:
   max: 302.671
   mean: 301.214
   min: 297.573
   nonfinite: 0
-  std: 0.837223
+  std: 0.837234
 TEMP2:
   max: 312.574
   mean: 305.181
@@ -159,7 +159,7 @@ TEMPG:
   mean: 307.956
   min: 293.077
   nonfinite: 0
-  std: 9.06761
+  std: 9.06766
 TFLAG:
   max: 2022340.0
   mean: 1066370.0
@@ -167,11 +167,11 @@ TFLAG:
   nonfinite: 0
   std: 957305.0
 USTAR:
-  max: 0.733198
-  mean: 0.350373
-  min: 0.0213727
+  max: 0.733206
+  mean: 0.35038
+  min: 0.0361276
   nonfinite: 0
-  std: 0.135313
+  std: 0.135301
 VEG:
   max: 0.377569
   mean: 0.258702
@@ -179,35 +179,35 @@ VEG:
   nonfinite: 0
   std: 0.0421357
 WBAR:
-  max: 0.612924
-  mean: 0.267637
+  max: 0.61292
+  mean: 0.267636
   min: 0.0
   nonfinite: 0
   std: 0.232654
 WDIR10:
   max: 359.976
-  mean: 142.733
-  min: 0.0136108
+  mean: 142.731
+  min: 0.0131531
   nonfinite: 0
-  std: 153.161
+  std: 153.16
 WR:
-  max: 2.37459e-05
-  mean: 3.01781e-08
+  max: 2.41137e-05
+  mean: 3.07142e-08
   min: 0.0
   nonfinite: 0
-  std: 7.24627e-07
+  std: 7.34031e-07
 WSPD10:
-  max: 7.15083
-  mean: 3.33523
-  min: 0.0951668
+  max: 7.15141
+  mean: 3.33528
+  min: 0.0961086
   nonfinite: 0
-  std: 1.12103
+  std: 1.12104
 WSTAR:
-  max: 3.63135
-  mean: 1.06258
+  max: 3.63138
+  mean: 1.06253
   min: 0.0
   nonfinite: 0
-  std: 1.18151
+  std: 1.18146
 ZRUF:
   max: 0.15
   mean: 0.130981

@@ -20,7 +20,7 @@ identical to the `wrf` test data bundle named there.
 | `fourdvar/` | Posterior multipliers from the monthly run's inversion, with the boundary and initial condition offsets |
 | `monthly-run/` | The monthly run's inversion inputs: `input/` (prior in multiplier space for the period, and the boundary map), `prior/` (the prior emissions for the period, from the monthly run's openmethane-prior step), and in `cmaq/<date>/d01/` each day's ICON and BCON after bias correction (only the first day's ICON is corrected) |
 | `mcip/<date>/d01/` | MCIP output for each day |
-| `obs/` | TropOMI observations processed for the obs operator by each day's daily run; and in `legacy/`, 2022-12-08 in an older format, carried over from earlier bundles for the legacy-format test |
+| `obs/` | TropOMI observations processed for the obs operator by each day's daily run; and in `legacy/`, 2022-12-08 in an older format, carried over from earlier bundles for the legacy-format test, with its recorded `YORIG` set to the current au-test grid's |
 | `prior/` | The prior for 2022-12-07, from the daily run's openmethane-prior step |
 | `templates/` | Templates made by `make_template.py` and `make_emis_template.py` in the 2022-12-07 daily run, and in `record/` the emissions record for 2022-12-08 from that day's daily run. The monthly run's templates are identical |
 | `tropomi/2022-12-07/` | The TropOMI granules crossing au-test that day, cut to the scanlines crossing 104° to 162° E, 47° to 6° S |
