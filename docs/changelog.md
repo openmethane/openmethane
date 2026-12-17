@@ -19,6 +19,44 @@ of rst and use slightly different categories.
 
 <!-- towncrier release notes start -->
 
+## openmethane v1.9.0 (2026-12-17)
+
+### ⚠️ Breaking Changes
+
+- Changed the `wrf` command to read its domain from `DOMAIN_FILE`, in place of `DOMAIN_NAME` and `DOMAIN_VERSION`.
+
+  - It reads the domain's WRF geometry from the domain file, which must be in [domain format](https://github.com/openmethane/openmethane/blob/main/docs/reference/domain-format.md) version 1 or later. Older domain files, including those published before au-test and aust10km were remade with `create-domain`, are refused.
+  - It reads the domain's `geo_em` file from beside the domain file, as `geo_em.<name>.nc`, and checks it against the domain file, rather than downloading `geo_em.d01.nc` from the data store.
+  - `num_land_cat` is taken from `geo_em`, so WRF runs domains with USGS land use with lakes, which has 28 categories and which `create-domain` makes.
+  - Output still goes to `${STORE_PATH}/wrf/<name>`, with the name taken from the domain file.
+
+  To run WRF, set `DOMAIN_FILE` and put the domain's `geo_em` file beside it. The end-to-end scripts and `make fetch-domains` now download both.
+
+  Note: au-test and aust10km are republished in the new format for this release, and the scripts need those files. Delete any domain files you downloaded before, including those from `make fetch-domains`, so that they are fetched again.
+
+  ([#395](https://github.com/openmethane/openmethane/pull/395))
+- Changed CMAQ preprocessing to take MCIP's trim from the `btrim` attribute of the domain file named by `DOMAIN_FILE`, rather than from `BOUNDARY_TRIM`, so MCIP's grid is the domain file's.
+
+  - Previously the trim was `BOUNDARY_TRIM`, or 5 if it wasn't set, whatever the domain file recorded. Domain files made by `create-domain` record `btrim`, so a run with one of those now uses its `btrim`, which changes MCIP's grid where the two differed.
+  - If `BOUNDARY_TRIM` is set and differs from the domain file's `btrim`, CMAQ preprocessing now stops. Unset `BOUNDARY_TRIM`.
+
+  Note: domain files without `btrim` still use `BOUNDARY_TRIM`, as the deprecation below describes.
+
+  ([#407](https://github.com/openmethane/openmethane/pull/407))
+
+### 🗑️ Deprecations
+
+- Deprecated `BOUNDARY_TRIM`, and running CMAQ preprocessing with no `DOMAIN_FILE` or with a domain file that has no `btrim` attribute. For now, in those cases the trim still comes from `BOUNDARY_TRIM`, or is 5 if that isn't set, and a warning is logged. Domain files from before [domain format](https://github.com/openmethane/openmethane/blob/main/docs/reference/domain-format.md) version 1 have no `btrim`. A coming release will require the domain file's `btrim`.
+
+  To add `btrim` to an existing domain file without making it again, run NCO's `ncatted` with the trim you use now (your `BOUNDARY_TRIM`, or 5 if you don't set it), then unset `BOUNDARY_TRIM`:
+
+  ```shell
+  ncatted -O -h -a btrim,global,o,i,5 domain.aust10km.nc
+  ```
+
+  Note: a different trim changes MCIP's grid. Adding `btrim` doesn't bring a domain file up to format version 1, which `wrf run` needs. ([#407](https://github.com/openmethane/openmethane/pull/407))
+
+
 ## openmethane v1.8.1 (2026-12-17)
 
 ### ⚠️ Breaking Changes
