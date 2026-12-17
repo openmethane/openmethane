@@ -9,16 +9,16 @@
 # docs/guides/testing.md for how to replace one.
 
 wrf:
-  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261215.tar.gz
-  sha256: 85b4be62b996040b2798a6efa0a57a746a9e108650b0dfa03d08586436fd412f
+  url: https://openmethane.s3.amazonaws.com/tests/wrf/wrf-test-data.20261217.tar.gz
+  sha256: ece6a52fb2ebc28e5f52c4814b57dfe20d26e61b87fcb7c1a73e5cfb12b0aa67
   # What made it. README.md inside the bundle has the details.
   made_by:
     command: wrf run
-    image: >-
-      openmethane, built at de57aab (WRF on sigma levels, hybrid_opt = 0,
-      keeping ZS and DZS and the lead-in hour for MCIP 5.5)
+    image: openmethane, built at 256b0b8 (just after v1.9.0)
     environment: >-
-      DOMAIN_NAME=au-test DOMAIN_VERSION=v1 START_DATE=2022-12-07 NCPUS=1
+      DOMAIN_FILE=domain.au-test.nc, au-test v1 as published for v1.9.0 with
+      USGS land use with lakes (28 categories), with geo_em.au-test.nc beside
+      it; START_DATE=2022-12-07 NCPUS=1
     inputs: GDAS/FNL 0.25° analyses from GDEX, 2022-12-06 12Z to 2022-12-08 00Z
 
 openmethane:

@@ -22,12 +22,12 @@ import subprocess
 import sys
 
 import netCDF4
-import numpy as np
 import pytest
 import xarray as xr
 from tests.domain_files import AU_TEST
 
-from openmethane.domain import LandWater, create_domain, write_domain
+from openmethane.domain import create_domain, write_domain
+from openmethane.domain.landuse import land_water_from_geo_em
 from openmethane.wrf.compare import CPU_TOLERANCES, compare_runs
 
 # Marks every test in this module, since each runs WRF
@@ -51,19 +51,14 @@ def fnl_cache_path(root_dir) -> pathlib.Path:
 @pytest.fixture
 def domain_file(tmp_path, wrf_data) -> pathlib.Path:
     """
-    A domain file for au-test, beside the USGS geo_em the `wrf` bundle was made
+    A domain file for au-test, beside the geo_em the `wrf` bundle was made
     from, so the run's output can match the bundle's.
     """
     folder = tmp_path / "domain"
     folder.mkdir()
     geo_em = shutil.copyfile(wrf_data / "au-test" / "geo_em.d01.nc", folder / "geo_em.au-test.nc")
     with xr.open_dataset(geo_em) as ds:
-        water = ds["LANDUSEF"].isel(Time=0).to_numpy()[int(ds.attrs["ISWATER"]) - 1]
-    land_water = LandWater(
-        land_area_fraction=1 - water,
-        inland_water_area_fraction=np.zeros_like(water),
-        source="USGS 24 categories, for tests",
-    )
+        land_water = land_water_from_geo_em(ds, AU_TEST.geog_data_res)
     domain = create_domain(AU_TEST, geo_em, btrim=1, slug="test", land_water=land_water)
     return write_domain(domain, folder)
 
