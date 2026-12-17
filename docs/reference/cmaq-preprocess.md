@@ -31,7 +31,7 @@ Before this stage can run:
 
 `run-cmaq-preprocess.sh` runs the following in order. Each can be skipped with an
 environment variable, which is how the monthly workflow avoids repeating work the
-daily runs already did.
+daily runs already did. The CAMS download is skipped along with `setup_for_cmaq`.
 
 ### download_cams_input
 
