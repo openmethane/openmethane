@@ -219,7 +219,7 @@ this table says, not what they mean elsewhere in this page.
 | `ALERTS_FAR_THRESHOLD` | float | Far-field outer radius, in the same units. The far field is the annulus between the two thresholds. | `1.0` |
 | `ALERTS_THRESHOLD` | float | Enhancement, in ppb, above which a cell is flagged | `5.0` |
 | `SIGNIFICANCE_THRESHOLD` | float | Statistical significance required to flag a cell | `3.0` |
-| `ALERTS_COUNT_THRESHOLD` | int | Minimum observations in a cell before it can be flagged. Small test domains need this lowered. | `30` |
+| `ALERTS_COUNT_THRESHOLD` | int | Minimum number of days in the baseline on which a cell had observations in both its near and far fields before it can be flagged. Baselines shorter than this need it lowered. | `30` |
 
 See [Outputs](outputs.md#alerts) for what the resulting file contains.
 

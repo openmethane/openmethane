@@ -134,8 +134,8 @@ both the daily run and the baseline up front and tells you which command to run
 if either is missing.
 
 > [!NOTE]
-> `au-test` is 10 x 10 cells, far too small for a cell to collect the 30
-> observations `ALERTS_COUNT_THRESHOLD` requires by default, so
+> A quickstart baseline covers far fewer than the 30 days
+> `ALERTS_COUNT_THRESHOLD` requires by default, so
 > `docker-create-alerts.sh` lowers it to `2`. The resulting alerts are a check
 > that the machinery works, not a meaningful result.
 

@@ -99,11 +99,11 @@ writes and another does not look for. Set it explicitly, conventionally to
 
 ### Alerts are all NaN
 
-`ALERTS_COUNT_THRESHOLD` (default 30) is the minimum number of observations a
-cell needs before it can be assessed. On small domains or short periods no cell
-reaches it, so every cell is `NaN`. `scripts/docker-create-alerts.sh` lowers it
-to `2`, which is enough for `au-test` to produce something but not enough to
-mean anything.
+`ALERTS_COUNT_THRESHOLD` (default 30) is the minimum number of days in the
+baseline on which a cell had observations in both its near and far fields
+before it can be assessed. A baseline of fewer days can't reach it, so every
+cell is `NaN`. `scripts/docker-create-alerts.sh` lowers it to `2`, which is
+enough for `au-test` to produce something but not enough to mean anything.
 
 ### Creating alerts exits immediately
 
