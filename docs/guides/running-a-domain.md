@@ -168,8 +168,9 @@ The baseline is written to
 `${DATA_ROOT}/alerts-baseline.${DOMAIN_NAME}-${DOMAIN_VERSION}.nc` and reused by
 every day of that domain, so it only needs rebuilding when you want it to cover
 a different period. `ALERTS_COUNT_THRESHOLD` (default 30) is the minimum number
-of observations a cell needs before it can be assessed at all; on a real domain
-the default is usually appropriate.
+of days in the baseline on which a cell had observations in both its near and
+far fields before it can be assessed at all, so a baseline needs at least that
+many days.
 
 ## 7. Interpret the results
 

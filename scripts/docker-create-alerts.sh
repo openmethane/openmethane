@@ -11,7 +11,8 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 source "$SCRIPT_DIR/docker-common.sh"
 
-# au-test is a 10x10 domain, so the default threshold of 30 yields all-NaN alerts
+# a quickstart baseline covers far fewer than the default threshold of 30 days,
+# which yields all-NaN alerts
 ALERTS_COUNT_THRESHOLD=${ALERTS_COUNT_THRESHOLD:-2}
 
 # alerts are created from the outputs of a daily run

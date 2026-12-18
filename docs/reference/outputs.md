@@ -122,8 +122,9 @@ detected. A `NaN` value represents a cell where not enough data was available
 to achieve a result.
 
 "Not enough data" is controlled by `ALERTS_COUNT_THRESHOLD`, the minimum number
-of observations in a cell (default 30). On small domains or short periods this
-often needs lowering, or every cell returns `NaN`.
+of days in the baseline on which a cell had observations in both its near and
+far fields (default 30). A baseline shorter than that returns `NaN` in every
+cell unless the threshold is lowered.
 
 ### `obs_enhancement`
 

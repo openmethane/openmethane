@@ -140,12 +140,11 @@ def _day_enhancement(task):
         sim_file_template,
         lats,
         lons,
-        land_mask,
         near_threshold,
         far_threshold,
     ) = task
     obs_sim = get_obs_sim(dir, obs_file_template, sim_file_template)
-    return map_enhance(lats, lons, land_mask, obs_sim, near_threshold, far_threshold)
+    return map_enhance(lats, lons, obs_sim, near_threshold, far_threshold)
 
 
 def create_alerts_baseline(  # noqa: PLR0913, PLR0917
@@ -191,7 +190,6 @@ def create_alerts_baseline(  # noqa: PLR0913, PLR0917
 
         lats = domain_ds["lat"].to_numpy().squeeze()
         lons = domain_ds["lon"].to_numpy().squeeze()
-        land_mask = domain_ds["land_mask"].to_numpy().squeeze()
     near_fields = []
     far_fields = []
 
@@ -204,7 +202,6 @@ def create_alerts_baseline(  # noqa: PLR0913, PLR0917
             sim_file_template,
             lats,
             lons,
-            land_mask,
             near_threshold,
             far_threshold,
         )
@@ -289,8 +286,6 @@ def create_alerts_baseline(  # noqa: PLR0913, PLR0917
             "lon": domain_ds.variables["lon"],
             # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.11/cf-conventions.html#_lambert_conformal
             projection_var_name: domain_ds.variables[projection_var_name],
-            # copied data
-            "land_mask": domain_ds.variables["land_mask"],
             # baseline data
             "obs_baseline_mean_diff": (
                 ("time", "y", "x"),
@@ -332,7 +327,7 @@ def create_alerts_baseline(  # noqa: PLR0913, PLR0917
                 ("time", "y", "x"),
                 [baseline_count],
                 {
-                    "long_name": "number of observations in baseline",
+                    "long_name": "number of days with observations in both the near and far fields",
                     "units": "1",
                     "grid_mapping": projection_var_name,
                 },
@@ -414,7 +409,8 @@ def create_alerts(  # noqa: PLR0913, PLR0917
         observed concentration for an alert to be generated for a cell.
     :param significance_threshold: controls how much standard deviation is
         considered when generating alerts.
-    :param count_threshold: the minimum observation count in the baseline for
+    :param count_threshold: the minimum number of days in the baseline with a
+        local enhancement (observations in both the near and far fields) for
         alerts to be generated for a cell
     """
     with xr.open_dataset(baseline_file) as ds:
@@ -426,7 +422,6 @@ def create_alerts(  # noqa: PLR0913, PLR0917
         resultShape = (n_rows, n_cols)
         lats = alerts_baseline_ds["lat"].to_numpy().squeeze()
         lons = alerts_baseline_ds["lon"].to_numpy().squeeze()
-        land_mask = alerts_baseline_ds["land_mask"].to_numpy().squeeze()
         baseline_mean = alerts_baseline_ds["sim_baseline_mean_diff"].to_numpy().squeeze()
         baseline_std = alerts_baseline_ds["obs_baseline_std_diff"].to_numpy().squeeze()
         baseline_count = alerts_baseline_ds["baseline_count"].to_numpy().squeeze()
@@ -437,7 +432,7 @@ def create_alerts(  # noqa: PLR0913, PLR0917
 
     obs_sim = get_obs_sim(daily_dir, obs_file_template, sim_file_template)
 
-    near, far = map_enhance(lats, lons, land_mask, obs_sim, near_threshold, far_threshold)
+    near, far = map_enhance(lats, lons, obs_sim, near_threshold, far_threshold)
     enhancement = near - far
     obs_enhancement = enhancement[0, ...]
     alerts = np.zeros(resultShape)
@@ -498,7 +493,6 @@ def create_alerts(  # noqa: PLR0913, PLR0917
             # https://cfconventions.org/Data/cf-conventions/cf-conventions-1.11/cf-conventions.html#_lambert_conformal
             projection_var_name: alerts_baseline_ds.variables[projection_var_name],
             # copied data
-            "land_mask": alerts_baseline_ds.variables["land_mask"],
             "obs_baseline_mean_diff": alerts_baseline_ds.variables["obs_baseline_mean_diff"],
             "obs_baseline_std_diff": alerts_baseline_ds.variables["obs_baseline_std_diff"],
             "sim_baseline_mean_diff": alerts_baseline_ds.variables["sim_baseline_mean_diff"],
@@ -564,7 +558,6 @@ def create_alerts(  # noqa: PLR0913, PLR0917
 def map_enhance(  # noqa: PLR0913, PLR0917
     lat,
     lon,
-    land_mask,
     concs,
     nearThreshold,
     farThreshold,
@@ -572,53 +565,50 @@ def map_enhance(  # noqa: PLR0913, PLR0917
 ):
     """
     Average each concentration record over the observations surrounding every
-    land cell in the domain, for a near field (distance < nearThreshold) and a
-    far field (nearThreshold < distance < farThreshold).
+    cell in the domain, for a near field (distance < nearThreshold) and a far
+    field (nearThreshold < distance < farThreshold).
 
     Distances are Euclidean in degrees of latitude/longitude, matching the units
     of the thresholds. Cells with no near-field or no far-field observations are
     left as nan.
 
-    The observations are indexed in a k-d tree so that each land cell only ever
-    looks at the observations near it. Scanning every observation once per land
-    cell instead makes this quadratic in the size of the domain, which dominates
-    the runtime of the whole baseline for a continental grid.
+    The observations are indexed in a k-d tree so that each cell only ever looks
+    at the observations near it. Scanning every observation once per cell
+    instead makes this quadratic in the size of the domain, which dominates the
+    runtime of the whole baseline for a continental grid.
     """
     logger.debug("Calculating enhancements in map_enhance")
     nConcs = concs.shape[1] - 2  # number of concentration records, the -2 removes lat,lon
-    n_rows = land_mask.shape[0]
-    n_cols = land_mask.shape[1]
+    n_rows, n_cols = lat.shape
     resultShape = (nConcs, n_rows, n_cols)
     near_field = np.full(resultShape, np.nan)
     far_field = np.full(resultShape, np.nan)
 
-    land = land_mask > 0.5
-    if concs.shape[0] == 0 or not land.any():
+    if concs.shape[0] == 0:
         return near_field, far_field
 
     obs_coords = np.ascontiguousarray(concs[:, 0:2], dtype=np.float64)
     obs_values = np.ascontiguousarray(concs[:, 2:], dtype=np.float64)
 
-    rows, cols = np.nonzero(land)
-    land_coords = np.stack([lat[rows, cols], lon[rows, cols]], axis=1).astype(np.float64)
-    n_land = land_coords.shape[0]
-    logger.debug(f"Averaging {concs.shape[0]} observations over {n_land} land cells")
+    cell_coords = np.stack([lat.ravel(), lon.ravel()], axis=1).astype(np.float64)
+    n_cells = cell_coords.shape[0]
+    logger.debug(f"Averaging {concs.shape[0]} observations over {n_cells} cells")
 
     # Use an efficient structure to store observation coordinates, making it
     # easy to quickly locate observations in neighbouring cells when calculating
     # near and far fields.
     obs_tree = cKDTree(obs_coords)
 
-    near_sum = np.zeros((n_land, nConcs))
-    far_sum = np.zeros((n_land, nConcs))
-    near_count = np.zeros(n_land, dtype=np.int64)
-    far_count = np.zeros(n_land, dtype=np.int64)
+    near_sum = np.zeros((n_cells, nConcs))
+    far_sum = np.zeros((n_cells, nConcs))
+    near_count = np.zeros(n_cells, dtype=np.int64)
+    far_count = np.zeros(n_cells, dtype=np.int64)
 
-    # work through the land cells in chunks so the neighbour list stays bounded
+    # work through the cells in chunks so the neighbour list stays bounded
     # regardless of how many observations the day contains
-    for start in range(0, n_land, chunk_size):
-        stop = min(start + chunk_size, n_land)
-        chunk_tree = cKDTree(land_coords[start:stop])
+    for start in range(0, n_cells, chunk_size):
+        stop = min(start + chunk_size, n_cells)
+        chunk_tree = cKDTree(cell_coords[start:stop])
         pairs = chunk_tree.sparse_distance_matrix(obs_tree, farThreshold, output_type="ndarray")
         if pairs.size == 0:
             continue
@@ -633,17 +623,16 @@ def map_enhance(  # noqa: PLR0913, PLR0917
             cells = cell_index[selected]
             if cells.size == 0:
                 continue
-            counts[:] += np.bincount(cells, minlength=n_land)
+            counts[:] += np.bincount(cells, minlength=n_cells)
             observations = obs_index[selected]
             for k in range(nConcs):
                 sums[:, k] += np.bincount(
-                    cells, weights=obs_values[observations, k], minlength=n_land
+                    cells, weights=obs_values[observations, k], minlength=n_cells
                 )
 
     # an enhancement is only defined where both fields saw observations
     valid = (near_count > 0) & (far_count > 0)
-    valid_rows = rows[valid]
-    valid_cols = cols[valid]
+    valid_rows, valid_cols = np.unravel_index(np.flatnonzero(valid), (n_rows, n_cols))
     for k in range(nConcs):
         near_field[k, valid_rows, valid_cols] = near_sum[valid, k] / near_count[valid]
         far_field[k, valid_rows, valid_cols] = far_sum[valid, k] / far_count[valid]

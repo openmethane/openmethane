@@ -1,0 +1,1 @@
+Corrected the description of `ALERTS_COUNT_THRESHOLD` and of `baseline_count` in `alerts-baseline.nc`. The count is the number of days in the baseline on which a cell had observations in both its near and far fields, not a number of observations, so the threshold of 30 needs a baseline of at least 30 days.
