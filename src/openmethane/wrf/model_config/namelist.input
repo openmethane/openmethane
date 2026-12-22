@@ -77,7 +77,10 @@
     ! CMAQ-Adjoint and the inversion's pressure calculations assume sigma
     ! levels. See docs/reference/wrf-outputs.md
     hybrid_opt = 0
-    w_damping = 0
+    ! Sigma levels let strong updrafts over steep terrain exceed the vertical
+    ! CFL limit, so damp w where it does. Has no effect where the vertical
+    ! Courant number stays at or below 1.
+    w_damping = 1
     diff_opt = 1
     km_opt = 4
     diff_6th_opt = 0
