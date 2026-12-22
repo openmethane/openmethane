@@ -439,7 +439,10 @@ jobs:
   tag-image-ghcr:
     runs-on: ubuntu-latest
     needs: [ build, image-tags ]
-    if: ${{ needs.image-tags.outputs.tags }}
+    # A bare condition implies success(), which also fails when checks-passed,
+    # an ancestor through image-tags, fails. image-tags already decided whether
+    # the image may be pushed.
+    if: ${{ !cancelled() && needs.image-tags.result == 'success' && needs.image-tags.outputs.tags }}
     permissions:
       contents: read
       packages: write
@@ -487,7 +490,10 @@ jobs:
             aws_secret_access_key_secret: "AWS_SECRET_ACCESS_KEY_PROD"
 
     needs: [ build, image-tags ]
-    if: ${{ needs.image-tags.outputs.tags }}
+    # A bare condition implies success(), which also fails when checks-passed,
+    # an ancestor through image-tags, fails. image-tags already decided whether
+    # the image may be pushed.
+    if: ${{ !cancelled() && needs.image-tags.result == 'success' && needs.image-tags.outputs.tags }}
     permissions:
       contents: read
       packages: read
