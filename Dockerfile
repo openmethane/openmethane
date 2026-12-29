@@ -189,9 +189,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 # /opt/venv. It isn't put on the global LD_LIBRARY_PATH, which would also load
 # conda's HDF5 and netCDF into openmethane's Python. A wrapper mpirun, ahead of
 # Debian's on PATH, sets it for the ranks only: in the WRF stage only real.exe
-# and wrf.exe run under mpirun.
+# and wrf.exe run under mpirun. setup-wrf kept the WRF tree in /opt/wrf/WRF.
 RUN rm -rf /opt/wrf
-COPY --from=ghcr.io/openmethane/setup-wrf:0.8.0 /opt/wrf /opt/wrf
+COPY --from=ghcr.io/openmethane/setup-wrf:0.8.0 /opt/wrf/WRF /opt/wrf
 COPY --from=ghcr.io/openmethane/setup-wrf:0.8.0 /opt/venv /opt/venv
 COPY --chmod=755 <<'EOF' /usr/local/bin/mpirun
 #!/bin/sh
