@@ -180,6 +180,42 @@ EOT
 # Place executables in the environment at the front of the path
 ENV PATH="/app/.venv/bin:$PATH"
 
+# EXPERIMENT for #421/#422, not for merging: replace real.exe and wrf.exe with
+# the build the earlier successful runs used, WRF 4.5.1 built with conda
+# gfortran 10.4 and MPICH 4.2.1, as shipped in setup-wrf 0.8.0. WPS stays the
+# gfortran 14 build above, so met_em files are made as in the failing runs.
+#
+# The old binaries need the conda runtime they ran with in setup-wrf, its
+# /opt/venv. It isn't put on the global LD_LIBRARY_PATH, which would also load
+# conda's HDF5 and netCDF into openmethane's Python. A wrapper mpirun, ahead of
+# Debian's on PATH, sets it for the ranks only: in the WRF stage only real.exe
+# and wrf.exe run under mpirun. setup-wrf kept the WRF tree in /opt/wrf/WRF.
+RUN rm -rf /opt/wrf
+COPY --from=ghcr.io/openmethane/setup-wrf:0.8.0 /opt/wrf/WRF /opt/wrf
+COPY --from=ghcr.io/openmethane/setup-wrf:0.8.0 /opt/venv /opt/venv
+COPY --chmod=755 <<'EOF' /usr/local/bin/mpirun
+#!/bin/sh
+# Runs real.exe and wrf.exe with the conda runtime they were built against
+export LD_LIBRARY_PATH="/opt/venv/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+echo "experiment #425: running $* with conda MPICH and the gfortran 10.4 WRF" >&2
+exec /opt/venv/bin/mpirun "$@"
+EOF
+# Fail the build unless the swapped binaries resolve their Fortran runtime and
+# MPI from the conda runtime. The rest is printed for the build log.
+RUN <<EOT
+set -ex
+test "$(command -v mpirun)" = /usr/local/bin/mpirun
+for exe in /opt/wrf/main/wrf.exe /opt/wrf/main/real.exe; do
+  LD_LIBRARY_PATH=/opt/venv/lib ldd "$exe"
+  ! LD_LIBRARY_PATH=/opt/venv/lib ldd "$exe" | grep "not found"
+  LD_LIBRARY_PATH=/opt/venv/lib ldd "$exe" | grep -q "libgfortran.so.5 => /opt/venv/lib/"
+  LD_LIBRARY_PATH=/opt/venv/lib ldd "$exe" | grep -q "libmpi.* => /opt/venv/lib/"
+done
+strings /opt/wrf/main/wrf.exe | grep "GCC: (" | sort -u || true
+ls /opt/venv/conda-meta | grep -E "^(gfortran|libgfortran|mpich|hdf5|libnetcdf|netcdf-fortran)" || true
+LD_LIBRARY_PATH=/opt/venv/lib /opt/venv/bin/mpirun --version | head -3
+EOT
+
 # Use the non-root user to run our application
 USER app
 
