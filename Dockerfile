@@ -197,6 +197,7 @@ COPY --chmod=755 <<'EOF' /usr/local/bin/mpirun
 #!/bin/sh
 # Runs real.exe and wrf.exe with the conda runtime they were built against
 export LD_LIBRARY_PATH="/opt/venv/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+echo "experiment #425: running $* with conda MPICH and the gfortran 10.4 WRF" >&2
 exec /opt/venv/bin/mpirun "$@"
 EOF
 # Fail the build unless the swapped binaries resolve their Fortran runtime and
